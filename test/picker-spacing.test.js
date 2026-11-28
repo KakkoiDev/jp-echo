@@ -66,3 +66,26 @@ test("a grammar piece met and not yet known is rehearsed before a new one is ope
   const slot = pool.find(q => q.kind === "grammar");
   assert.equal(grammarPick({pool: cards, state, slots: [slot], skip: [], now: t0})[0].id, block.id);
 });
+
+test("a kanji card comes every round, even with words due and missed kanji waiting (owner, 29 Nov: never saw one)", async () => {
+  const {kanjiCards, kanjiPick, glyphPick, GLYPH_PLACES} = await import("../n2-game.js");
+  const {READINGS} = await import("../kanji-readings.js");
+  const man = read("../levels/manifest.json"), glyphs = kanjiCards(READINGS, man.kanji.N3 + man.kanji.N2 + man.kanji.N1, []), order = kanjiOrderOf(pool);
+  assert.equal(GLYPH_PLACES, 1);
+  // A backlog of due words (kanji places held) and nine missed kanji.
+  const meanings = pool.filter(q => q.kind === "meaning" && pool.some(c => c.kind === "reading" && sk(c) === sk(q))).slice(0, 12);
+  const kj = Object.fromEntries([...order].slice(0, 9).map(k => [k, [1, 0, 2, 0, t0 - 86400_000, 1]]));
+  const state = {kj, seen: Object.fromEntries(meanings.map(m => [m.id, t0 - 86400_000])), step: Object.fromEntries(meanings.map(m => [sk(m), 1])), wins: Object.fromEntries(meanings.map(m => [m.id, 1]))};
+  for (let n = 1; n <= 5; n++) {
+    const {round} = nextRound({pool, glyphs, kanjiOrder: order, state, random: seeded(n), now: t0});
+    assert.equal(round.filter(q => q.kind === "kanji").length, 1, round.map(q => q.kind).join(" "));
+    assert.ok(round.length <= ROUND_SIZE);
+  }
+  // A kanji card already seen is not shown again by this place; a recovery round has none.
+  const first = glyphPick({glyphs, order, state, now: t0})[0];
+  assert.notEqual(glyphPick({glyphs, order, state: {...state, seen: {...state.seen, [first.id]: t0 - 1}}, now: t0})[0].id, first.id);
+  // Missed kanji take at most half the kanji places: with two places one is left to a new kanji.
+  const weakState = {kj};
+  const picks = kanjiPick({pool, order, state: weakState, size: 2, now: t0, glyphs, random: seeded(1)});
+  assert.ok(picks.filter(q => q.why === "weak").length <= 1, picks.map(q => q.why).join(" "));
+});

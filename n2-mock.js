@@ -1217,9 +1217,10 @@ async function game() {
     kanjiFirst = pools[0] && level !== "N2" && rankKanji ? {order: rankKanji, examples: [...lower, ...n2Pool.filter(q => q.kanji)]} : null;
     // A card for each kanji of the levels, quoting words that carry it from the pools at hand, simplest level first.
     const quoted = [...lower, ...pool, ...n2Pool].filter(q => q.kind === "reading" || q.kind === "meaning").map(q => ({word: String(q.solution?.word || ""), reading: q.solution?.reading || ""})).filter(w => w.word);
-    // Kanji cards for the kanji the rank brings and the levels above it (audit, 29 Nov): an N2 player is not asked 日 or 人.
+    // Kanji cards for the kanji the rank brings, the level under it and the levels above (audit, 29 Nov): an N2 player is not asked 日 or 人.
     const levelKanji = (await gameLevels.ready())?.kanji || {}, from = ["N5", "N4", "N3", "N2", "N1"].indexOf(level);
-    glyphs = kanjiCards(kanjiTable, ["N5", "N4", "N3", "N2", "N1"].slice(Math.max(0, from)).map(l => levelKanji[l] || "").join(""), [...new Map(quoted.map(w => [w.word, w])).values()]);
+    // From one level under the rank (owner, 29 Nov): an N2 player's next new kanji (縮 張 仮 応) are N3's.
+    glyphs = kanjiCards(kanjiTable, ["N5", "N4", "N3", "N2", "N1"].slice(Math.max(0, from - 1)).map(l => levelKanji[l] || "").join(""), [...new Map(quoted.map(w => [w.word, w])).values()]);
     // Kana (kanaCards) for a player at N5: the rank that assumes nothing, so it is where reading kana is learned.
     kana = level === "N5" ? kanaCards([...new Map(quoted.map(w => [w.word, w])).values()]) : [];
     // The rank's words nearly all met: the level above joins the review places as a preview.

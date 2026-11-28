@@ -936,6 +936,16 @@ Before considering the change complete:
   words 245 → 12), and a grammar piece met and not yet known is rehearsed
   before a new one is opened (`grammarPick`; the owner's never-again 46 → 13,
   seven of them infer cards, which are one-time proofs by design).
+- **A kanji card every round (owner, 29 Nov, v350: "I still didn't see any
+  single kanji cards").** On the owner's state no kanji card ever came: nine
+  missed kanji took both N2 kanji places, kanji cards existed only for N2 and
+  N1 kanji while the next new ones were N3's, and since v348 the places waited
+  for the backlog. Now `glyphPick` gives `GLYPH_PLACES` (1) a round to a kanji
+  card not yet shown (new kanji first, in the rank's order) whatever the backlog,
+  outside recovery rounds; missed kanji take at most half the kanji places
+  (`kanjiPick`); kanji cards start one level under the rank. Every card kind
+  reaching the owner is now checked on the owner's state, not only on made-up
+  players.
 - Bump `CACHE` in `sw.js` (and the `styles.css?v=` query) with any shipped
   change to precached files; `test/pwa.test.js` follows the current name.
 

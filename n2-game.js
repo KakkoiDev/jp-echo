@@ -1193,6 +1193,19 @@ export function inSlump(state = {}) {
 // over the same pool (kanjiPick): a missed reading first, then new kanji in the order of how many N2 words carry them,
 // then proving them in words not seen yet. `kanjiOrder` is that order; without it the round is picked as before.
 export const KANJI_PLACES = 2;
+// One place a round for a kanji met as itself (kanjiCards), whatever the backlog of words (owner, 29 Nov: "I still
+// didn't see any single kanji cards": missed kanji took both kanji places, and since v348 the places waited while
+// words were due). A kanji card adds no word to climb.
+export const GLYPH_PLACES = 1;
+export function glyphPick({glyphs = [], order = "", state = {}, skip = [], now = Date.now()}) {
+  const seen = state.seen || {}, used = new Set(skip.map(q => q.id)), states = kanjiStates(state), byKanji = new Map(glyphs.map(q => [q.prompt, q]));
+  const rank = new Map([...order].map((k, i) => [k, i]));
+  // In the order the rank learns its kanji, then the rest of the levels' kanji; a kanji met in words comes after
+  // the ones still new, so the card is a first meeting where it can be.
+  const list = glyphs.filter(q => !seen[q.id] && !used.has(q.id) && !flagRests(state, q.id, now))
+    .sort((a, b) => Number(!!states.get(a.prompt)?.met) - Number(!!states.get(b.prompt)?.met) || (rank.get(a.prompt) ?? 1e6) - (rank.get(b.prompt) ?? 1e6));
+  return list.slice(0, GLYPH_PLACES).map(q => ({...q, focus: q.prompt, why: "glyph"}));
+}
 // A level's kanji that some card can ask (a reading card in any of the pools given). A kanji whose only words were
 // dropped by the word-list review (咖哩, 其れから, 吝嗇: rare spellings) leaves the level's order and its count, so a
 // level can be fully known.
@@ -1274,6 +1287,12 @@ export function nextRound({pool, review = [], kanji = null, grammarCards = null,
   }
   // Kana open the round after the comebacks: the easier step first.
   if (kanaTake.length) { const keep = picked.filter(q => q.comeback || q.boss); picked = [...keep, ...kanaTake, ...picked.filter(q => !keep.includes(q))]; }
+  // The kanji card place: one a round outside a recovery round, unless the round already has one.
+  if (glyphs.length && !slump && !picked.some(q => q.kind === "kanji")) {
+    const glyph = glyphPick({glyphs, order: kanji?.order || kanjiOrder, state, skip: picked, now});
+    if (glyph.length) { const last = picked.map((q, i) => i).reverse().find(i => !picked[i].comeback && !picked[i].boss && picked[i].kind !== "kana");
+      if (last !== undefined && picked.length >= ROUND_SIZE - share) picked = picked.map((q, i) => i === last ? glyph[0] : q); else picked = [...picked, glyph[0]]; }
+  }
   if (grammarCards && !slump) {
     // At most GRAMMAR_BLOCK_PLACES slots go to the pieces (audit, 29 Nov: replacing every grammar card left the
     // patterns' own ladder, sentence then gap, at its first rung for ever).
@@ -1389,7 +1408,8 @@ export function kanjiPick({pool = [], examples = [], order = "", state = {}, siz
   for (const k of order) { const e = states.get(k); if (!cards.has(k)) continue; groups[e?.weak ? "weak" : !e?.met ? "fresh" : knows(e) ? "known" : "prove"].push(k); }
   groups.weak.sort((a, b) => states.get(a).at - states.get(b).at); groups.prove.sort((a, b) => states.get(a).at - states.get(b).at); groups.known = shuffle(groups.known, random);
   const fill = (group, n) => { const list = groups[group]; while (n > 0 && list.length && out.length < size) if (place(list.shift(), group)) n--; };
-  fill("weak", KANJI_MIX.weak); fill("fresh", KANJI_MIX.fresh); fill("prove", KANJI_MIX.prove);
+  // Missed kanji take at most half the places (29 Nov: nine missed kanji took both N2 kanji places every round).
+  fill("weak", Math.min(KANJI_MIX.weak, Math.ceil(size / 2))); fill("fresh", KANJI_MIX.fresh); fill("prove", KANJI_MIX.prove);
   // Places left over go to proving before anything new: consolidate, then move on.
   for (const group of ["prove", "fresh", "weak", "known"]) fill(group, size - out.length);
   return shuffle(out, random);
