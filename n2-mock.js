@@ -1389,7 +1389,10 @@ async function game() {
       if (next !== st) { moved = moved || rankOf(next) !== rankOf(st); st = next; writeGame(st); }
     }
     if (moved) { loadRank().then(home); return; }
-    const b = bossProgress(st), boss = bossNow(), rest = resting(st, data.attempts), open = b.open && !!boss;
+    // A boss already begun (paused, or left) is resumed from Home: starting it closes the run, so Home used to lose
+    // it and it could only be found in the N2 page's exam list (owner, 29 Nov: "how do I restart the boss?").
+    const liveBoss = data.attempts.find(a => a.boss && a.phase !== "results" && bossIds.includes(a.book));
+    const b = bossProgress(st), boss = liveBoss ? {id: liveBoss.book} : bossNow(), rest = !liveBoss && resting(st, data.attempts), open = !!liveBoss || b.open && !!boss;
     const all = st.runs || [], runNo = all.length + 1, clock = runClock(st.runStart);
     const stretch = b.done >= 950 && !open && !rest, first = !all.length && !clock.started && !b.done;
     // A rank with no boss yet: the run card shows how much of the level is known.
@@ -1428,11 +1431,12 @@ async function game() {
     $("game-known-fill").style.width = grammar.items ? grammar.known / grammar.items * 100 + "%" : "0";
     $("game-known-count").replaceChildren(String(grammar.known), el("span", {text: " / " + grammar.items}));
     if (open) {
-      $("game-boss-name").textContent = "Run " + runNo + " · boss open";
+      $("game-boss-name").textContent = liveBoss ? "Boss in progress" : "Run " + runNo + " · boss open";
       $("game-boss-title").textContent = mockNo + " at half time";
       $("game-boss-mins").textContent = clocks.written + " min written · " + clocks.listening + " min listening";
       $("game-boss-points").textContent = BOSS_EVERY.toLocaleString() + " / " + BOSS_EVERY.toLocaleString() + " · " + num(points) + " points";
-      $("game-boss-note").textContent = clock.times > 1 ? "Beat it before the clock runs out and the whole run counts ×" + clock.times + "." : "";
+      if (liveBoss) $("game-boss-points").textContent = (liveBoss.pausedAt ? "Paused" : "Begun") + " · your answers are kept";
+      $("game-boss-note").textContent = liveBoss ? "" : clock.times > 1 ? "Beat it before the clock runs out and the whole run counts ×" + clock.times + "." : "";
     }
     // Best runs: the merged score ranks them; each keeps both parts.
     const runs = runTable(st, examOf), latest = all.at(-1);
@@ -1482,6 +1486,7 @@ async function game() {
     $("game-home-play").querySelector("b").lastChild.textContent = kept ? "Resume round" : "Play";
     $("game-play-pips").hidden = !kept; if (kept) $("game-play-pips").replaceChildren(...kept.round.map((_, i) => el("i", {class: i < kept.index ? "on" : ""})));
     $("game-play-sub").textContent = kept ? kept.index + " of " + kept.round.length + " · " + num(kept.score) + " points" : stretch ? "Final stretch · bonuses doubled" : "10 questions · about a minute";
+    $("game-home-boss").querySelector("b").lastChild.textContent = liveBoss ? "Resume the boss" : "Face the boss";
     if (open) $("game-home-boss").onclick = e => fightBoss(e, boss);
     $("game-radio-open").hidden = rest && !open;
     soundButton();
