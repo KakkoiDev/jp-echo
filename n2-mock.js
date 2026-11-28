@@ -2508,7 +2508,7 @@ async function exam() {
   function pause() {
     if (!active() || state.pausedAt || tick()) return;
     recordTime(); stopVoice(); $("audio").pause();
-    state.pausedAt = Date.now(); persist(); drawPause(); $("exam-resume").focus();
+    state.pausedAt = Date.now(); persist(); drawPause(); $("exam-unpause").focus();
   }
   function resume() {
     if (!state.pausedAt) return;
@@ -2829,7 +2829,7 @@ async function exam() {
   $("grid-open").onclick = openGrid;
   $("grid-close").onclick = () => $("grid-dialog").close();
   $("submit").onclick = () => { if (answering(state) && !tick()) finish(); };
-  $("exam-pause").onclick = pause; $("exam-resume").onclick = resume;
+  $("exam-pause").onclick = pause; $("exam-unpause").onclick = resume;
   $("speak").onclick = () => {
     if (!answering(state) || tick()) return;
     const q = questions[state.index];

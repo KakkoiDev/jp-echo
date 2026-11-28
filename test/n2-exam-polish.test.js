@@ -58,5 +58,8 @@ test("a paused attempt takes no answers, moves, unsure marks or exposure until R
   assert.match(mock, /\$\("guess"\)\.onclick = \(\) => \{ if \(!answering\(state\) \|\| tick\(\)\) return;/);
   assert.match(mock, /\$\("submit"\)\.onclick = \(\) => \{ if \(answering\(state\) && !tick\(\)\) finish\(\); \};/);
   assert.match(mock, /addEventListener\("keydown", e => \{\n    if \(!answering\(state\) \|\| \$\("grid-dialog"\)\.open/, "digits, arrows and F do nothing while paused");
-  assert.match(mock, /\$\("exam-pause"\)\.onclick = pause; \$\("exam-resume"\)\.onclick = resume;/, "Resume stays wired");
+  assert.match(mock, /\$\("exam-pause"\)\.onclick = pause; \$\("exam-unpause"\)\.onclick = resume;/, "Resume stays wired");
+  // The pause screen's Resume once shared its id with the exams list's Resume row, so the click went to the list.
+  const ids = [...page.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]);
+  assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), [], "every id in n2-mock.html is unique");
 });
