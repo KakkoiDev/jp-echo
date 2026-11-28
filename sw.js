@@ -1,4 +1,4 @@
-const CACHE="jp-echo-v347";
+const CACHE="jp-echo-v348";
 const DICT_CACHE="jp-echo-dict";
 const LEVELS_CACHE="jp-echo-levels";
 const SETS_CACHE="jp-echo-sets";

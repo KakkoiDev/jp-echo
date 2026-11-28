@@ -721,6 +721,22 @@ export const CALM_REST = 60 * 60_000;
 export const STEP_REST = 10 * 60_000;
 // Cards shown this recently belong to the round just played.
 export const JUST_PLAYED = 3 * 60_000;
+// How many items under way are due for their next rung now (an unseen card of theirs is on their rung).
+export function climbDue(pool, state = {}, now = Date.now()) {
+  const seen = state.seen || {}, step = state.step || {}, lastOf = wordSeen(pool, seen), gate = ladderGate(pool, step, {history: {tried: state.tried || {}, missed: state.missed || {}, wins: state.wins || {}}});
+  const due = new Set();
+  for (const q of pool) { const k = cardItem(q), at = lastOf.get(k); if (!at || seen[q.id] || !gate(q) || due.has(k)) continue;
+    if (now - at >= CLIMB_DUE[Math.min(CLIMB_DUE.length - 1, Math.max(0, step[k] || 0))]) due.add(k); }
+  return due.size;
+}
+// Kanji places bring a new word only while fewer than this many words under way are due (29 Nov: measured on the
+// owner's state, the two places brought in two new words a round whatever was waiting; 280 of 603 were never shown
+// again).
+export const CLIMB_BACKLOG = ROUND_SIZE;
+// When an item under way is due for its next rung, by the rungs it has won (its step, 1–5): ten minutes after it is
+// first met, then an hour, eight hours, a day, three days (expanding retrieval). Measured on the owner's state, 29 Nov:
+// asked oldest first, 281 of 603 words met in 300 rounds were never shown again.
+export const CLIMB_DUE = Object.freeze([10 * 60_000, 10 * 60_000, 3600_000, 8 * 3600_000, 24 * 3600_000, 72 * 3600_000]);
 // What the next rung asks, said after a right answer that climbed (owner, 28 Nov: "propose me the next level").
 export const STEP_LABEL = Object.freeze({meaning: "its meaning", reading: "its reading", listen: "hearing it", definition: "which word", homophone: "which kanji", grammar: "its meaning", gap: "the gap", affix: "its meaning", partgap: "the gap"});
 export function nextRung(state = {}, q) {
@@ -824,7 +840,10 @@ export function pickRound({pool, also = [], recall = [], seen = {}, wins = {}, l
   // Least recently seen first, then the kinds taken in turn, so grammar,
   // readings and exam questions are not drowned by the many word questions.
   // Under way: the item asked longest ago first. Otherwise least recently seen first.
-  const order = (name, a, b) => name === "climb" ? (lastOf.get(cardItem(a)) || 0) - (lastOf.get(cardItem(b)) || 0) : (seen[a.id] || 0) - (seen[b.id] || 0);
+  // Under way: due items first, the most overdue (by its interval) first; an item not yet due waits behind new items.
+  const overdue = q => (now - (lastOf.get(cardItem(q)) || 0)) / CLIMB_DUE[Math.min(CLIMB_DUE.length - 1, Math.max(0, step[cardItem(q)] || 0))];
+  groups.later = groups.climb.filter(q => overdue(q) < 1); groups.climb = groups.climb.filter(q => overdue(q) >= 1);
+  const order = (name, a, b) => name === "climb" ? overdue(a) - overdue(b) : name === "later" ? overdue(b) - overdue(a) : (seen[a.id] || 0) - (seen[b.id] || 0);
   for (const [name, g] of Object.entries(groups)) groups[name] = byKindInTurn(g.sort((a, b) => order(name, a, b)), random, weights);
   const out = [], used = new Set(), targets = new Set();
   const take = (list, n) => { for (const q of list) { if (n <= 0) break; const t = cardItem(q); if (used.has(q.id) || targets.has(t)) continue; used.add(q.id); targets.add(t); out.push(q); n--; } };
@@ -854,13 +873,13 @@ export function pickRound({pool, also = [], recall = [], seen = {}, wins = {}, l
     // items only within the warm-up's budget. It may be shorter than ten.
     take([...groups.known, ...seenFirst, ...groups.weak], size - out.length);
     const isNew = q => !seen[q.id] && !(lastOf.get(cardItem(q)) || 0), already = out.filter(isNew).length;
-    take([...groups.climb, ...groups.fresh], Math.min(size - out.length, Math.max(0, (mix.fresh || 0) - already)));
+    take([...groups.climb, ...groups.later, ...groups.fresh], Math.min(size - out.length, Math.max(0, (mix.fresh || 0) - already)));
   } else {
     // When the groups run dry a card inside its own rest may fill the round, never one whose word was asked within
     // STEP_REST nor one just played (outside audit, 29 Nov: a reading came a minute after its meaning). A round may
     // be shorter.
     const itemRested = q => now - (lastOf.get(cardItem(q)) || 0) >= STEP_REST;
-    take([...groups.climb, ...groups.fresh, ...groups.weak, ...groups.known, ...seenFirst.filter(itemRested), ...recent.filter(mastered).filter(itemRested)], size - out.length);
+    take([...groups.climb, ...groups.fresh, ...groups.weak, ...groups.known, ...groups.later, ...seenFirst.filter(itemRested), ...recent.filter(mastered).filter(itemRested)], size - out.length);
   }
   const rest = interleave(shuffle(out.slice(backCount, size), random));
   return [...out.slice(0, backCount).map(q => ({...q, comeback: true})), ...rest].slice(0, Math.max(size, backCount));
@@ -1241,7 +1260,7 @@ export function nextRound({pool, review = [], kanji = null, grammarCards = null,
   if (slump && picked.length + kanaTake.length < ROUND_SIZE / 2) { slump = false; kanaTake = kanaFor(false); picked = main(false, kanaTake); }
 
   // Kanji places in an N2 round: the last places picked by card give way to kanji-first picks over the same pool.
-  if (kanjiOrder && !kanji?.order && !slump) {
+  if (kanjiOrder && !kanji?.order && !slump && climbDue(pool, state, now) < CLIMB_BACKLOG) {
     const byKanji = kanjiPick({pool, order: kanjiOrder, state, size: KANJI_PLACES, skip: [...picked, ...kanaTake], random, now, glyphs});
     if (byKanji.length) { const keep = picked.filter(q => q.comeback || q.boss), rest = picked.filter(q => !q.comeback && !q.boss);
       // Audit, 29 Nov: never past the round's size; with comebacks and boss places filling it, kanji places wait.

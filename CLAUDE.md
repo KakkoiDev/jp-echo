@@ -921,6 +921,17 @@ Before considering the change complete:
   "Skip it, start a new run". Skip archives the sitting in history with
   `phase: "skipped"` (`unfinished` in n2-mock.js treats it as closed), marks its
   run (`skipBoss`), and `scored` (n2-progress.js) leaves it out of evidence.
+- **Words under way come back on time (29 Nov, v348; `test/picker-spacing.test.js`).**
+  Replayed on the owner's state, 280 of 603 words met in 300 rounds were never
+  shown again: the two N2 kanji places brought in two new words a round, more
+  than the rounds could carry up their ladders. Now an item under way is due on
+  expanding intervals by its step (`CLIMB_DUE`: 10 min, 1 h, 8 h, 1 day, 3 days),
+  the just-due first (an item long overdue still comes, after them), and one not
+  yet due waits behind new items (`later`). Kanji places bring a new word only
+  while fewer than `CLIMB_BACKLOG` (10) words are due (`climbDue`). Replay: never
+  shown again 280 → 46 (grammar pieces), ladders finished 207 → 286, new words
+  about 100 → 20–40 per 50 rounds while the backlog clears. Kanji-first ranks
+  (N3, N5) are unchanged.
 - Bump `CACHE` in `sw.js` (and the `styles.css?v=` query) with any shipped
   change to precached files; `test/pwa.test.js` follows the current name.
 
