@@ -946,6 +946,19 @@ Before considering the change complete:
   (`kanjiPick`); kanji cards start one level under the rank. Every card kind
   reaching the owner is now checked on the owner's state, not only on made-up
   players.
+- **The mini-boss has conversations to hear (owner, 29 Nov, v351: "make it a
+  mini-boss then, add those in there").** Listening in rounds was one word at a
+  time. `dialogCards` (n2-game.js): kind `dialog`, id `hr:<set>#<i>`, the
+  conversations and talks of papers not sat (`DIALOG.mondai` 1, 2, 3, 5; 問題4's
+  replies are heard as choices, which a card cannot show), only questions with
+  deciding lines, never the next boss's paper (`avoid`) nor `HELD_OUT`. The card
+  shows the question large and the four choices; the script plays once through
+  `playScript` (a voice per speaker), then the clock runs `DIALOG.seconds`; the
+  review shows and says the deciding lines. A Sprint is three passages, `SPRINT.listen`
+  (2) conversations and five long cards, alternating; only where the device can
+  speak (`hears()`). `dialog` is a long kind: never in a round, a miss not kept,
+  a heard paper exposed (`exposedPapers`). Every way out of the game stops the
+  script (`stopScript`), not only the current line.
 - Bump `CACHE` in `sw.js` (and the `styles.css?v=` query) with any shipped
   change to precached files; `test/pwa.test.js` follows the current name.
 

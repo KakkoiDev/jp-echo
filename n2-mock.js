@@ -9,7 +9,7 @@ import {recognitionFactory} from "./speech.js";
 import {speakOnce,speakAndWait,japaneseVoices,RadioPlayer,NoiseBed} from "./speech.js";
 import {RADIO_DEFAULTS,RADIO_PHASE_COPY,clockAt,radioPhase,radioPlan,radioSteps} from "./radio.js";
 import {readNights, nightComparison, comparisonLine, eveningRecall, EVENING_SOURCE, nightPlan, nightRecord, keepNight, NIGHT_KEY} from "./n2-night.js";
-import {skipBoss, exposedPapers, stepAfter, STEP_LABEL, nextRung, miniPlayed, READING, readingBlock, readingDue, readingDone, MINI, miniDue, miniDone, miniBonus, speedSeconds, bossWritten, kanaCards, kanjiCards, askableKanji, SPRINT, sprintCards, sprintRound, kanjiOrderOf, skillWeights, kindWeights, flagCard, endRest, bossCards, bossQueue, bossReview, partRows, cutUnderline, provedBy, PROVED_MS, heardGap, grammarBlockCard, grammarCoverage, kanjiCoverage, levelCoverage, isCovered, aheadLevel, applyBoss, verdictLine, rankOf, setRank, rankLevels, hasBoss, RANKS, inSlump, itemLevel, levelAfter, ITEM_LEVEL, gamePool, choicesFor, pickRound, nextRound, levelOf, bonusPoints, atBedtime, bossProgress, takeBoss, resting, runTable, runClock, answerSpeech, patternVoice, BOSS_MINUTES, DIFFICULTY, difficultyOf, BOSS_EVERY, scoreAnswer, recallsMiss, rememberAnswer, rememberRound, today as gameToday, lastDays, ranking, bossSet, GAME_KEY, GAME_SOURCE, KIND_LABEL, REVIEW_SECONDS, DAILY_GOAL, PAUSE} from "./n2-game.js";
+import {dialogCards, skipBoss, exposedPapers, stepAfter, STEP_LABEL, nextRung, miniPlayed, READING, readingBlock, readingDue, readingDone, MINI, miniDue, miniDone, miniBonus, speedSeconds, bossWritten, kanaCards, kanjiCards, askableKanji, SPRINT, sprintCards, sprintRound, kanjiOrderOf, skillWeights, kindWeights, flagCard, endRest, bossCards, bossQueue, bossReview, partRows, cutUnderline, provedBy, PROVED_MS, heardGap, grammarBlockCard, grammarCoverage, kanjiCoverage, levelCoverage, isCovered, aheadLevel, applyBoss, verdictLine, rankOf, setRank, rankLevels, hasBoss, RANKS, inSlump, itemLevel, levelAfter, ITEM_LEVEL, gamePool, choicesFor, pickRound, nextRound, levelOf, bonusPoints, atBedtime, bossProgress, takeBoss, resting, runTable, runClock, answerSpeech, patternVoice, BOSS_MINUTES, DIFFICULTY, difficultyOf, BOSS_EVERY, scoreAnswer, recallsMiss, rememberAnswer, rememberRound, today as gameToday, lastDays, ranking, bossSet, GAME_KEY, GAME_SOURCE, KIND_LABEL, REVIEW_SECONDS, DAILY_GOAL, PAUSE} from "./n2-game.js";
 import {createLevels} from "./jlpt-levels.js";
 import {createSets, levelRows, SET_LEVELS, setLevel, heldOut} from "./jlpt-sets.js";
 import {spokenWord,radioItems,examplesFromDecks,examplesFromSets,dayQueue,daySteps,chooseExample,radioEvent,DayPlayer,RECALL_PAUSES} from "./day-radio.js";
@@ -1369,7 +1369,7 @@ async function game() {
   // Home (fix 12): the run card, best runs, 14 days, then Play in the thumb zone.
   function home() {
     miniRound = false; readingRound = false;
-    clearTimeout(timer); clearInterval(ticker); window.speechSynthesis?.cancel(); askToken++;
+    clearTimeout(timer); clearInterval(ticker); stopScript(); askToken++;
     mode("home"); $("game-sub").textContent = ""; $("game-sub-right").textContent = ""; $("game-score").textContent = ""; $("game-combo-chip").textContent = "";
     // Board 11 · A: back to Echo's last screen, or Echo's start when Echo opened straight here.
     $("game-back").href = "./"; $("game-back").setAttribute("aria-label", "Back to Echo"); $("game-back").dataset.end = "false"; $("game-title").textContent = "Quick round";
@@ -1575,7 +1575,7 @@ async function game() {
     miniRound = false; readingRound = false;
     // During a round the top-left chevron goes back to Home (board 2 · "Back to home").
     $("game-back").href = "?view=game"; $("game-back").setAttribute("aria-label", "Back to home"); $("game-back").dataset.end = "false";
-    $("game-back").onclick = e => { e.preventDefault(); rememberOpenPattern(); window.speechSynthesis?.cancel(); home(); };
+    $("game-back").onclick = e => { e.preventDefault(); rememberOpenPattern(); stopScript(); home(); };
     state = readGame();
     // An interrupted round goes on where it stopped (board 12 · B): no choice offered.
     const kept = readRound();
@@ -1679,13 +1679,16 @@ async function game() {
     if (q.kind === "order") $("game-sentence").replaceChildren(q.lead, ...[0, 1, 2, 3].flatMap(i => [el("span", {class: "qr-blank" + (i === 2 ? " star" : ""), ...(i === 2 ? {id: "game-blank"} : {}), text: i === 2 ? "★" : ""}), " "]), q.tail);
     if (q.kind === "para") $("game-sentence").replaceChildren(q.sentence);
     if (q.kind === "sprint") $("game-sentence").replaceChildren(q.sentence, el("span", {class: "qr-ask", text: q.prompt}));
+    // A conversation (the mini-boss's listening): no text but the question, large; the talk is heard, never shown.
+    if (q.kind === "dialog") $("game-sentence").hidden = true;
     const parts = $("game-grammar-parts");
     parts.hidden = !(q.kind === "build" || (q.kind === "link" && q.parts?.length));
     parts.replaceChildren(...partList(q.parts)); parts.dataset.rows = String(partRows(q.parts).length);
     card.dataset.kind = q.kind; $("game-proved").hidden = true;
     // Board 11 · E: a practice card reads as practice: dashed card, dim clock, ring pip.
     card.dataset.practice = String(!!q.practice); root.dataset.practice = String(!!q.practice);
-    $("game-say").hidden = !listen; $("game-say-hint").hidden = !listen;
+    const dialog = q.kind === "dialog";
+    $("game-say").hidden = !listen && !dialog; $("game-say-hint").hidden = !listen && !dialog;
     card.dataset.centered = String(!sentenceKind && q.kind !== "exam");
     const aloud = q.kind === "reading" && !sentenceKind ? ALOUD.meaning : ALOUD[grammarBlockCard(q) ? "grammar" : q.kind] || "";
     // No line where there is nothing to say aloud (a kanji card): the 声 seal alone read as a stray mark.
@@ -1703,15 +1706,16 @@ async function game() {
     voiceWait = false;
     // The hero disc (board 14 F): its ring runs while the word plays, and the line under it says the clock waits.
     const voicing = playing => { setTransport($("game-say"), {state: playing ? "playing" : "ready", progress: playing ? 1 : 0}); $("game-say-hint").textContent = playing ? "Playing · the clock starts when it ends" : "Tap to hear it again"; };
-    const startClock = () => { voiceWait = false; if (listen) voicing(false); shownAt = performance.now(); runBar(q.seconds, {gold: !!q.bonus}); timer = setTimeout(() => answer(-1, "timeout"), q.seconds * 1000); };
-    if (!listen) { startClock(); return; }
+    // A conversation is heard once, as in the exam: its disc leaves when the clock starts.
+    const startClock = () => { voiceWait = false; if (listen) voicing(false); if (dialog) { $("game-say").hidden = true; $("game-say-hint").hidden = true; } shownAt = performance.now(); runBar(q.seconds, {gold: !!q.bonus}); timer = setTimeout(() => answer(-1, "timeout"), q.seconds * 1000); };
+    if (!listen && !dialog) { startClock(); return; }
     // Listen (re-audit): the clock starts once the word has played; if it can't
     // play, the card doesn't count and the game moves on.
     // The bar waits full until the voice ends (board 3a · Listen).
     // Until it has, no answer is taken and Hear it again is inert (re-audit: a choice could score before the word was heard).
     voiceWait = true; voicing(true);
     shownAt = performance.now(); clearInterval(ticker); bar.style.transition = "none"; bar.style.width = "100%"; $("game-clock").dataset.state = ""; $("game-sec").textContent = q.seconds.toFixed(1);
-    speakAndWait(spokenWord(q.prompt, q.say), {voice: voice(), rate: Number(settings.rate) || 1}).then(ok => {
+    (dialog ? playScript(listeningLines(q.paper)).then(() => !!window.speechSynthesis) : speakAndWait(spokenWord(q.prompt, q.say), {voice: voice(), rate: Number(settings.rate) || 1})).then(ok => {
       if (token !== askToken || current !== q || locked) return;
       // The voice ended while the tab was hidden: the clock starts when it is seen again, once.
       if (ok) { if (document.visibilityState === "hidden") hiddenResume = startClock; else startClock(); return; }
@@ -1845,7 +1849,7 @@ async function game() {
     const set = sitting.paper === realisticPaperId(sitting.book) ? sitting.book : "";
     const items = bossReview({paper, attempt: sitting, keys: bossKeys, source: set});
     if (!items.length) return false;
-    clearTimeout(timer); window.speechSynthesis?.cancel();
+    clearTimeout(timer); stopScript();
     paperReview = {href: "?book=" + encodeURIComponent(sitting.book) + "&attempt=" + encodeURIComponent(sitting.id)};
     // A vocabulary or grammar question reads like a round's review card (owner, 27 Nov): the word, its reading and
     // its meaning large, at a glance (険しい · けわしい · steep); the paper's sentence under them, then the why.
@@ -1856,14 +1860,14 @@ async function game() {
     });
     $("game-back").href = "?view=game"; $("game-back").setAttribute("aria-label", "Back to home"); $("game-back").dataset.end = "false";
     // The review hides the head, so it carries its own way out: back to Home at any card.
-    $("game-review-back").onclick = () => { clearTimeout(timer); clearInterval(ticker); window.speechSynthesis?.cancel(); paperReview = null; root.dataset.paper = "false"; $("game-review-back").hidden = true; home(); };
+    $("game-review-back").onclick = () => { clearTimeout(timer); clearInterval(ticker); stopScript(); paperReview = null; root.dataset.paper = "false"; $("game-review-back").hidden = true; home(); };
     review(0);
     return true;
   }
   function review(n) {
     clearTimeout(timer);
     reviewAt = n;
-    if (!misses[n]) { if (paperReview) { paperReview = null; root.dataset.paper = "false"; $("game-review-back").hidden = true; window.speechSynthesis?.cancel(); home(); } else done(); return; }
+    if (!misses[n]) { if (paperReview) { paperReview = null; root.dataset.paper = "false"; $("game-review-back").hidden = true; stopScript(); home(); } else done(); return; }
     const {q: asked, picked} = misses[n];
     // An exam card missed in a round is shown as the boss review shows a paper's question.
     const q = asked.kind === "exam" ? paperCardOf({target: asked.target, ask: asked.prompt, answer: asked.answer, why: asked.solution?.why || "", heard: false, lines: [], en: ""},
@@ -1900,7 +1904,7 @@ async function game() {
     $("game-next").textContent = n === misses.length - 1 ? (paperReview ? "Done" : "Round end") : "Next";
     // A boss review card (bossReview): the question, the right choice, the pick; then the deciding lines and the why.
     const ask = $("game-review-ask"); ask.hidden = !q.ask; ask.replaceChildren(...(q.ask ? paperText(q.ask, q.answer) : []));
-    $("game-review-word").classList.toggle("line", !q.paperLine && word.length > 10 && (!!paperReview || q.kind === "para" || q.kind === "sprint"));
+    $("game-review-word").classList.toggle("line", !q.paperLine && word.length > 10 && (!!paperReview || q.kind === "para" || q.kind === "sprint" || q.kind === "dialog"));
     if (paperReview) $("game-sub-right").replaceChildren(el("a", {class: "qr-chip", href: paperReview.href, text: "Full paper"}));
     $("game-review-sentence").hidden = !sol.ja && !q.paperLine;
     if (q.paperLine) { $("game-review-ja").replaceChildren(...paperText(q.paperLine, q.answer)); $("game-review-en").textContent = sol.en || ""; }
@@ -2094,8 +2098,10 @@ async function game() {
     const unsat = bookIds.filter(realistic).filter(id => !sat.has(id) && !HELD_OUT.includes(id));
     const loaded = (await Promise.all(unsat.map(id => json(setFile(id)).catch(() => null)))).filter(Boolean);
     const passages = sprintCards({sets: loaded, sat, keys: bossKeys, seen: readGame().seen || {}, avoid: bossNow()?.id || null, flags: readGame().flags || {}}).slice(0, SPRINT.size);
+    // Conversations to hear (owner, 29 Nov): only where the device can speak them.
+    const dialogs = hears() ? dialogCards({sets: loaded, sat, keys: bossKeys, seen: readGame().seen || {}, avoid: bossNow()?.id || null, flags: readGame().flags || {}}).slice(0, SPRINT.listen) : [];
     // The long cards a round no longer asks (LONG_KINDS: ★ order, clause pairs, Same meaning, the paper's questions).
-    const cards = sprintRound({passages, pool: n2Pool, state: readGame(), recall: data.recall}).map(q => ({...q, seconds: speedSeconds(q.seconds, difficulty())}));
+    const cards = sprintRound({passages, dialogs, pool: n2Pool, state: readGame(), recall: data.recall}).map(q => ({...q, seconds: speedSeconds(q.seconds, difficulty())}));
     if (!cards.length) { toast("Nothing left for a sprint", "reading"); return; }
     clearRound(); state = readGame();
     $("game-back").href = "?view=game"; $("game-back").setAttribute("aria-label", "Back to home"); $("game-back").dataset.end = "false";
@@ -2161,7 +2167,7 @@ async function checks(mode = "check") {
     const c = session[index]; if (!c) return;
     if (revealed) { say(c.example?.ja || spokenWord(c.text, c.reading)); return; }
     const run = ++playback;
-    window.speechSynthesis?.cancel();
+    stopScript();
     const ended = await speakAndWait(c.example?.ja || spokenWord(c.text, c.reading), {voice:voice(), rate:Number(settings.rate) || 1});
     if (run !== playback || session[index] !== c || revealed) return;
     if (ended) {

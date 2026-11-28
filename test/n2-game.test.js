@@ -501,7 +501,7 @@ test("the game has its own settings, and switching Open Echo on Quick round on g
 test("a round can be left at any time: the chevron goes back to Home (board 2)", () => {
   const mock = src("../n2-mock.js");
   assert.match(mock, /\$\("game-back"\)\.setAttribute\("aria-label", "Back to home"\);/);
-  assert.match(mock, /\$\("game-back"\)\.onclick = e => \{ e\.preventDefault\(\); rememberOpenPattern\(\); window\.speechSynthesis\?\.cancel\(\); home\(\); \};/);
+  assert.match(mock, /\$\("game-back"\)\.onclick = e => \{ e\.preventDefault\(\); rememberOpenPattern\(\); stopScript\(\); home\(\); \};/);
 });
 
 test("Radio stays inside the game: Day Radio and Evening recall come back, the Night Radio runs here", () => {
@@ -543,10 +543,10 @@ test("re-audit P0: sense cues and corrected glosses", () => {
 
 test("re-audit P0: the listen clock starts after playback, a failed playback is unscored, stale speech is dropped", () => {
   const mock = src("../n2-mock.js");
-  assert.match(mock, /speakAndWait\(spokenWord\(q\.prompt, q\.say\), \{voice: voice\(\), rate: Number\(settings\.rate\) \|\| 1\}\)\.then\(ok => \{\n      if \(token !== askToken \|\| current !== q \|\| locked\) return;\n[^\n]*\n      if \(ok\) \{ if \(document\.visibilityState === "hidden"\) hiddenResume = startClock; else startClock\(\); return; \}/);
+  assert.match(mock, /speakAndWait\(spokenWord\(q\.prompt, q\.say\), \{voice: voice\(\), rate: Number\(settings\.rate\) \|\| 1\}\)\)?\.then\(ok => \{\n      if \(token !== askToken \|\| current !== q \|\| locked\) return;\n[^\n]*\n      if \(ok\) \{ if \(document\.visibilityState === "hidden"\) hiddenResume = startClock; else startClock\(\); return; \}/);
   assert.match(mock, /"The audio didn’t play: this one doesn’t count\."/);
   assert.match(mock, /if \(reviewToken === askToken && !\$\("game-review"\)\.hidden\) say\(/, "a review word isn't spoken after leaving it");
-  assert.match(mock, /window\.speechSynthesis\?\.cancel\(\); askToken\+\+;/, "Home cancels pending speech and callbacks");
+  assert.match(mock, /stopScript\(\); askToken\+\+;/, "Home cancels pending speech (a conversation\'s script too) and callbacks");
 });
 
 test("re-audit P1: practice is exposure only: no accuracy, level, day, boss, run clock, wins, repeats or bonus", () => {

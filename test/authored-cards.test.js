@@ -168,7 +168,7 @@ test("the reading sprint: short passages from papers not sat, ninety seconds, ne
   const {HELD_OUT} = await import("../n2-comprehension.js");
   const ids = Object.keys(read("../n2-sets/index.json")), sets = ids.map(id => read("../n2-sets/" + id + ".json")), keys = read("../n2-sets/keys.json").keys;
   const cards = sprintCards({sets, sat: new Set(["n2-set-2"]), keys, random: seeded(2)});
-  assert.deepEqual(SPRINT, {size: 3, seconds: 90, mondai: [10], long: 7, perKind: 2});
+  assert.deepEqual(SPRINT, {size: 3, seconds: 90, mondai: [10], long: 5, perKind: 2, listen: 2});
   assert.ok(cards.length > 60);
   for (const q of cards) {
     const [set, i] = q.id.slice(3).split("#"), src = read("../n2-sets/" + set + ".json").questions[i];
@@ -182,7 +182,7 @@ test("the reading sprint: short passages from papers not sat, ninety seconds, ne
   const js = src("../n2-mock.js"), html = src("../n2-mock.html");
   assert.ok(!html.includes('id="game-sprint"') && html.includes('id="game-mini"') && js.includes('$("game-mini").onclick = async () => {'), "the Sprint is the mini-boss, not a Home button");
   assert.ok(js.includes("const passages = sprintCards({sets: loaded, sat, keys: bossKeys, seen: readGame().seen || {}, avoid: bossNow()?.id || null, flags: readGame().flags || {}}).slice(0, SPRINT.size);"));
-  assert.ok(js.includes("const cards = sprintRound({passages, pool: n2Pool, state: readGame(), recall: data.recall}).map(q => ({...q, seconds: speedSeconds(q.seconds, difficulty())}));"));
+  assert.ok(js.includes("const cards = sprintRound({passages, dialogs, pool: n2Pool, state: readGame(), recall: data.recall}).map(q => ({...q, seconds: speedSeconds(q.seconds, difficulty())}));"));
   assert.equal(KIND_LABEL.sprint, "Reading sprint"); assert.equal(KIND_SKILL.sprint, "reading");
 });
 
@@ -252,7 +252,7 @@ test("the handoffs: one for the designer, one for a native reader with its data"
 });
 
 test("long cards stay out of the rounds, a missed one too; the pool still builds them (owner, 28 Nov)", () => {
-  assert.deepEqual([...LONG_KINDS], ["para", "order", "pair", "exam"]);
+  assert.deepEqual([...LONG_KINDS], ["para", "order", "pair", "exam", "dialog"]);
   const para = pool.filter(q => q.kind === "para");
   assert.ok(para.length >= 230, "built for the audit and the reviewer");
   for (let n = 1; n <= 20; n++) assert.ok(!nextRound({pool, state: {comeback: [para[0].id]}, random: seeded(n)}).round.some(q => LONG_KINDS.has(q.kind)));
@@ -313,7 +313,7 @@ test("the Sprint holds the long cards: its passages among seven long cards, a lo
   const passages = [1, 2, 3].map(i => ({id: "sp:" + i, kind: "sprint"}));
   const r = sprintRound({passages, pool, random: seeded(4), now: 1e12});
   // Never more than SPRINT.perKind of a kind (outside audit, 29 Nov): with few kinds the Sprint is shorter than ten.
-  assert.ok(r.length <= 10 && r.length >= 9, String(r.length)); assert.equal(r.filter(q => q.kind === "sprint").length, SPRINT.size);
+  assert.ok(r.length <= 8 && r.length >= 7, String(r.length)); assert.equal(r.filter(q => q.kind === "sprint").length, SPRINT.size);
   const kindCount = {}; for (const q of r) if (q.kind !== "sprint") kindCount[q.kind] = (kindCount[q.kind] || 0) + 1;
   assert.ok(Object.values(kindCount).every(n => n <= SPRINT.perKind), JSON.stringify(kindCount));
   assert.ok(r.filter(q => q.kind !== "sprint").every(q => LONG_KINDS.has(q.kind)));

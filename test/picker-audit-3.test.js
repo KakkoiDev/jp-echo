@@ -139,3 +139,32 @@ test("a skipped boss marks its run and leaves the new run counting (owner, 29 No
   assert.ok(after.runs.at(-1).skipped);
   assert.equal(bossProgress(after).done, 30, "the new run's answers since the boss began still count");
 });
+
+test("the mini-boss has conversations to hear: papers not sat, never the next boss, only with deciding lines (owner, 29 Nov)", async () => {
+  const {dialogCards, DIALOG, LONG_KINDS} = await import("../n2-game.js");
+  const boss = bossSet({sets: ids, attempts: []});
+  const cards = dialogCards({sets, keys: keys.keys, random: seeded(1), avoid: boss.id, sat: new Set(["n2-set-5"])});
+  assert.ok(cards.length > 100, String(cards.length));
+  for (const q of cards) {
+    assert.equal(q.kind, "dialog"); assert.ok(DIALOG.mondai.includes(q.paper.mondai));
+    assert.ok(!q.id.includes(boss.id + "#") && !q.id.includes("n2-set-5#"), q.id);
+    assert.ok(q.solution.ja && q.say === q.solution.ja, "the review shows and says the deciding lines");
+    assert.equal(q.fixed.length, 4); assert.ok(q.fixed.includes(q.answer));
+  }
+  assert.ok(LONG_KINDS.has("dialog"), "never in a round");
+  // In the Sprint: three passages, two conversations, five long cards, spread.
+  const passages = [1, 2, 3].map(i => ({id: "sp:" + i, kind: "sprint"}));
+  const long = gamePool({inventory, extras: {paraphrase: read("../n2-paraphrase.json").items, pairs: read("../n2-pairs.json").items, ordering: read("../n2-ordering.json").items}});
+  const r = sprintRound({passages, dialogs: cards.slice(0, 5), pool: long, random: seeded(2), now: t0});
+  assert.equal(r.length, 10); assert.equal(r.filter(q => q.kind === "dialog").length, SPRINT.listen); assert.equal(r.filter(q => q.kind === "sprint").length, SPRINT.size);
+  assert.notEqual(r[0].kind, "dialog");
+  // A conversation heard counts as practice exposure of its paper; its miss is not kept.
+  assert.deepEqual([...exposedPapers({[cards[0].id]: 1})], [cards[0].id.slice(3).split("#")[0]]);
+  const st = rememberAnswer({}, {q: cards[0], outcome: "wrong", now: t0});
+  assert.ok(!(st.comeback || []).includes(cards[0].id) && !(st.sprintBack || []).includes(cards[0].id));
+  // The screen plays the script once, with the clock after it, and stops it on every way out.
+  const mock = readFileSync(new URL("../n2-mock.js", import.meta.url), "utf8");
+  assert.ok(mock.includes("(dialog ? playScript(listeningLines(q.paper)).then(() => !!window.speechSynthesis) : speakAndWait("));
+  assert.ok(mock.includes('const dialogs = hears() ? dialogCards({sets: loaded, sat, keys: bossKeys,'));
+  assert.ok(!/window\.speechSynthesis\?\.cancel\(\); home\(\)/.test(mock), "leaving stops the script, not only the current line");
+});

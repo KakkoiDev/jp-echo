@@ -518,9 +518,30 @@ function extraCards({paraphrase = [], pairs = [], ordering = []}) {
 // One short passage, its question, 90 seconds (owner's backlog): the game's one long card, started from Home as a round
 // of SPRINT.size, from 問題10 (short passages) of papers not yet sat and never HELD_OUT. The review shows the deciding
 // lines (n2-sets/keys.json) where they exist.
-export const SPRINT = Object.freeze({size: 3, seconds: 90, mondai: [10], long: 7, perKind: 2});
+export const SPRINT = Object.freeze({size: 3, seconds: 90, mondai: [10], long: 5, perKind: 2, listen: 2});
+// Listening in the mini-boss (owner, 29 Nov: "make it a mini-boss then, add those in there"): conversations and talks
+// of a paper not sat (問題1, 2, 3, 5; the short replies of 問題4 are heard as choices, which a card cannot show), the
+// script read by the voice, a voice per speaker, the clock starting when it ends. Only questions with deciding lines
+// (n2-sets/keys.json), which the review shows. `seconds` is the answer time after the talk.
+export const DIALOG = Object.freeze({mondai: [1, 2, 3, 5], seconds: {1: 15, 2: 15, 3: 15, 5: 20}});
+export function dialogCards({sets = [], sat = new Set(), keys = {}, seen = {}, random = Math.random, avoid = null, flags = {}} = {}) {
+  const out = [];
+  for (const set of sets) {
+    if (!set?.id || sat.has(set.id) || HELD_OUT.includes(set.id) || set.id === avoid) continue;
+    for (const [i, q] of (set.questions || []).entries()) {
+      if (q.skill !== "Listening" || !DIALOG.mondai.includes(q.mondai) || !q.context || !Array.isArray(q.choices) || q.choices.length !== 4 || !q.key) continue;
+      const source = set.id + "#" + i, key = keys[source];
+      if (!key?.lines?.length || flags["hr:" + source]) continue;
+      out.push({id: "hr:" + source, kind: "dialog", label: "Listening · 問題" + q.mondai, target: null, dimension: null, prompt: q.prompt, sentence: "", needle: "",
+        paper: {mondai: q.mondai, context: q.context, prompt: q.prompt, choices: q.choices}, answer: q.choices[q.key - 1], wrong: q.choices.filter((_, j) => j !== q.key - 1), fixed: q.choices,
+        seconds: DIALOG.seconds[q.mondai], say: key.lines.join(""), solution: {word: q.choices[q.key - 1], meaning: "", ja: key.lines.join(""), en: key.en || "", why: q.why || "", source}});
+    }
+  }
+  const rank = practiceRank(sets, {seen, avoid}), paper = q => q.id.slice(3).split("#")[0];
+  return shuffle(out, random).sort((a, b) => rank(paper(a)) - rank(paper(b)) || (seen[a.id] || 0) - (seen[b.id] || 0));
+}
 // A paper whose passages practice has shown (a seen sp: or rd: card) is exposed: no longer a fresh boss.
-export const exposedPapers = (seen = {}) => new Set(Object.keys(seen).filter(id => /^(sp|rd):/.test(id)).map(id => id.slice(3).split("#")[0]));
+export const exposedPapers = (seen = {}) => new Set(Object.keys(seen).filter(id => /^(sp|rd|hr):/.test(id)).map(id => id.slice(3).split("#")[0]));
 // Practice takes its passages from papers already exposed first, then from the far end of the boss order, never the
 // next boss (outside audit, 29 Nov: Today's reading showed the next boss's own questions).
 export function practiceRank(sets = [], {seen = {}, avoid = null} = {}) {
@@ -550,7 +571,7 @@ export function sprintCards({sets = [], sat = new Set(), keys = {}, seen = {}, r
 // The Sprint (owner, 28 Nov): its passages spread among the long cards a round no longer asks, ten in all. The long
 // cards are picked like a round's (least recently seen, the kinds in turn, resting); a long card missed comes back
 // first in the next Sprint.
-export function sprintRound({passages = [], pool = [], state = {}, recall = [], random = Math.random, now = Date.now()}) {
+export function sprintRound({passages = [], dialogs = [], pool = [], state = {}, recall = [], random = Math.random, now = Date.now()}) {
   // Flagged cards rest here too (audit, 29 Nov: the most flagged kinds came back after four hours).
   const longs = pool.filter(q => LONG_KINDS.has(q.kind) && !flagRests(state, q.id, now));
   const ids = new Set(longs.map(q => q.id)), comeback = [...(state.sprintBack || []), ...(state.comeback || [])].filter(id => ids.has(id));
@@ -559,8 +580,11 @@ export function sprintRound({passages = [], pool = [], state = {}, recall = [], 
   const count = {}, cards = [];
   for (const q of many) { if (cards.length >= SPRINT.long) break; if (!q.comeback && (count[q.kind] || 0) >= SPRINT.perKind) continue; count[q.kind] = (count[q.kind] || 0) + 1; cards.push(q); }
   // The cap holds: with too few kinds the Sprint is shorter (outside audit, 29 Nov: seven of one kind).
-  const out = [...cards], step = Math.max(1, Math.floor((cards.length + passages.length) / Math.max(1, passages.length)));
-  passages.slice(0, SPRINT.size).forEach((p, n) => out.splice(Math.min(out.length, n * step + 1 + n), 0, p));
+  // Passages and conversations alternate, spread through the long cards.
+  const pas = passages.slice(0, SPRINT.size), dia = dialogs.slice(0, SPRINT.listen), extra = [];
+  for (let n = 0; n < Math.max(pas.length, dia.length); n++) { if (pas[n]) extra.push(pas[n]); if (dia[n]) extra.push(dia[n]); }
+  const out = [...cards], step = Math.max(1, Math.floor((cards.length + extra.length) / Math.max(1, extra.length)));
+  extra.forEach((p, n) => out.splice(Math.min(out.length, n * step + 1 + n), 0, p));
   return out;
 }
 
@@ -999,7 +1023,7 @@ export function rememberAnswer(state = {}, {q, outcome, points = 0, fast = false
   if (now_ !== was) { lv[q.id] = now_; if (now_ > was) lvAt[q.id] = now; }
   // A Sprint card's miss waits for the next Sprint (sprintBack), never a round that cannot ask it (audit, 29 Nov:
   // they filled the round's ten comeback places and a recovery round's last two).
-  const sprintCard = LONG_KINDS.has(q.kind) || q.kind === "sprint", asked = !String(q.id).match(/^(sp|rd):/);
+  const sprintCard = LONG_KINDS.has(q.kind) || q.kind === "sprint", asked = !String(q.id).match(/^(sp|rd|hr):/);
   const comeback = (state.comeback || []).filter(id => id !== q.id), sprintBack = (state.sprintBack || []).filter(id => id !== q.id);
   // A passage of the Sprint or Today's reading is never asked twice, so its miss is not kept.
   if (outcome !== "right" && asked) (sprintCard ? sprintBack : comeback).push(q.id); // missed again: it comes back again
@@ -1222,7 +1246,7 @@ export function kanjiOrderOf(pool = []) {
 // Kinds whose card is a block of text or a puzzle: Same meaning (a sentence and four sentence-long choices), sentence
 // order (★), clause pairs and the paper's own questions. They break a round's flow (owner, 28 Nov: "it just breaks
 // the flow of the round"), so they live in the Sprint (sprintRound) and never in a round.
-export const LONG_KINDS = new Set(["para", "order", "pair", "exam"]);
+export const LONG_KINDS = new Set(["para", "order", "pair", "exam", "dialog"]);
 export function nextRound({pool, review = [], kanji = null, grammarCards = null, boss = [], recall = [], state = {}, difficulty = "normal", random = Math.random, now = Date.now(), exams = true, long = false, weights = null, kanjiOrder = "", glyphs = [], kana = []}) {
   // exams: false leaves a paper's own questions (the `e:` cards) out of the round.
   if (!exams) pool = pool.filter(q => q.kind !== "exam");
