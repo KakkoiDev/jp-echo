@@ -1811,6 +1811,12 @@ export function takeBoss(state = {}, {set, attemptId = null, now = Date.now()}) 
   const run = {set, at, attemptId, rank: rankOf(state), start: state.runStart || at, gamePoints: (state.total || 0) - (state.runFrom || 0), questions: (state.answered || 0) - (state.bossFrom || 0)};
   return {...state, bossFrom: state.answered || 0, runFrom: state.total || 0, runStart: null, bossReady: false, bossTaken: {set, at}, runs: [...(state.runs || []), run].slice(-200)};
 }
+// A boss begun and then skipped from Home (owner, 29 Nov: "resume an ongoing boss or skip it and start a new run"):
+// its run is marked, never judged; the new run has been counting since the boss was taken.
+export function skipBoss(state = {}, {attemptId, now = Date.now()}) {
+  const runs = (state.runs || []).map(r => r.attemptId && r.attemptId === attemptId ? {...r, skipped: new Date(now).toISOString()} : r);
+  return {...state, runs, runStart: state.runStart || null};
+}
 // Runs, ranked by the merged score, each keeping its two parts for the
 // in-depth view. examOf(run) gives the finished boss sitting's estimate
 // ({total 0–180, sections}) or null while it is not done. The exam counts

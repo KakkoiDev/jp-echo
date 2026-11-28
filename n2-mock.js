@@ -9,7 +9,7 @@ import {recognitionFactory} from "./speech.js";
 import {speakOnce,speakAndWait,japaneseVoices,RadioPlayer,NoiseBed} from "./speech.js";
 import {RADIO_DEFAULTS,RADIO_PHASE_COPY,clockAt,radioPhase,radioPlan,radioSteps} from "./radio.js";
 import {readNights, nightComparison, comparisonLine, eveningRecall, EVENING_SOURCE, nightPlan, nightRecord, keepNight, NIGHT_KEY} from "./n2-night.js";
-import {exposedPapers, stepAfter, STEP_LABEL, nextRung, miniPlayed, READING, readingBlock, readingDue, readingDone, MINI, miniDue, miniDone, miniBonus, speedSeconds, bossWritten, kanaCards, kanjiCards, askableKanji, SPRINT, sprintCards, sprintRound, kanjiOrderOf, skillWeights, kindWeights, flagCard, endRest, bossCards, bossQueue, bossReview, partRows, cutUnderline, provedBy, PROVED_MS, heardGap, grammarBlockCard, grammarCoverage, kanjiCoverage, levelCoverage, isCovered, aheadLevel, applyBoss, verdictLine, rankOf, setRank, rankLevels, hasBoss, RANKS, inSlump, itemLevel, levelAfter, ITEM_LEVEL, gamePool, choicesFor, pickRound, nextRound, levelOf, bonusPoints, atBedtime, bossProgress, takeBoss, resting, runTable, runClock, answerSpeech, patternVoice, BOSS_MINUTES, DIFFICULTY, difficultyOf, BOSS_EVERY, scoreAnswer, recallsMiss, rememberAnswer, rememberRound, today as gameToday, lastDays, ranking, bossSet, GAME_KEY, GAME_SOURCE, KIND_LABEL, REVIEW_SECONDS, DAILY_GOAL, PAUSE} from "./n2-game.js";
+import {skipBoss, exposedPapers, stepAfter, STEP_LABEL, nextRung, miniPlayed, READING, readingBlock, readingDue, readingDone, MINI, miniDue, miniDone, miniBonus, speedSeconds, bossWritten, kanaCards, kanjiCards, askableKanji, SPRINT, sprintCards, sprintRound, kanjiOrderOf, skillWeights, kindWeights, flagCard, endRest, bossCards, bossQueue, bossReview, partRows, cutUnderline, provedBy, PROVED_MS, heardGap, grammarBlockCard, grammarCoverage, kanjiCoverage, levelCoverage, isCovered, aheadLevel, applyBoss, verdictLine, rankOf, setRank, rankLevels, hasBoss, RANKS, inSlump, itemLevel, levelAfter, ITEM_LEVEL, gamePool, choicesFor, pickRound, nextRound, levelOf, bonusPoints, atBedtime, bossProgress, takeBoss, resting, runTable, runClock, answerSpeech, patternVoice, BOSS_MINUTES, DIFFICULTY, difficultyOf, BOSS_EVERY, scoreAnswer, recallsMiss, rememberAnswer, rememberRound, today as gameToday, lastDays, ranking, bossSet, GAME_KEY, GAME_SOURCE, KIND_LABEL, REVIEW_SECONDS, DAILY_GOAL, PAUSE} from "./n2-game.js";
 import {createLevels} from "./jlpt-levels.js";
 import {createSets, levelRows, SET_LEVELS, setLevel, heldOut} from "./jlpt-sets.js";
 import {spokenWord,radioItems,examplesFromDecks,examplesFromSets,dayQueue,daySteps,chooseExample,radioEvent,DayPlayer,RECALL_PAUSES} from "./day-radio.js";
@@ -159,6 +159,8 @@ async function reportSheet() {
     await fileReport(createReport({...value, snapshot, screen: screenOf(location, title), version: await appVersion(), device: deviceInfo()}));
   }});
 }
+// A sitting still open: not finished, not skipped (a boss skipped from Quick round's Home).
+const unfinished = a => a.phase !== "results" && a.phase !== "skipped";
 async function json(path) {
   const response = await fetch(path);
   if (!response.ok) throw new Error("Unable to load " + path + ". Reconnect and reload.");
@@ -449,17 +451,17 @@ async function hub() {
   };
   const answered = a => a.answers.filter(Boolean).length + " of " + a.answers.length + " answered";
   const status = id => {
-    const live = runsOf(id).find(a => a.phase !== "results");
+    const live = runsOf(id).find(unfinished);
     if (live) return {line: "In progress · " + answered(live), chip: {text: "Resume", kind: "due"}};
     const best = bestOf(id);
     if (!best) return {line: null};
     return {line: "Best " + best.e.total + " / 180 estimated · " + dateLabel(best.a.completedAt), chip: best.e.pass ? {text: "Over", kind: "over"} : {text: "Below", kind: "below"}};
   };
-  const liveMock = attempts.find(a => bookIds.includes(a.book) && a.phase !== "results");
+  const liveMock = attempts.find(a => bookIds.includes(a.book) && unfinished(a));
   $("exam-resume").replaceChildren(...(liveMock ? [row({glyph: String(bookIds.indexOf(liveMock.book) + 1).padStart(2, "0"), title: titleOf(liveMock.book).split(" · ").slice(1).join(" · ") || titleOf(liveMock.book),
     line: "In progress · " + answered(liveMock) + (liveMock.phase === "rest" ? " · listening next" : ""), href: "?book=" + liveMock.book, chip: {text: "Resume", kind: "due"}, cls: "n2-resume"})] : []));
   $("exam-list").replaceChildren(...bookIds.map((id, i) => {
-    const best = bestOf(id), state = mockTileState({live: runsOf(id).some(a => a.phase !== "results"), best: best && best.e, held: HELD_OUT.includes(id)});
+    const best = bestOf(id), state = mockTileState({live: runsOf(id).some(unfinished), best: best && best.e, held: HELD_OUT.includes(id)});
     const label = titleOf(id) + " · " + ({live: "in progress", over: "best " + best?.e.total + " of 180, over the line", below: "best " + best?.e.total + " of 180, below the line", held: "held for unseen passages, not taken", new: "not taken"})[state];
     return el("a", {class: "n2-tile", href: "?book=" + id, "data-state": state, "aria-label": label, title: label, text: String(i + 1).padStart(2, "0")});
   }));
@@ -483,7 +485,7 @@ async function hub() {
         href: "?book=" + a.book + "&attempt=" + encodeURIComponent(a.id), chip: e ? (e.pass ? {text: "Over", kind: "over"} : {text: "Below", kind: "below"}) : null})};
     }),
     ...data.papers.filter(p => p.id.startsWith("adaptive-") && !attempts.some(a => a.book === p.id && a.phase === "results")).map(p => {
-      const kind = historyKind(p.id, p), live = attempts.some(a => a.book === p.id && a.phase !== "results");
+      const kind = historyKind(p.id, p), live = attempts.some(a => a.book === p.id && unfinished(a));
       return {kind, at: p.createdAt || "", node: row({glyph: GLYPH[kind], title: p.title, line: p.questions.length + " questions · " + (live ? "in progress" : "not taken yet"), href: "?book=" + p.id, chip: live ? {text: "Resume", kind: "due"} : null})};
     })].sort((x, y) => String(y.at).localeCompare(String(x.at)));
   let historyKindShown = "all";
@@ -1391,7 +1393,7 @@ async function game() {
     if (moved) { loadRank().then(home); return; }
     // A boss already begun (paused, or left) is resumed from Home: starting it closes the run, so Home used to lose
     // it and it could only be found in the N2 page's exam list (owner, 29 Nov: "how do I restart the boss?").
-    const liveBoss = data.attempts.find(a => a.boss && a.phase !== "results" && bossIds.includes(a.book));
+    const liveBoss = data.attempts.find(a => a.boss && unfinished(a) && bossIds.includes(a.book));
     const b = bossProgress(st), boss = liveBoss ? {id: liveBoss.book} : bossNow(), rest = !liveBoss && resting(st, data.attempts), open = !!liveBoss || b.open && !!boss;
     const all = st.runs || [], runNo = all.length + 1, clock = runClock(st.runStart);
     const stretch = b.done >= 950 && !open && !rest, first = !all.length && !clock.started && !b.done;
@@ -1488,6 +1490,19 @@ async function game() {
     $("game-play-sub").textContent = kept ? kept.index + " of " + kept.round.length + " · " + num(kept.score) + " points" : stretch ? "Final stretch · bonuses doubled" : "10 questions · about a minute";
     $("game-home-boss").querySelector("b").lastChild.textContent = liveBoss ? "Resume the boss" : "Face the boss";
     if (open) $("game-home-boss").onclick = e => fightBoss(e, boss);
+    // A begun boss: resume it, or skip it and start a new run (owner, 29 Nov). Skipping keeps the sitting in the
+    // history as "skipped": never judged, never evidence; its paper is no longer a fresh boss.
+    $("game-home-skip").hidden = !liveBoss; $("game-home-play2").hidden = !open || !!liveBoss;
+    $("game-home-skip").onclick = async () => {
+      if (!liveBoss || !confirm("Skip this boss and start a new run? Your answers stay in the history, but the boss will not be scored.")) return;
+      try {
+        await access("history", "put", {...liveBoss, phase: "skipped", skippedAt: new Date().toISOString(), pausedAt: undefined});
+        localStorage.removeItem(prefix + liveBoss.book);
+        writeGame(skipBoss(readGame(), {attemptId: liveBoss.id}));
+        data.attempts = data.attempts.filter(a => a.id !== liveBoss.id);
+        home();
+      } catch { $("game-home-level").textContent = "The boss could not be skipped. Try again."; }
+    };
     $("game-radio-open").hidden = rest && !open;
     soundButton();
     let key = paintClock();

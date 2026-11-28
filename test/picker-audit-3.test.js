@@ -130,3 +130,12 @@ test("7. rests hold when a pool runs dry: no card of a word asked within STEP_RE
   }
   assert.ok(JUST_PLAYED < STEP_REST);
 });
+
+test("a skipped boss marks its run and leaves the new run counting (owner, 29 Nov)", async () => {
+  const {skipBoss, takeBoss, bossProgress} = await import("../n2-game.js");
+  let st = takeBoss({answered: 1000, total: 5000}, {set: "n2-set-4", attemptId: "a1", now: t0});
+  st = {...st, answered: 1030};
+  const after = skipBoss(st, {attemptId: "a1", now: t0 + 3600_000});
+  assert.ok(after.runs.at(-1).skipped);
+  assert.equal(bossProgress(after).done, 30, "the new run's answers since the boss began still count");
+});
