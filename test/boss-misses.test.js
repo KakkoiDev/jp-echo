@@ -66,7 +66,8 @@ test("a round gives the boss's misses a few places, and none in a recovery round
   const mine = round.filter(q => q.boss);
   assert.equal(round.length, ROUND_SIZE); assert.equal(mine.length, BOSS_PLACES);
   assert.equal(new Set(mine.map(q => JSON.stringify(q.target))).size, mine.length);
-  const slump = {history: [{at: "2026-11-27T00:00:00Z", score: -500, right: 2, n: 10}]};
+  // A player who has won thirty cards, so the hard round's next is a recovery round (outside audit, 29 Nov).
+  const won = pool.filter(q => q.kind === "meaning").slice(0, 30), slump = {history: [{at: "2026-11-27T00:00:00Z", score: -500, right: 2, n: 10}], wins: Object.fromEntries(won.map(q => [q.id, 1])), seen: Object.fromEntries(won.map(q => [q.id, 1]))};
   assert.equal(nextRound({pool, boss, state: slump, random: seeded(3)}).round.filter(q => q.boss).length, 0);
   assert.deepEqual(nextRound({pool, state: {}, random: seeded(3)}).round.map(q => q.id), nextRound({pool, boss: [], state: {}, random: seeded(3)}).round.map(q => q.id));
 });

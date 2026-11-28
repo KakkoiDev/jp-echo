@@ -412,7 +412,7 @@ test("audit P0: a flag earns nothing, ends the combo, and the round's right coun
   const flag = mock.slice(mock.indexOf('$("game-flag").onclick'), mock.indexOf('$("game-review-flag").onclick'));
   assert.match(flag, /flagged\+\+; streak = 0; marks\[index\] = "fl"; head\(\);/);
   assert.doesNotMatch(flag, /recallRecord|rights\+\+|score \+=/);
-  assert.match(mock, /misses: scoredN - rights, scored: scoredN, special: miniRound \|\| readingRound\}/, "flags and practice are out of the accuracy");
+  assert.match(mock, /misses: scoredN - rights, scored: scoredN, special: miniRound \|\| readingRound, recovery: recoveryRound\}/, "flags and practice are out of the accuracy");
   assert.match(mock, /\$\("game-done-line"\)\.textContent = cleared \? [^\n]*: late \? rights \+ " of " \+ round\.length/);
   assert.match(mock, /choicesFor\(q, Math\.random, roundLevel\)/, "the round's level picks the choices");
 });
@@ -1411,7 +1411,8 @@ test("the picker's invariants after the 29 Nov audit", async () => {
   const kana = G.kanaCards();
   for (let n = 1; n <= 6; n++) assert.ok(nextRound({pool, state: {comeback}, boss, kana, kanjiOrder: G.kanjiOrderOf(pool), random: seeded(n), now: t0}).round.length <= ROUND_SIZE);
   // 2. No kana in a recovery round.
-  assert.ok(!nextRound({pool, state: {history: [{n: 10, right: 2}]}, kana, random: seeded(1), now: t0}).round.some(q => q.kind === "kana"));
+  const won = pool.filter(q => q.kind === "meaning").slice(0, 30), wonState = {wins: Object.fromEntries(won.map(q => [q.id, 1])), seen: Object.fromEntries(won.map(q => [q.id, t0 - 86400_000]))};
+  assert.ok(!nextRound({pool, state: {...wonState, history: [{n: 10, right: 2}]}, kana, random: seeded(1), now: t0}).round.some(q => q.kind === "kana"));
   // 3. A Sprint card's miss waits for the Sprint; a special round never makes the next one a recovery round.
   const order = gamePool({inventory, extras: {ordering: read("../n2-ordering.json").items}}).find(q => q.kind === "order");
   const missed = rememberAnswer({}, {q: order, outcome: "wrong", now: t0}); assert.deepEqual(missed.comeback, []); assert.deepEqual(missed.sprintBack, [order.id]);
@@ -1459,7 +1460,8 @@ test("second audit, part two (29 Nov): half-turn kinds are reached, a left mini-
   let links = 0; for (let n = 1; n <= 40; n++) links += pickRound({pool, random: seeded(n), now: 1.8e12}).filter(q => q.kind === "link").length;
   assert.ok(links >= 5, "links in 40 rounds: " + links);
   // A recovery round at N5 keeps kana already met, never new ones.
-  const kana = G.kanaCards(), met = {seen: {"kn:あ": 1, "kn:い": 1}, history: [{n: 10, right: 2}]};
+  const won = pool.filter(q => q.kind === "meaning").slice(0, 30);
+  const kana = G.kanaCards(), met = {seen: {"kn:あ": 1, "kn:い": 1, ...Object.fromEntries(won.map(q => [q.id, 1]))}, wins: Object.fromEntries(won.map(q => [q.id, 1])), history: [{n: 10, right: 2}]};
   const rec = nextRound({pool, kana, state: met, random: seeded(1), now: 1.8e12}).round.filter(q => q.kind === "kana");
   assert.ok(rec.every(q => met.seen[q.id]), rec.map(q => q.id).join(" "));
   // A Sprint passage's miss is not kept; a flag clears the Sprint's list.

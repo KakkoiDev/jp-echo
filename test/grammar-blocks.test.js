@@ -135,7 +135,8 @@ test("only ordinary grammar slots are reassigned and proof never picks seen patt
     if (q.kind !== "grammar") assert.equal(after[i].id, q.id);
   });
   assert.ok(after.filter(grammarBlockCard).every(q => !q.bonus));
-  const recovery = {...opts, state: {...state, history: [{n: 10, right: 3}]}};
+  const won = original.filter(q => q.kind === "meaning").slice(0, 30);
+  const recovery = {...opts, state: {...state, history: [{n: 10, right: 3}], wins: Object.fromEntries(won.map(q => [q.id, 1])), seen: Object.fromEntries(won.map(q => [q.id, 1]))}};
   assert.deepEqual(nextRound({...recovery, grammarCards: cards}), nextRound(recovery));
   const slot = original.find(q => q.kind === "grammar");
   assert.equal(grammarPick({pool: [infer], slots: [slot], skip: [], now, state})[0].id, infer.id);

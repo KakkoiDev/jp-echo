@@ -519,7 +519,17 @@ function extraCards({paraphrase = [], pairs = [], ordering = []}) {
 // of SPRINT.size, from 問題10 (short passages) of papers not yet sat and never HELD_OUT. The review shows the deciding
 // lines (n2-sets/keys.json) where they exist.
 export const SPRINT = Object.freeze({size: 3, seconds: 90, mondai: [10], long: 7, perKind: 2});
-export function sprintCards({sets = [], sat = new Set(), keys = {}, seen = {}, random = Math.random} = {}) {
+// A paper whose passages practice has shown (a seen sp: or rd: card) is exposed: no longer a fresh boss.
+export const exposedPapers = (seen = {}) => new Set(Object.keys(seen).filter(id => /^(sp|rd):/.test(id)).map(id => id.slice(3).split("#")[0]));
+// Practice takes its passages from papers already exposed first, then from the far end of the boss order, never the
+// next boss (outside audit, 29 Nov: Today's reading showed the next boss's own questions).
+export function practiceRank(sets = [], {seen = {}, avoid = null} = {}) {
+  const exposed = exposedPapers(seen), ids = sets.map(s => s?.id).filter(Boolean), rank = new Map();
+  ids.forEach((id, i) => rank.set(id, (exposed.has(id) ? 0 : 1000) + (ids.length - i)));
+  if (avoid) rank.set(avoid, Infinity);
+  return id => rank.get(id) ?? 2000;
+}
+export function sprintCards({sets = [], sat = new Set(), keys = {}, seen = {}, random = Math.random, avoid = null, flags = {}} = {}) {
   const out = [];
   for (const set of sets) {
     if (!set?.id || sat.has(set.id) || HELD_OUT.includes(set.id)) continue;
@@ -531,8 +541,10 @@ export function sprintCards({sets = [], sat = new Set(), keys = {}, seen = {}, r
         solution: {word: q.choices[q.key - 1], meaning: "", ja: key ? key.lines.join("") : "", en: key?.en || "", why: q.why || "", source}});
     }
   }
-  // Least recently seen first, then at random.
-  return shuffle(out, random).sort((a, b) => (seen[a.id] || 0) - (seen[b.id] || 0));
+  // Exposed papers first, then the far end of the boss order; least recently seen first within; never the next boss,
+  // never a flagged question.
+  const rank = practiceRank(sets, {seen, avoid}), paper = q => q.id.slice(3).split("#")[0];
+  return shuffle(out.filter(q => paper(q) !== avoid && !flags[q.id]), random).sort((a, b) => rank(paper(a)) - rank(paper(b)) || (seen[a.id] || 0) - (seen[b.id] || 0));
 }
 
 // The Sprint (owner, 28 Nov): its passages spread among the long cards a round no longer asks, ten in all. The long
@@ -546,7 +558,7 @@ export function sprintRound({passages = [], pool = [], state = {}, recall = [], 
   const many = pickRound({pool: longs, recall, seen: state.seen || {}, wins: state.wins || {}, lv: state.lv || {}, size: SPRINT.long * 3, comeback, random, now});
   const count = {}, cards = [];
   for (const q of many) { if (cards.length >= SPRINT.long) break; if (!q.comeback && (count[q.kind] || 0) >= SPRINT.perKind) continue; count[q.kind] = (count[q.kind] || 0) + 1; cards.push(q); }
-  for (const q of many) { if (cards.length >= SPRINT.long) break; if (!cards.includes(q)) cards.push(q); }
+  // The cap holds: with too few kinds the Sprint is shorter (outside audit, 29 Nov: seven of one kind).
   const out = [...cards], step = Math.max(1, Math.floor((cards.length + passages.length) / Math.max(1, passages.length)));
   passages.slice(0, SPRINT.size).forEach((p, n) => out.splice(Math.min(out.length, n * step + 1 + n), 0, p));
   return out;
@@ -556,7 +568,7 @@ export function sprintRound({passages = [], pool = [], state = {}, recall = [], 
 // long passage (問題11–13) of a paper not sat, all its questions, at the exam's own pace (READING.seconds a question,
 // scaled by the difficulty). The least recently read passage first; the review shows each deciding line.
 export const READING = Object.freeze({mondai: [11, 12, 13], seconds: {11: 150, 12: 180, 13: 180}});
-export function readingBlock({sets = [], sat = new Set(), keys = {}, seen = {}} = {}) {
+export function readingBlock({sets = [], sat = new Set(), keys = {}, seen = {}, avoid = null, flags = {}} = {}) {
   const groups = [];
   for (const set of sets) {
     if (!set?.id || sat.has(set.id) || HELD_OUT.includes(set.id)) continue;
@@ -571,9 +583,11 @@ export function readingBlock({sets = [], sat = new Set(), keys = {}, seen = {}} 
     }
     groups.push(...byPassage.values());
   }
-  // The passage read least recently (never read: first), in the papers' order.
-  const last = g => Math.max(...g.map(q => seen[q.id] || 0));
-  return groups.map((g, i) => [g, i]).sort((a, b) => last(a[0]) - last(b[0]) || a[1] - b[1])[0]?.[0] || [];
+  // The passage read least recently (never read: first), from exposed papers first, then the far end of the boss
+  // order; never the next boss, never a passage with a flagged question.
+  const last = g => Math.max(...g.map(q => seen[q.id] || 0)), rank = practiceRank(sets, {seen, avoid}), paper = g => g[0].id.slice(3).split("#")[0];
+  return groups.filter(g => paper(g) !== avoid && !g.some(q => flags[q.id])).map((g, i) => [g, i])
+    .sort((a, b) => last(a[0]) - last(b[0]) || rank(paper(a[0])) - rank(paper(b[0])) || a[1] - b[1])[0]?.[0] || [];
 }
 export const readingDue = (state = {}, day = "") => !!day && state.readDay !== day;
 export const readingDone = (state = {}, day = "") => ({...state, readDay: day});
@@ -746,9 +760,12 @@ export function stepAfter(state = {}, q, right) {
 // history: {tried, missed, wins} of the game state. An item with no step yet (answered before the ladder, 28 Nov)
 // starts one rung past the highest kind it was ever answered right on, so what the player knows is not asked again.
 export function ladderGate(pool, step = {}, {calm = false, history = null} = {}) {
-  const kinds = new Map(), known = new Map();
+  const kinds = new Map(), known = new Map(), owed = new Set();
   for (const q of pool) if (ladderOf(q.kind)) {
     const k = stepKey(q); if (!kinds.has(k)) kinds.set(k, new Set()); kinds.get(k).add(q.kind);
+    // A listen card never answered is owed (outside audit, 29 Nov): with the sound off the item climbed past its
+    // listen rung, and the rung was never asked once the sound came back.
+    if (q.kind === "listen" && history && !(history.tried?.[q.id] || 0) && !(history.wins?.[q.id] || 0)) owed.add(k);
     const right = history && ((history.wins?.[q.id] || 0) > 0 || (history.tried?.[q.id] || 0) > (history.missed?.[q.id] || 0));
     if (right) known.set(k, Math.max(known.get(k) || 0, ladderOf(q.kind).indexOf(q.kind) + 1));
   }
@@ -756,7 +773,10 @@ export function ladderGate(pool, step = {}, {calm = false, history = null} = {})
   return q => {
     const ladder = ladderOf(q.kind); if (!ladder) return true;
     const have = kinds.get(stepKey(q)) || new Set(), at = Math.min(Math.max(0, (step[stepKey(q)] || 0) - (calm ? 1 : 0)), ladder.length - 1);
-    const rung = ladder.slice(at).find(k => have.has(k)) || [...ladder.slice(0, at)].reverse().find(k => have.has(k));
+    // A recovery round looks down from its rung (the rungs won), never up to one not yet won (outside audit, 29 Nov).
+    const passed = ladder.indexOf("listen") >= 0 && ladder.indexOf("listen") < at && owed.has(stepKey(q));
+    const rung = calm ? ([...ladder.slice(0, at + 1)].reverse().find(k => have.has(k)) || ladder.slice(at + 1).find(k => have.has(k)))
+      : passed ? "listen" : ladder.slice(at).find(k => have.has(k)) || [...ladder.slice(0, at)].reverse().find(k => have.has(k));
     return q.kind === rung;
   };
 }
@@ -812,7 +832,7 @@ export function pickRound({pool, also = [], recall = [], seen = {}, wins = {}, l
   const byId = new Map([...pool, ...also].map(q => [q.id, q]));
   // A boss miss coming back keeps its boss key, so answering it right clears it (audit, 29 Nov).
   const bossKey = new Map(first.map(q => [q.id, q.boss]));
-  const back = shuffle(comeback.map(id => byId.get(id)).filter(Boolean), random).slice(0, size).map(q => bossKey.has(q.id) ? {...q, boss: bossKey.get(q.id)} : q);
+  const once = new Set(), back = shuffle(comeback.map(id => byId.get(id)).filter(Boolean), random).filter(q => !once.has(cardItem(q)) && once.add(cardItem(q))).slice(0, size).map(q => bossKey.has(q.id) ? {...q, boss: bossKey.get(q.id)} : q);
   take(back, back.length);
   const backCount = out.length;
   // first: cards that go ahead of the mix whatever their rest (the boss's misses), `places` of them.
@@ -828,9 +848,20 @@ export function pickRound({pool, also = [], recall = [], seen = {}, wins = {}, l
   // Nor an item from the round just played (audit, 29 Nov: a struggling player's recovery round re-asked the cards
   // of the round before, a minute old). Older familiar cards stay: a recovery round is made of what the player knows.
   const settled = q => now - Math.max(seen[q.id] || 0, lastOf.get(cardItem(q)) || 0) >= JUST_PLAYED;
-  const seenFirst = [...recent.filter(q => seen[q.id] && !mastered(q) && settled(q)).sort((a, b) => seen[a.id] - seen[b.id]), ...recent.filter(q => !seen[q.id] && !mastered(q) && settled(q))],
-    restingMastered = [...recent.filter(q => !mastered(q) && !settled(q)).sort((a, b) => (seen[a.id] || 0) - (seen[b.id] || 0)), ...recent.filter(mastered)];
-  take(calm ? [...groups.known, ...seenFirst, ...groups.weak, ...groups.climb, ...groups.fresh, ...restingMastered] : [...groups.climb, ...groups.fresh, ...groups.weak, ...groups.known, ...seenFirst, ...restingMastered], size - out.length);
+  const seenFirst = [...recent.filter(q => seen[q.id] && !mastered(q) && settled(q)).sort((a, b) => seen[a.id] - seen[b.id]), ...recent.filter(q => !seen[q.id] && !mastered(q) && settled(q))];
+  if (calm) {
+    // A recovery round (outside audit, 29 Nov): what is known, then the familiar, never the round just played, and new
+    // items only within the warm-up's budget. It may be shorter than ten.
+    take([...groups.known, ...seenFirst, ...groups.weak], size - out.length);
+    const isNew = q => !seen[q.id] && !(lastOf.get(cardItem(q)) || 0), already = out.filter(isNew).length;
+    take([...groups.climb, ...groups.fresh], Math.min(size - out.length, Math.max(0, (mix.fresh || 0) - already)));
+  } else {
+    // When the groups run dry a card inside its own rest may fill the round, never one whose word was asked within
+    // STEP_REST nor one just played (outside audit, 29 Nov: a reading came a minute after its meaning). A round may
+    // be shorter.
+    const itemRested = q => now - (lastOf.get(cardItem(q)) || 0) >= STEP_REST;
+    take([...groups.climb, ...groups.fresh, ...groups.weak, ...groups.known, ...seenFirst.filter(itemRested), ...recent.filter(mastered).filter(itemRested)], size - out.length);
+  }
   const rest = interleave(shuffle(out.slice(backCount, size), random));
   return [...out.slice(0, backCount).map(q => ({...q, comeback: true})), ...rest].slice(0, Math.max(size, backCount));
 }
@@ -965,7 +996,7 @@ export function rememberAnswer(state = {}, {q, outcome, points = 0, fast = false
   return {...state, seen, tried, missed, kj, ...(gb ? {gb} : {}), wins, lv, lvAt, ...(Object.keys(step).length ? {step} : {}), ...(level === undefined ? {} : {level}), ...(q.practice ? {practiced: (state.practiced || 0) + 1} : {}), runStart, comeback: comeback.slice(-ROUND_SIZE), ...(sprintBack.length || state.sprintBack ? {sprintBack: sprintBack.slice(-ROUND_SIZE)} : {}), ...(bossDone ? {bossDone} : {}), total, answered: (state.answered || 0) + 1, days};
 }
 // special: a mini-boss or Today's reading. It is kept in the history but never makes the next round a recovery round.
-export function rememberRound(state = {}, {score, questions = [], misses, scored, now = Date.now(), special = false}) {
+export function rememberRound(state = {}, {score, questions = [], misses, scored, now = Date.now(), special = false, recovery = false}) {
   const seen = {...(state.seen || {})};
   for (const q of questions) seen[q.id] = now;
   const ids = Object.keys(seen);
@@ -973,7 +1004,7 @@ export function rememberRound(state = {}, {score, questions = [], misses, scored
   const day = localDay(new Date(now)), days = {...(state.days || {})}, d = days[day] || {answered: 0, right: 0, points: 0, rounds: 0, best: 0};
   days[day] = {...d, rounds: d.rounds + 1, best: Math.max(d.best, score)};
   const n = scored ?? questions.length, right = Math.max(0, n - (misses ?? 0));
-  const history = [...(state.history || []), {at: new Date(now).toISOString(), score, right, n, ...(special ? {special: true} : {})}].slice(-500);
+  const history = [...(state.history || []), {at: new Date(now).toISOString(), score, right, n, ...(special ? {special: true} : {}), ...(recovery ? {recovery: true} : {})}].slice(-500);
   return {...state, best: Math.max(state.best || 0, score), rounds: (state.rounds || 0) + 1, seen, last: score, days, history};
 }
 
@@ -998,12 +1029,13 @@ export function ranking(state = {}, top = 5) {
 // The day's boss: the first authored set not sat yet (sets 19–20, kept for
 // unseen-passage mocks, come last), else the one sat longest ago.
 // held: the level's held-out sets (N2's by default); prefix: what its set ids start with.
-export function bossSet({sets = [], attempts = [], now = new Date(), held = HELD_OUT, prefix = "n2-set-"}) {
+export function bossSet({sets = [], attempts = [], now = new Date(), held = HELD_OUT, prefix = "n2-set-", exposed = new Set()}) {
   const lastAt = new Map();
   for (const a of attempts) { const at = a.completedAt || a.startedAt || ""; if (a.book && at > (lastAt.get(a.book) || "")) lastAt.set(a.book, at); }
   const order = [...sets.filter(id => !held.includes(id)), ...sets.filter(id => held.includes(id))];
   if (!order.length) return null;
-  const fresh = order.find(id => !lastAt.has(id));
+  // A paper practice has exposed is a fresh boss only when no unexposed one is left.
+  const fresh = order.find(id => !lastAt.has(id) && !exposed.has(id)) || order.find(id => !lastAt.has(id));
   const id = fresh || [...order].sort((a, b) => lastAt.get(a).localeCompare(lastAt.get(b)))[0];
   const day = localDay(now), beatenToday = attempts.some(a => a.phase === "results" && a.completedAt && localDay(new Date(a.completedAt)) === day && (a.book || "").startsWith(prefix));
   return {id, fresh: !!fresh, beatenToday};
@@ -1125,7 +1157,9 @@ export function bossReview({paper, attempt, keys = {}, source = ""}) {
 // 26 Nov). One good round (seven or more right) ends it.
 export const WARM_UP = Object.freeze({mix: {weak: 1, fresh: 1, known: 8}, comeback: 2});
 export function inSlump(state = {}) {
+  // One recovery round, then a regular one (outside audit, 29 Nov: a struggling player spent 129 of 200 rounds in them).
   const last = (state.history || []).filter(h => !h.special).at(-1);
+  if (last?.recovery) return false;
   // Accuracy alone (owner, 26 Nov): a score below zero used to count too, and
   // since a wrong answer on a streak costs up to 400 it fired nearly every round.
   return !!last && last.n > 0 && last.right / last.n < .5;
@@ -1166,49 +1200,61 @@ export function nextRound({pool, review = [], kanji = null, grammarCards = null,
   // A flagged card rests (flagCard): it is in no round until the rest is over.
   if (Object.keys(state.flags || {}).length) { const live = list => list && list.filter(q => !flagRests(state, q.id, now));
     pool = live(pool); review = live(review); boss = live(boss); grammarCards = live(grammarCards); glyphs = live(glyphs); kana = live(kana); if (kanji?.examples) kanji = {...kanji, examples: live(kanji.examples)}; }
-  const slump = inSlump(state), beat = pace(state, now);
+  let slump = inSlump(state);
+  const beat = pace(state, now);
   const level = Math.min(1, Math.max(0, levelOf(state) + beat.offset));
   const share = review.length && pool.length ? REVIEW_SHARE : 0, memory = {recall, seen: state.seen || {}, wins: state.wins || {}, lv: state.lv || {}, lvAt: state.lvAt || {}, step: state.step || {}, tried: state.tried || {}, missed: state.missed || {}, random, now};
-  // A recovery round keeps its last two misses that can be asked (second audit: dead ids used to take both places).
-  const askable = new Set([...pool, ...review, ...glyphs, ...kana, ...(grammarCards || []), ...(kanji?.examples || [])].map(q => q.id));
-  const comeback = slump ? (state.comeback || []).filter(id => askable.has(id)).slice(-WARM_UP.comeback) : state.comeback || [];
-  let picked;
-  // After a hard round the recovery round comes first, at every rank: kanji-first picking waits a round.
-  if (kanji?.order && !slump) {
-    // Comebacks are found wherever the missed card came from (a review place, a kanji place's example from another
-    // level), and one card per item (audit, 29 Nov: 秋's meaning and reading both came back in one round).
-    const byId = new Map([...pool, ...review, ...(kanji.examples || []), ...glyphs, ...kana, ...(grammarCards || [])].map(q => [q.id, q])), places = ROUND_SIZE - share;
-    const once = new Set(), back = shuffle(comeback.map(id => byId.get(id)).filter(Boolean), random).filter(q => !once.has(cardItem(q)) && once.add(cardItem(q))).slice(0, places).map(q => ({...q, comeback: true}));
-    // LADDER_PLACES are left to picking by card (second audit, 29 Nov): kanji places alone never asked a word's upper
-    // rungs once its kanji was known, nor a word with no kanji.
-    picked = [...back, ...kanjiPick({pool, examples: kanji.examples || [], order: kanji.order, state, size: Math.max(0, places - back.length - LADDER_PLACES), skip: back, random, now, glyphs})];
-    // Kanji with nothing left to ask: the places left are picked by card, so a round is always full.
-    if (picked.length < places) { const words = new Set(picked.map(cardItem)); picked.push(...pickRound({...memory, pool: pool.filter(q => !words.has(cardItem(q))), size: places - picked.length, mix: flowMix(level)})); }
-  } else picked = pickRound({...memory, pool, also: [...review, ...glyphs, ...kana, ...(grammarCards || [])], size: ROUND_SIZE - share, comeback, mix: slump ? WARM_UP.mix : flowMix(level), calm: slump, weights,
-    // The last boss's misses take the first places after the comebacks; a recovery round leaves them out.
-    ...(slump ? {} : {first: boss, places: BOSS_PLACES})});
+  // Every card a comeback may name, wherever it came from (a review place, a kanji place's example from another
+  // level, a kana or grammar piece), so a recovery round finds them too (outside audit, 29 Nov).
+  const extra = [...review, ...(kanji?.examples || []), ...glyphs, ...kana, ...(grammarCards || [])];
+  const byId = new Map([...pool, ...extra].map(q => [q.id, q]));
+  // One comeback per item, then a recovery round keeps the last two (a dead id or a second card of one item used to
+  // take a place).
+  const once = new Set(), live = [...(state.comeback || [])].reverse().filter(id => { const q = byId.get(id); return q && !once.has(cardItem(q)) && once.add(cardItem(q)); }).reverse();
+  const comebackFor = calm => calm ? live.slice(-WARM_UP.comeback) : live;
+  // Kana places are given first (outside audit, 29 Nov: put in after, they took the ladder's protected places).
+  const kanaFor = calm => {
+    if (!kana.length) return [];
+    const back = comebackFor(calm).map(id => byId.get(id));
+    return kanaPick({cards: kana, state, skip: back, now, calm}).slice(0, Math.max(0, ROUND_SIZE - share - back.length));
+  };
+  const main = (calm, kanaTake) => {
+    const places = ROUND_SIZE - share - kanaTake.length, comeback = comebackFor(calm), skip = new Set(kanaTake.map(q => q.id));
+    const without = list => list.filter(q => !skip.has(q.id));
+    // After a hard round the recovery round comes first, at every rank: kanji-first picking waits a round.
+    if (kanji?.order && !calm) {
+      const back = shuffle(comeback.map(id => byId.get(id)).filter(q => !skip.has(q.id)), random).slice(0, places).map(q => ({...q, comeback: true}));
+      // LADDER_PLACES are left to picking by card (second audit, 29 Nov): kanji places alone never asked a word's upper
+      // rungs once its kanji was known, nor a word with no kanji.
+      const out = [...back, ...kanjiPick({pool, examples: kanji.examples || [], order: kanji.order, state, size: Math.max(0, places - back.length - LADDER_PLACES), skip: [...back, ...kanaTake], random, now, glyphs})];
+      // Kanji with nothing left to ask: the places left are picked by card, so a round is always full.
+      if (out.length < places) { const words = new Set(out.map(cardItem)); out.push(...pickRound({...memory, pool: pool.filter(q => !words.has(cardItem(q))), size: places - out.length, mix: flowMix(level)})); }
+      return out;
+    }
+    return pickRound({...memory, pool, also: without(extra), size: places, comeback: comeback.filter(id => !skip.has(id)), mix: calm ? WARM_UP.mix : flowMix(level), calm, weights,
+      // The last boss's misses take the first places after the comebacks; a recovery round leaves them out.
+      ...(calm ? {} : {first: boss, places: BOSS_PLACES})});
+  };
+  let kanaTake = kanaFor(slump), picked = main(slump, kanaTake);
+  // A recovery round needs things the player has won: with too few for half a round it is a normal round (a new
+  // player's hard first round).
+  if (slump && picked.length + kanaTake.length < ROUND_SIZE / 2) { slump = false; kanaTake = kanaFor(false); picked = main(false, kanaTake); }
 
   // Kanji places in an N2 round: the last places picked by card give way to kanji-first picks over the same pool.
   if (kanjiOrder && !kanji?.order && !slump) {
-    const byKanji = kanjiPick({pool, order: kanjiOrder, state, size: KANJI_PLACES, skip: picked, random, now, glyphs});
+    const byKanji = kanjiPick({pool, order: kanjiOrder, state, size: KANJI_PLACES, skip: [...picked, ...kanaTake], random, now, glyphs});
     if (byKanji.length) { const keep = picked.filter(q => q.comeback || q.boss), rest = picked.filter(q => !q.comeback && !q.boss);
       // Audit, 29 Nov: never past the round's size; with comebacks and boss places filling it, kanji places wait.
-      const room = Math.max(0, ROUND_SIZE - share - keep.length), kanjiTake = byKanji.slice(0, room);
+      const room = Math.max(0, ROUND_SIZE - share - kanaTake.length - keep.length), kanjiTake = byKanji.slice(0, room);
       picked = [...keep, ...rest.slice(0, Math.max(0, room - kanjiTake.length)), ...kanjiTake]; }
   }
-  // Kana places (kanaPick): given only at rank N5, while some kana are not yet learned. They take the last places.
-  if (kana.length) {
-    const byKana = kanaPick({cards: kana, state, skip: picked, now, calm: slump});
-    if (byKana.length) { const keep = picked.filter(q => q.comeback || q.boss), rest = picked.filter(q => !q.comeback && !q.boss && q.kind !== "kana");
-      // Kana open the round after the comebacks: the easier step first.
-      const room = Math.max(0, ROUND_SIZE - share - keep.length), kanaTake = byKana.slice(0, room);
-      picked = [...keep, ...kanaTake, ...rest.slice(0, Math.max(0, room - kanaTake.length))]; }
-  }
+  // Kana open the round after the comebacks: the easier step first.
+  if (kanaTake.length) { const keep = picked.filter(q => q.comeback || q.boss); picked = [...keep, ...kanaTake, ...picked.filter(q => !keep.includes(q))]; }
   if (grammarCards && !slump) {
     // At most GRAMMAR_BLOCK_PLACES slots go to the pieces (audit, 29 Nov: replacing every grammar card left the
     // patterns' own ladder, sentence then gap, at its first rung for ever).
     const slots = picked.filter(q => q.kind === "grammar" && !q.comeback && !q.boss).slice(0, GRAMMAR_BLOCK_PLACES);
-    const replacements = grammarPick({pool: grammarCards, state, slots, skip: picked.filter(q => !slots.includes(q)), comeback, now});
+    const replacements = grammarPick({pool: grammarCards, state, slots, skip: picked.filter(q => !slots.includes(q)), comeback: live, now, itemSeen: wordSeen([...pool, ...grammarCards], state.seen || {})});
     let n = 0;
     picked = picked.map(q => slots.includes(q) ? replacements[n++] : q);
   }
@@ -1224,7 +1270,7 @@ export function nextRound({pool, review = [], kanji = null, grammarCards = null,
   // The round is only called a recovery round when it is one: at least half of
   // it is things already won or seen. A new player has nothing to recover with.
   const familiar = round.filter(q => !q.comeback && (state.wins?.[q.id] || state.seen?.[q.id])).length;
-  return {round, warmUp: slump && familiar >= ROUND_SIZE / 2, level, beat};
+  return {round, warmUp: slump && familiar >= ROUND_SIZE / 2, recovery: slump, level, beat};
 }
 
 // ---- Kanji first ----
@@ -1473,7 +1519,7 @@ export function grammarCoverage(cards, state = {}) {
 
 // Replace only ordinary grammar slots. Reserve the other original targets so
 // an exam/comeback or a later fallback cannot repeat the same pattern.
-export function grammarPick({pool, state, slots, skip, comeback = [], now}) {
+export function grammarPick({pool, state, slots, skip, comeback = [], now, itemSeen = null}) {
   const used = new Set(skip.map(cardItem)), focused = new Set(), usage = new Map();
   const byBlock = new Map();
   for (const q of pool) for (const id of q.blocks) {
@@ -1505,7 +1551,10 @@ export function grammarPick({pool, state, slots, skip, comeback = [], now}) {
   return slots.map((fallback, index) => {
     const reserved = new Set(slots.slice(index + 1).map(cardItem));
     // A block card rests by its level like any card (second audit, 29 Nov: only the last fallback checked it).
-    const available = q => !used.has(cardItem(q)) && !reserved.has(cardItem(q)) && (!last(q) || now - last(q) >= restFor(state.lv?.[q.id]));
+    // Nor a card of a pattern asked within STEP_REST by another card (outside audit, 29 Nov: a build came minutes
+    // after the same pattern's grammar card).
+    const available = q => !used.has(cardItem(q)) && !reserved.has(cardItem(q)) && (!last(q) || now - last(q) >= restFor(state.lv?.[q.id]))
+      && (!itemSeen || now - (itemSeen.get(cardItem(q)) || 0) >= STEP_REST || itemSeen.get(cardItem(q)) === last(q));
     const find = (group, test, sort) => {
       for (const id of groups[group]) {
         if (focused.has(id)) continue;

@@ -9,7 +9,7 @@ import {recognitionFactory} from "./speech.js";
 import {speakOnce,speakAndWait,japaneseVoices,RadioPlayer,NoiseBed} from "./speech.js";
 import {RADIO_DEFAULTS,RADIO_PHASE_COPY,clockAt,radioPhase,radioPlan,radioSteps} from "./radio.js";
 import {readNights, nightComparison, comparisonLine, eveningRecall, EVENING_SOURCE, nightPlan, nightRecord, keepNight, NIGHT_KEY} from "./n2-night.js";
-import {stepAfter, STEP_LABEL, nextRung, miniPlayed, READING, readingBlock, readingDue, readingDone, MINI, miniDue, miniDone, miniBonus, speedSeconds, bossWritten, kanaCards, kanjiCards, askableKanji, SPRINT, sprintCards, sprintRound, kanjiOrderOf, skillWeights, kindWeights, flagCard, endRest, bossCards, bossQueue, bossReview, partRows, cutUnderline, provedBy, PROVED_MS, heardGap, grammarBlockCard, grammarCoverage, kanjiCoverage, levelCoverage, isCovered, aheadLevel, applyBoss, verdictLine, rankOf, setRank, rankLevels, hasBoss, RANKS, inSlump, itemLevel, levelAfter, ITEM_LEVEL, gamePool, choicesFor, pickRound, nextRound, levelOf, bonusPoints, atBedtime, bossProgress, takeBoss, resting, runTable, runClock, answerSpeech, patternVoice, BOSS_MINUTES, DIFFICULTY, difficultyOf, BOSS_EVERY, scoreAnswer, recallsMiss, rememberAnswer, rememberRound, today as gameToday, lastDays, ranking, bossSet, GAME_KEY, GAME_SOURCE, KIND_LABEL, REVIEW_SECONDS, DAILY_GOAL, PAUSE} from "./n2-game.js";
+import {exposedPapers, stepAfter, STEP_LABEL, nextRung, miniPlayed, READING, readingBlock, readingDue, readingDone, MINI, miniDue, miniDone, miniBonus, speedSeconds, bossWritten, kanaCards, kanjiCards, askableKanji, SPRINT, sprintCards, sprintRound, kanjiOrderOf, skillWeights, kindWeights, flagCard, endRest, bossCards, bossQueue, bossReview, partRows, cutUnderline, provedBy, PROVED_MS, heardGap, grammarBlockCard, grammarCoverage, kanjiCoverage, levelCoverage, isCovered, aheadLevel, applyBoss, verdictLine, rankOf, setRank, rankLevels, hasBoss, RANKS, inSlump, itemLevel, levelAfter, ITEM_LEVEL, gamePool, choicesFor, pickRound, nextRound, levelOf, bonusPoints, atBedtime, bossProgress, takeBoss, resting, runTable, runClock, answerSpeech, patternVoice, BOSS_MINUTES, DIFFICULTY, difficultyOf, BOSS_EVERY, scoreAnswer, recallsMiss, rememberAnswer, rememberRound, today as gameToday, lastDays, ranking, bossSet, GAME_KEY, GAME_SOURCE, KIND_LABEL, REVIEW_SECONDS, DAILY_GOAL, PAUSE} from "./n2-game.js";
 import {createLevels} from "./jlpt-levels.js";
 import {createSets, levelRows, SET_LEVELS, setLevel, heldOut} from "./jlpt-sets.js";
 import {spokenWord,radioItems,examplesFromDecks,examplesFromSets,dayQueue,daySteps,chooseExample,radioEvent,DayPlayer,RECALL_PAUSES} from "./day-radio.js";
@@ -1332,7 +1332,7 @@ async function game() {
   // The boss: every 1,000 questions, a full mock on a set not sat yet.
   // The boss is a mock of the rank's level; only N2 has sets today (hasBoss).
   const bossRank = () => rankOf(readGame());
-  const bossNow = () => hasBoss(bossRank()) && bossIds.length ? bossSet({sets: bossIds, attempts: data.attempts, ...(bossRank() === "N2" ? {} : {held: heldOut(bossRank()), prefix: bossRank().toLowerCase() + "-set-"})}) : null;
+  const bossNow = () => hasBoss(bossRank()) && bossIds.length ? bossSet({sets: bossIds, attempts: data.attempts, exposed: exposedPapers(readGame().seen || {}), ...(bossRank() === "N2" ? {} : {held: heldOut(bossRank()), prefix: bossRank().toLowerCase() + "-set-"})}) : null;
   // The boss's name and clocks: N2's as they were; another level's from its own paper.
   const mockName = boss => bossRank() === "N2" ? "Mock " + String(bookIds.indexOf(boss.id) + 1).padStart(2, "0") : bossRank() + " paper " + String(bossIds.indexOf(boss.id) + 1).padStart(2, "0");
   // The boss's written clock follows the setting (Easy the full paper, Normal half, Hard a third); listening is the paper's own.
@@ -1568,12 +1568,12 @@ async function game() {
     const review = hears() ? lower : lower.filter(q => q.kind !== "listen");
     const next = nextRound({pool: playable, review, glyphs, kana, kanji: kanjiFirst && {...kanjiFirst, examples: hears() ? kanjiFirst.examples : kanjiFirst.examples.filter(q => q.kind !== "listen")}, recall: data.recall, state, difficulty: difficulty(), weights: pool === n2Pool ? mixWeights : null, kanjiOrder: pool === n2Pool ? n2KanjiOrder : "", grammarCards: pool === n2Pool && grammarCards.length ? grammarCards : null,
       boss: pool === n2Pool ? bossQueue({cards: bossAll, state, key: lastBoss?.id || ""}).filter(q => hears() || q.kind !== "listen") : []});
-    round = next.round; roundLevel = next.level; warmUp = next.warmUp; beat = next.beat || null; rights = 0; flagged = 0; practiced = 0; bestCombo = 0;
+    round = next.round; roundLevel = next.level; warmUp = next.warmUp; recoveryRound = !!next.recovery; beat = next.beat || null; rights = 0; flagged = 0; practiced = 0; bestCombo = 0;
     index = 0; score = 0; streak = 0; misses = []; marks = []; ups = []; roundFlags = [];
     mode("play");
     ask();
   }
-  let listenFails = 0, voiceWait = false, ups = [], miniRound = false, readingRound = false;
+  let listenFails = 0, voiceWait = false, ups = [], miniRound = false, readingRound = false, recoveryRound = false;
   const hears = () => sound() && japaneseVoices("ja").length > 0 && listenFails < 2;
   // The round in progress, kept on this device so a closed app or a trip Home
   // doesn't lose it. Dropped after 30 minutes, at the round's end, or if a
@@ -1917,7 +1917,7 @@ async function game() {
     const before = readGame().best || 0;
     // Accuracy over scored answers only: flags and practice are not evidence.
     const scoredN = round.length - flagged - practiced;
-    state = rememberRound(readGame(), {score, questions: round, misses: scoredN - rights, scored: scoredN, special: miniRound || readingRound});
+    state = rememberRound(readGame(), {score, questions: round, misses: scoredN - rights, scored: scoredN, special: miniRound || readingRound, recovery: recoveryRound});
     // A mini-boss played resets its count; one not yet played stays due (miniDue) and leads every round end.
     // A mini-boss cleared (MINI.clear right) pays its bonus, with the jackpot's sound and the line saying so.
     let cleared = 0;
@@ -2059,7 +2059,7 @@ async function game() {
     sfx.unlock();
     const unsat = bookIds.filter(realistic).filter(id => !sat.has(id) && !HELD_OUT.includes(id));
     const loaded = (await Promise.all(unsat.map(id => json(setFile(id)).catch(() => null)))).filter(Boolean);
-    const cards = readingBlock({sets: loaded, sat, keys: bossKeys, seen: readGame().seen || {}}).map(q => ({...q, seconds: speedSeconds(q.seconds, difficulty())}));
+    const cards = readingBlock({sets: loaded, sat, keys: bossKeys, seen: readGame().seen || {}, avoid: bossNow()?.id || null, flags: readGame().flags || {}}).map(q => ({...q, seconds: speedSeconds(q.seconds, difficulty())}));
     if (!cards.length) { toast("No unsat paper left to read", "reading"); return; }
     clearRound(); state = readGame();
     $("game-back").href = "?view=game"; $("game-back").setAttribute("aria-label", "Back to home"); $("game-back").dataset.end = "false";
@@ -2072,7 +2072,7 @@ async function game() {
     sfx.unlock();
     const unsat = bookIds.filter(realistic).filter(id => !sat.has(id) && !HELD_OUT.includes(id));
     const loaded = (await Promise.all(unsat.map(id => json(setFile(id)).catch(() => null)))).filter(Boolean);
-    const passages = sprintCards({sets: loaded, sat, keys: bossKeys, seen: readGame().seen || {}}).slice(0, SPRINT.size);
+    const passages = sprintCards({sets: loaded, sat, keys: bossKeys, seen: readGame().seen || {}, avoid: bossNow()?.id || null, flags: readGame().flags || {}}).slice(0, SPRINT.size);
     // The long cards a round no longer asks (LONG_KINDS: ★ order, clause pairs, Same meaning, the paper's questions).
     const cards = sprintRound({passages, pool: n2Pool, state: readGame(), recall: data.recall}).map(q => ({...q, seconds: speedSeconds(q.seconds, difficulty())}));
     if (!cards.length) { toast("Nothing left for a sprint", "reading"); return; }

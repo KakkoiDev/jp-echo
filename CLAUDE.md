@@ -898,6 +898,23 @@ Before considering the change complete:
   first. A missed recall makes a card weak only until it levels up after the
   miss (`lvAt` later than the record). The picker's handoff for an outside
   audit: `docs/PICKER-AUDIT-HANDOFF.md`, with `tools/picker-audit/replay.mjs`.
+- **The picker after an outside audit (29 Nov, v346; picker-audit-findings.md,
+  held by `test/picker-audit-3.test.js`).** Practice never shows the next boss:
+  Today's reading and the Sprint take `avoid` (the boss's paper) and rank papers
+  already exposed first (`practiceRank`); a paper with a seen `sp:`/`rd:` card is
+  exposed (`exposedPapers`) and `bossSet` picks an unexposed one first. A recovery
+  round comes once (`rememberRound({recovery})`; `inSlump` is false right after
+  one), takes nothing from the round just played, opens new items only within
+  `WARM_UP.mix.fresh`, looks down the ladder for its rung, may be shorter, and is
+  a normal round when the player has won too little for half of one. A listen
+  card never answered is owed (`ladderGate`): sound off lets a word climb past
+  listen, and listen is asked once the sound is back. Comebacks come from one
+  lookup over every source (kanji examples included), one per item. Kana places
+  are given before the kanji and ladder places. Flags rest passage questions too
+  (a flagged question takes its whole reading block out). When a pool runs dry a
+  round may be shorter: never a card whose word was asked within `STEP_REST`
+  (grammar pieces included, `itemSeen`), and the Sprint never passes
+  `SPRINT.perKind`. Open: a cap on items in progress (owner's call).
 - Bump `CACHE` in `sw.js` (and the `styles.css?v=` query) with any shipped
   change to precached files; `test/pwa.test.js` follows the current name.
 

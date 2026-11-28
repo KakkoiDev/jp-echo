@@ -24,10 +24,10 @@ function run(name, {pool, reviewPool = [], kanji = null, grammar = null, kanjiOr
   const stepsAtStart = {...(st.step || {})};
   for (let r = 0; r < rounds; r++) {
     if (r && r % 20 === 0) now += 6 * 3600_000;
-    const slump = G.inSlump(st); if (slump) recov++;
-    const bossNow = G.bossQueue({cards: boss, state: st, key: "b1"}); const {round} = G.nextRound({pool, review: reviewPool, kanji, grammarCards: grammar, glyphs, kana, kanjiOrder, state: st, recall, random, now, boss: bossNow});
+    const bossNow = G.bossQueue({cards: boss, state: st, key: "b1"}); const {round, recovery: slump} = G.nextRound({pool, review: reviewPool, kanji, grammarCards: grammar, glyphs, kana, kanjiOrder, state: st, recall, random, now, boss: bossNow});
     sizes.add(round.length);
     if (round.length > G.ROUND_SIZE) bump("round over 10", round.length);
+    if (slump) recov++;
     const gate = G.ladderGate([...pool, ...reviewPool, ...(kanji?.examples || [])], st.step || {}, {calm: slump, history: {tried: st.tried, missed: st.missed, wins: st.wins}});
     const keys = new Set();
     for (const q of round) {
@@ -43,7 +43,7 @@ function run(name, {pool, reviewPool = [], kanji = null, grammar = null, kanjiOr
     if (lost.length && !slump && round.length) bump("miss not back", lost.slice(0, 3).join(","));
     last = []; let right = 0;
     for (const q of round) { const ok = random() < rate; if (ok) right++; else last.push(q.id); st = G.rememberAnswer(st, {q, outcome: ok ? "right" : "wrong", fast: ok && random() < .7, now}); now += 9000; }
-    st = G.rememberRound(st, {score: 0, questions: round, misses: round.length - right, scored: round.length, now}); now += 20000;
+    st = G.rememberRound(st, {score: 0, questions: round, misses: round.length - right, scored: round.length, now, recovery: slump}); now += 20000;
   }
   const steps = Object.values(st.step || {}), climbed = Object.entries(st.step || {}).filter(([k, s]) => s > (stepsAtStart[k] ?? 0)).length;
   // Stuck: answered right 3+ times on one kind, yet the item's step still points at that kind.
