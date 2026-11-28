@@ -1245,9 +1245,14 @@ export function nextRound({pool, review = [], kanji = null, grammarCards = null,
       const back = shuffle(comeback.map(id => byId.get(id)).filter(q => !skip.has(q.id)), random).slice(0, places).map(q => ({...q, comeback: true}));
       // LADDER_PLACES are left to picking by card (second audit, 29 Nov): kanji places alone never asked a word's upper
       // rungs once its kanji was known, nor a word with no kanji.
-      const out = [...back, ...kanjiPick({pool, examples: kanji.examples || [], order: kanji.order, state, size: Math.max(0, places - back.length - LADDER_PLACES), skip: [...back, ...kanaTake], random, now, glyphs})];
+      // While words under way are due, kanji places wait and the round serves them (29 Nov: an N3 player met four
+      // new items a round, and 245 of 1,270 words were never shown again).
+      // Example words from other levels already met climb here too; ones never met stay the kanji places' to bring.
+      const metItems = new Set(wordSeen(kanji.examples || [], state.seen || {}).keys()), metExamples = (kanji.examples || []).filter(q => metItems.has(cardItem(q)));
+      const climbPool = [...pool, ...metExamples], held = climbDue(climbPool, state, now) >= CLIMB_BACKLOG;
+      const out = [...back, ...(held ? [] : kanjiPick({pool, examples: kanji.examples || [], order: kanji.order, state, size: Math.max(0, places - back.length - LADDER_PLACES), skip: [...back, ...kanaTake], random, now, glyphs}))];
       // Kanji with nothing left to ask: the places left are picked by card, so a round is always full.
-      if (out.length < places) { const words = new Set(out.map(cardItem)); out.push(...pickRound({...memory, pool: pool.filter(q => !words.has(cardItem(q))), size: places - out.length, mix: flowMix(level)})); }
+      if (out.length < places) { const words = new Set(out.map(cardItem)); out.push(...pickRound({...memory, pool: (held ? climbPool : pool).filter(q => !words.has(cardItem(q))), size: places - out.length, mix: flowMix(level)})); }
       return out;
     }
     return pickRound({...memory, pool, also: without(extra), size: places, comeback: comeback.filter(id => !skip.has(id)), mix: calm ? WARM_UP.mix : flowMix(level), calm, weights,
@@ -1604,8 +1609,10 @@ export function grammarPick({pool, state, slots, skip, comeback = [], now, itemS
     const chosen = back ? {q: {...back, comeback: true}, id: back.blocks[0]} : find("weak", q => weak(q) && (!last(q) || now - last(q) >= RECENT_MS), weakOrder)
       || find("assemble", assemble, keepUnseen)
       || find("prove", prove, leastRecent)
-      || find("fresh", fresh, blockFirst)
+      // A block met and not yet known is rehearsed before a new one is opened (29 Nov: with 162 blocks, a new block
+      // always won the slot, and blocks met once were rarely asked again).
       || find("prove", rehearse, leastRecent)
+      || find("fresh", fresh, blockFirst)
       // Last of all a weak block, but only once its rest by level is over (audit, 29 Nov: it came back minutes later).
       || find("weak", q => weak(q) && now - last(q) >= restFor(state.lv?.[q.id]), weakOrder);
     if (chosen) focused.add(chosen.id);

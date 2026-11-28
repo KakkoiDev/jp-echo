@@ -930,8 +930,12 @@ Before considering the change complete:
   yet due waits behind new items (`later`). Kanji places bring a new word only
   while fewer than `CLIMB_BACKLOG` (10) words are due (`climbDue`). Replay: never
   shown again 280 → 46 (grammar pieces), ladders finished 207 → 286, new words
-  about 100 → 20–40 per 50 rounds while the backlog clears. Kanji-first ranks
-  (N3, N5) are unchanged.
+  about 100 → 20–40 per 50 rounds while the backlog clears.
+  Since v349 kanji-first ranks hold their kanji places the same way (example
+  words already met climb with the rank's own; an N3 player's never-again
+  words 245 → 12), and a grammar piece met and not yet known is rehearsed
+  before a new one is opened (`grammarPick`; the owner's never-again 46 → 13,
+  seven of them infer cards, which are one-time proofs by design).
 - Bump `CACHE` in `sw.js` (and the `styles.css?v=` query) with any shipped
   change to precached files; `test/pwa.test.js` follows the current name.
 

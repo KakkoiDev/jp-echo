@@ -41,3 +41,28 @@ test("kanji places bring no new word while ten or more words are due; they come 
   assert.ok(climbDue(pool, clear, t0) < CLIMB_BACKLOG);
   assert.ok(nextRound({pool, state: clear, kanjiOrder: order, random: seeded(1), now: t0}).round.some(q => q.focus));
 });
+
+test("a kanji-first rank holds its kanji places while words are due (an N3 player met four new items a round)", async () => {
+  const {levelFile} = await import("../jlpt-levels.js");
+  const man = read("../levels/manifest.json"), n3 = gamePool({inventory: read("../levels/" + man.version + "/" + levelFile("N3")), level: "N3"});
+  const meanings = n3.filter(q => q.kind === "meaning" && n3.some(c => c.kind === "reading" && sk(c) === sk(q))).slice(0, 12);
+  const backlog = {rank: "N3", seen: Object.fromEntries(meanings.map(m => [m.id, t0 - 86400_000])), step: Object.fromEntries(meanings.map(m => [sk(m), 1])), wins: Object.fromEntries(meanings.map(m => [m.id, 1]))};
+  const kanji = {order: man.kanji.N3, examples: []};
+  for (let n = 1; n <= 4; n++) {
+    const {round} = nextRound({pool: n3, kanji, state: backlog, random: seeded(n), now: t0});
+    assert.equal(round.filter(q => q.focus).length, 0, "no kanji place");
+    assert.ok(round.filter(q => meanings.some(m => sk(m) === sk(q))).length >= 5, "the due words fill the round");
+  }
+  assert.ok(nextRound({pool: n3, kanji, state: {rank: "N3"}, random: seeded(1), now: t0}).round.some(q => q.focus), "a new player still gets kanji places");
+});
+
+test("a grammar piece met and not yet known is rehearsed before a new one is opened", async () => {
+  const {grammarPick, grammarBlockCard} = await import("../n2-game.js");
+  const cards = gamePool({inventory, examples, grammarBlocks: read("../n2-grammar-blocks.json")}).filter(grammarBlockCard);
+  const block = cards.find(q => q.kind === "block"), id = block.blocks[0];
+  const related = cards.filter(q => q.blocks.includes(id) && q.kind !== "block");
+  const seen = {[block.id]: t0 - 5 * 3600_000, ...Object.fromEntries(related.map(q => [q.id, t0 - 5 * 3600_000]))};
+  const state = {gb: {[id]: [1, 1, 0, 0, t0 - 5 * 3600_000]}, seen};
+  const slot = pool.find(q => q.kind === "grammar");
+  assert.equal(grammarPick({pool: cards, state, slots: [slot], skip: [], now: t0})[0].id, block.id);
+});
