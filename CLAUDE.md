@@ -915,6 +915,12 @@ Before considering the change complete:
   round may be shorter: never a card whose word was asked within `STEP_REST`
   (grammar pieces included, `itemSeen`), and the Sprint never passes
   `SPRINT.perKind`. Open: a cap on items in progress (owner's call).
+- **A begun boss is found from Home (owner, 29 Nov, v347).** Taking a boss
+  closes its run, so Home lost a boss left half-way. Home's boss card shows a
+  begun boss (`liveBoss`: `a.boss`, not finished) with "Resume the boss" and
+  "Skip it, start a new run". Skip archives the sitting in history with
+  `phase: "skipped"` (`unfinished` in n2-mock.js treats it as closed), marks its
+  run (`skipBoss`), and `scored` (n2-progress.js) leaves it out of evidence.
 - Bump `CACHE` in `sw.js` (and the `styles.css?v=` query) with any shipped
   change to precached files; `test/pwa.test.js` follows the current name.
 
