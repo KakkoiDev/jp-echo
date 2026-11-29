@@ -2255,6 +2255,7 @@ body[data-view=game] .n2-game{position:fixed;inset:0;box-sizing:border-box;width
 .qr-grammar-parts:not([hidden]){display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:14px;margin-top:14px;border-top:1px solid var(--hairline);text-align:start}
 .qr-grammar-parts b,.qr-grammar-parts span{display:flex;align-items:center;min-height:30px;padding:5px 0;border-bottom:1px solid var(--hairline)}
 .qr-grammar-parts b{gap:6px;font-family:var(--display);font-size:17px;font-weight:700;color:var(--sumi)}
+.qr-grammar-parts>:nth-last-child(-n+2){border-bottom:0}
 .qr-grammar-parts b small{font-family:var(--ui);font-size:11px;font-weight:700;color:var(--ink-muted)}
 .qr-grammar-parts span{font-size:13px;font-weight:500;line-height:1.3;color:var(--ink-muted)}
 /* The underline is cut into the same pieces, 3 px apart; indigo once answered right. */
@@ -2578,7 +2579,9 @@ body .tp-start:disabled .tp-disc,body .tp-start[aria-disabled=true] .tp-disc{bac
 .qr-pips i.pr{background:transparent;box-shadow:inset 0 0 0 1.5px var(--ink-muted)}
 .qr-float.practice{color:var(--ink-muted);font-weight:700}
 /* The reading sprint: the passage scrolls inside the card, its question under it. */
-.qr-card[data-kind=sprint] .qr-sent{max-height:42vh;overflow:auto;font-size:16px;line-height:1.75}.qr-card[data-kind=sprint] .qr-say{display:none}
+.qr-card[data-kind=sprint] .qr-sent{max-height:42vh;overflow:auto;font-size:16px;line-height:1.75}
+/* The passage's question first, held at the top while the passage scrolls under it (owner, 30 Nov). */
+.qr-sent .qr-ask.top{position:sticky;top:0;z-index:1;margin:0 0 10px;padding:0 0 8px;border-top:0;border-bottom:1px solid var(--hairline);background:var(--panel)}.qr-card[data-kind=sprint] .qr-say{display:none}
 @media(max-height:760px){.qr-card[data-kind=sprint] .qr-sent{max-height:25vh;font-size:15px;line-height:1.65}}
 .qr-sent .qr-ask{display:block;margin-top:10px;padding-top:8px;border-top:1px solid var(--hairline);font-family:var(--ui);font-size:14px;line-height:1.5;font-weight:700;color:var(--sumi)}
 /* Round end: one tap to say why a card was flagged. */

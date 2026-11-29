@@ -290,6 +290,9 @@ async function playScript(lines) {
   }
 }
 function stopScript() { scriptRun++; window.speechSynthesis?.cancel(); }
+// A conversation in Quick round: the question first, the talk, the question again, whatever the 問題 (owner, 30 Nov:
+// "sometimes the voice doesn't ask the question first"); the card shows the question, so it is heard first too.
+const dialogLines = q => { const script = (q.context || "").split(/\n+/).filter(Boolean), ask = q.prompt ? [q.prompt] : []; return [...ask, ...script, ...ask]; };
 function listeningLines(q) {
   const script = (q.context || "").split(/\n+/).filter(Boolean);
   const choices = q.options === 3 ? q.choices.map((c, i) => (i + 1) + "。" + c) : [];
@@ -1678,7 +1681,8 @@ async function game() {
     if (q.kind === "pair") { const [a, b] = q.sentence.split("（　）"); $("game-sentence").replaceChildren(a, el("span", {class: "qr-blank", id: "game-blank"}), b || ""); }
     if (q.kind === "order") $("game-sentence").replaceChildren(q.lead, ...[0, 1, 2, 3].flatMap(i => [el("span", {class: "qr-blank" + (i === 2 ? " star" : ""), ...(i === 2 ? {id: "game-blank"} : {}), text: i === 2 ? "★" : ""}), " "]), q.tail);
     if (q.kind === "para") $("game-sentence").replaceChildren(q.sentence);
-    if (q.kind === "sprint") $("game-sentence").replaceChildren(q.sentence, el("span", {class: "qr-ask", text: q.prompt}));
+    // The question above the passage, and each passage from its top (owner, 30 Nov: "not have to scroll all the way down").
+    if (q.kind === "sprint") { $("game-sentence").replaceChildren(el("span", {class: "qr-ask top", text: q.prompt}), q.sentence); $("game-sentence").scrollTop = 0; root.scrollTop = 0; }
     // A conversation (the mini-boss's listening): no text but the question, large; the talk is heard, never shown.
     if (q.kind === "dialog") $("game-sentence").hidden = true;
     const parts = $("game-grammar-parts");
@@ -1715,7 +1719,7 @@ async function game() {
     // Until it has, no answer is taken and Hear it again is inert (re-audit: a choice could score before the word was heard).
     voiceWait = true; voicing(true);
     shownAt = performance.now(); clearInterval(ticker); bar.style.transition = "none"; bar.style.width = "100%"; $("game-clock").dataset.state = ""; $("game-sec").textContent = q.seconds.toFixed(1);
-    (dialog ? playScript(listeningLines(q.paper)).then(() => !!window.speechSynthesis) : speakAndWait(spokenWord(q.prompt, q.say), {voice: voice(), rate: Number(settings.rate) || 1})).then(ok => {
+    (dialog ? playScript(dialogLines(q.paper)).then(() => !!window.speechSynthesis) : speakAndWait(spokenWord(q.prompt, q.say), {voice: voice(), rate: Number(settings.rate) || 1})).then(ok => {
       if (token !== askToken || current !== q || locked) return;
       // The voice ended while the tab was hidden: the clock starts when it is seen again, once.
       if (ok) { if (document.visibilityState === "hidden") hiddenResume = startClock; else startClock(); return; }
@@ -1903,7 +1907,10 @@ async function game() {
     $("game-review-literal").hidden = true; $("game-review-literal").replaceChildren();
     $("game-next").textContent = n === misses.length - 1 ? (paperReview ? "Done" : "Round end") : "Next";
     // A boss review card (bossReview): the question, the right choice, the pick; then the deciding lines and the why.
-    const ask = $("game-review-ask"); ask.hidden = !q.ask; ask.replaceChildren(...(q.ask ? paperText(q.ask, q.answer) : []));
+    // A passage question, a conversation or a Same meaning card shows what was asked above its answer (owner, 30 Nov:
+    // "test answers are hard to understand"): the answer alone, large, read as a word to learn.
+    const question = q.ask || (["sprint", "dialog"].includes(q.kind) ? q.prompt : q.kind === "para" ? q.sentence : "");
+    const ask = $("game-review-ask"); ask.hidden = !question; ask.replaceChildren(...(question ? paperText(question, q.answer) : []));
     $("game-review-word").classList.toggle("line", !q.paperLine && word.length > 10 && (!!paperReview || q.kind === "para" || q.kind === "sprint" || q.kind === "dialog"));
     if (paperReview) $("game-sub-right").replaceChildren(el("a", {class: "qr-chip", href: paperReview.href, text: "Full paper"}));
     $("game-review-sentence").hidden = !sol.ja && !q.paperLine;

@@ -463,7 +463,8 @@ function addGrammarBlocks(pool, {blocks = {}, patterns = {}}) {
     // only in the review of a miss. `literal`: the parts read together.
     const parts = pattern.parts.map((p, i) => ({text: surface?.[i + 1] || p.text, gloss: p.gloss || blocks[p.block]?.gloss || ""}));
     const whole = {...card, parts, ...(pattern.literal ? {literal: pattern.literal} : {})};
-    pool.push({...whole, id: "gb:" + key, kind: "build"});
+    // A build card's parts are read before the choices: a second more for each past two, up to ten (owner, 30 Nov).
+    pool.push({...whole, id: "gb:" + key, kind: "build", seconds: Math.min(10, SECONDS.grammar + Math.max(0, partRows(parts).length - 2))});
     if (["clear", "partial"].includes(pattern.transparency) && pattern.solved?.right) {
       pool.push({...whole, id: "gi:" + key, kind: "infer"});
     }
@@ -486,12 +487,17 @@ export const levelOfCard = q => q?.level || "N2";
 // Each item reaches the pool only if a blind solver settled it (the files
 // hold what passed). No English on the card: it would give the answer away.
 export const ORDER_STAR = 2;
+// A long card's clock follows what there is to read (owner, 30 Nov: "the reading time is too short": a Same meaning
+// card gave eight seconds for five sentences): `READ_RATE` characters a second, never under the kind's own clock,
+// never over `READ_MAX`.
+export const READ_RATE = 7, READ_MAX = 30;
+export const readSeconds = (texts = [], min = 0) => Math.min(READ_MAX, Math.max(min, Math.ceil(texts.join("").replace(/\s/g, "").length / READ_RATE)));
 function extraCards({paraphrase = [], pairs = [], ordering = []}) {
   const out = [];
   for (const x of paraphrase) {
     const choices = x.choices.map(plain);
     out.push({id: "pp:" + x.id, kind: "para", target: null, dimension: null, prompt: plain(x.ja), sentence: plain(x.ja), needle: "",
-      answer: choices[x.key - 1], wrong: choices.filter((_, i) => i !== x.key - 1), seconds: SECONDS.para, say: x.ja,
+      answer: choices[x.key - 1], wrong: choices.filter((_, i) => i !== x.key - 1), seconds: readSeconds([plain(x.ja), ...choices], SECONDS.para), say: x.ja,
       solution: {word: choices[x.key - 1], meaning: x.en, ja: x.ja, en: "", why: x.why || ""}});
   }
   for (const x of pairs) {
@@ -501,14 +507,14 @@ function extraCards({paraphrase = [], pairs = [], ordering = []}) {
     if (wrong.length < 3) continue;
     const built = LINK_PARTS[x.answer];
     out.push({id: "cp:" + x.id, kind: "pair", target: null, dimension: null, prompt: "（　）に入るのは？", sentence: plain(x.a) + "（　）、" + plain(x.b), needle: "（　）",
-      answer: x.answer, wrong, job, seconds: SECONDS.pair, say: x.a + x.answer + "、" + x.b, ...(built ? {pieces: {parts: built.parts.map(([text, g]) => ({text, gloss: g})), literal: built.literal}} : {}),
+      answer: x.answer, wrong, job, seconds: readSeconds([plain(x.a), plain(x.b)], SECONDS.pair), say: x.a + x.answer + "、" + x.b, ...(built ? {pieces: {parts: built.parts.map(([text, g]) => ({text, gloss: g})), literal: built.literal}} : {}),
       solution: {word: x.answer, meaning: glossOf(x.answer), why: LINK_WHY[x.answer] || JOBS[job], ja: x.a + x.answer + "、" + x.b, en: x.en}});
   }
   for (const x of ordering) {
     const tiles = x.tiles.map(plain), whole = (x.lead || "") + x.tiles.join("") + (x.tail || "");
     out.push({id: "or:" + x.id, kind: "order", target: null, dimension: null, prompt: plain(x.lead || "") + "＿＿ ＿＿ ★ ＿＿" + plain(x.tail || ""), sentence: plain(whole),
       lead: plain(x.lead || ""), tail: plain(x.tail || ""), tiles, needle: tiles[ORDER_STAR],
-      answer: tiles[ORDER_STAR], wrong: tiles.filter((_, i) => i !== ORDER_STAR), seconds: SECONDS.order, say: whole,
+      answer: tiles[ORDER_STAR], wrong: tiles.filter((_, i) => i !== ORDER_STAR), seconds: readSeconds([plain(whole), ...tiles], SECONDS.order), say: whole,
       solution: {word: tiles[ORDER_STAR], meaning: x.en, ja: whole, en: ""}});
   }
   return out;

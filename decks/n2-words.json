@@ -736,7 +736,7 @@
    "sourceLang": "en",
    "targetLang": "ja",
    "source": "This town has prospered through the fishing industry.",
-   "target": "この町【まち】は水産業【すいさんぎょう】で栄【さか】えてきた。"
+   "target": "この町【まち】は水産【すいさん】業【ぎょう】で栄【さか】えてきた。"
   },
   {
    "id": "n2-word-105",
@@ -1135,7 +1135,7 @@
    "sourceLang": "en",
    "targetLang": "ja",
    "source": "The survivors of the accident were rescued safely.",
-   "target": "事故【じこ】の生存者【せいぞんしゃ】が無事【ぶじ】救助【きゅうじょ】された。"
+   "target": "事故【じこ】の生存【せいぞん】者【しゃ】が無事【ぶじ】救助【きゅうじょ】された。"
   },
   {
    "id": "n2-word-162",
@@ -1555,7 +1555,7 @@
    "sourceLang": "en",
    "targetLang": "ja",
    "source": "Next week we're holding a farewell party for a senior colleague who is retiring.",
-   "target": "来週【らいしゅう】、退職【たいしょく】する先輩【せんぱい】の送別会【そうべつかい】を開【ひら】く。"
+   "target": "来週【らいしゅう】、退職【たいしょく】する先輩【せんぱい】の送別【そうべつ】会【かい】を開【ひら】く。"
   },
   {
    "id": "n2-word-222",
@@ -1779,7 +1779,7 @@
    "sourceLang": "en",
    "targetLang": "ja",
    "source": "I want to relearn grammar systematically.",
-   "target": "文法【ぶんぽう】を体系的【たいけいてき】に学【まな】び直【なお】したい。"
+   "target": "文法【ぶんぽう】を体系【たいけい】的【てき】に学【まな】び直【なお】したい。"
   },
   {
    "id": "n2-word-254",
@@ -2563,7 +2563,7 @@
    "sourceLang": "en",
    "targetLang": "ja",
    "source": "The concert will be held at the city's public hall.",
-   "target": "コンサートは市民会館【しみんかいかん】で開【ひら】かれる。"
+   "target": "コンサートは市民【しみん】会館【かいかん】で開【ひら】かれる。"
   },
   {
    "id": "n2-word-366",
@@ -2647,7 +2647,7 @@
    "sourceLang": "en",
    "targetLang": "ja",
    "source": "Please write your answers on the answer sheet.",
-   "target": "解答【かいとう】は解答用紙【かいとうようし】に書【か】いてください。"
+   "target": "解答【かいとう】は解答【かいとう】用紙【ようし】に書【か】いてください。"
   },
   {
    "id": "n2-word-378",
@@ -2689,7 +2689,7 @@
    "sourceLang": "en",
    "targetLang": "ja",
    "source": "In the first year, we take an introduction to economics.",
-   "target": "一年生【いちねんせい】は経済学概論【けいざいがくがいろん】を履修【りしゅう】する。"
+   "target": "一年生【いちねんせい】は経済学【けいざいがく】概論【がいろん】を履修【りしゅう】する。"
   },
   {
    "id": "n2-word-384",
@@ -2773,21 +2773,21 @@
    "sourceLang": "en",
    "targetLang": "ja",
    "source": "The results were announced in an academic journal.",
-   "target": "その結果【けっか】は学術雑誌【がくじゅつざっし】で発表【はっぴょう】された。"
+   "target": "その結果【けっか】は学術【がくじゅつ】雑誌【ざっし】で発表【はっぴょう】された。"
   },
   {
    "id": "n2-word-396",
    "sourceLang": "en",
    "targetLang": "ja",
    "source": "Heavy snow is falling in various parts of the country.",
-   "target": "全国各地【ぜんこくかくち】で大雪【おおゆき】が降【ふ】っている。"
+   "target": "全国【ぜんこく】各地【かくち】で大雪【おおゆき】が降【ふ】っている。"
   },
   {
    "id": "n2-word-397",
    "sourceLang": "en",
    "targetLang": "ja",
    "source": "Road widening work is being carried out.",
-   "target": "道路【どうろ】の拡張工事【かくちょうこうじ】が行【おこな】われている。"
+   "target": "道路【どうろ】の拡張【かくちょう】工事【こうじ】が行【おこな】われている。"
   },
   {
    "id": "n2-word-398",
@@ -3018,7 +3018,7 @@
    "sourceLang": "en",
    "targetLang": "ja",
    "source": "The influenza outbreak closed the class.",
-   "target": "インフルエンザで学級閉鎖【がっきゅうへいさ】になった。"
+   "target": "インフルエンザで学級【がっきゅう】閉鎖【へいさ】になった。"
   },
   {
    "id": "n2-word-431",
@@ -3158,7 +3158,7 @@
    "sourceLang": "en",
    "targetLang": "ja",
    "source": "A freight train passes by late at night.",
-   "target": "深夜【しんや】に貨物列車【かもつれっしゃ】が通【とお】っていく。"
+   "target": "深夜【しんや】に貨物【かもつ】列車【れっしゃ】が通【とお】っていく。"
   },
   {
    "id": "n2-word-451",
@@ -3291,7 +3291,7 @@
    "sourceLang": "en",
    "targetLang": "ja",
    "source": "My hobby is watching movies.",
-   "target": "私【わたし】の趣味【しゅみ】は映画鑑賞【えいがかんしょう】です。"
+   "target": "私【わたし】の趣味【しゅみ】は映画【えいが】鑑賞【かんしょう】です。"
   },
   {
    "id": "n2-word-470",
@@ -3305,7 +3305,7 @@
    "sourceLang": "en",
    "targetLang": "ja",
    "source": "Smoking also indirectly affects the health of people nearby.",
-   "target": "たばこは間接的【かんせつてき】に周【まわ】りの人【ひと】の健康【けんこう】にも影響【えいきょう】する。"
+   "target": "たばこは間接【かんせつ】的【てき】に周【まわ】りの人【ひと】の健康【けんこう】にも影響【えいきょう】する。"
   },
   {
    "id": "n2-word-472",
@@ -3396,7 +3396,7 @@
    "sourceLang": "en",
    "targetLang": "ja",
    "source": "Look up the reading of the kanji in a kanji dictionary.",
-   "target": "漢字【かんじ】の読【よ】み方【かた】は漢和辞典【かんわじてん】で調【しら】べなさい。"
+   "target": "漢字【かんじ】の読【よ】み方【かた】は漢和【かんわ】辞典【じてん】で調【しら】べなさい。"
   },
   {
    "id": "n2-word-485",
@@ -3424,7 +3424,7 @@
    "sourceLang": "en",
    "targetLang": "ja",
    "source": "A low-pressure system is approaching, so the weather will worsen.",
-   "target": "低気圧【ていきあつ】が近【ちか】づいて、天気【てんき】が崩【くず】れそうだ。"
+   "target": "低【てい】気圧【きあつ】が近【ちか】づいて、天気【てんき】が崩【くず】れそうだ。"
   },
   {
    "id": "n2-word-489",
@@ -3445,7 +3445,7 @@
    "sourceLang": "en",
    "targetLang": "ja",
    "source": "An old steam locomotive is on display at the station.",
-   "target": "駅【えき】に古【ふる】い蒸気機関車【じょうききかんしゃ】が展示【てんじ】されている。"
+   "target": "駅【えき】に古【ふる】い蒸気【じょうき】機関車【きかんしゃ】が展示【てんじ】されている。"
   },
   {
    "id": "n2-word-492",
@@ -3459,7 +3459,7 @@
    "sourceLang": "en",
    "targetLang": "ja",
    "source": "Please return the kitchen equipment to its place after use.",
-   "target": "使【つか】った調理器具【ちょうりきぐ】は元【もと】の場所【ばしょ】に戻【もど】してください。"
+   "target": "使【つか】った調理【ちょうり】器具【きぐ】は元【もと】の場所【ばしょ】に戻【もど】してください。"
   },
   {
    "id": "n2-word-494",
@@ -3501,7 +3501,7 @@
    "sourceLang": "en",
    "targetLang": "ja",
    "source": "The rising time at the dormitory is six o'clock.",
-   "target": "寮【りょう】の起床時間【きしょうじかん】は六時【ろくじ】だ。"
+   "target": "寮【りょう】の起床【きしょう】時間【じかん】は六時【ろくじ】だ。"
   },
   {
    "id": "n2-word-500",
@@ -4068,14 +4068,14 @@
    "sourceLang": "en",
    "targetLang": "ja",
    "source": "The train is delayed due to a fault in the signal system.",
-   "target": "信号系統【しんごうけいとう】の故障【こしょう】で電車【でんしゃ】が遅【おく】れている。"
+   "target": "信号【しんごう】系統【けいとう】の故障【こしょう】で電車【でんしゃ】が遅【おく】れている。"
   },
   {
    "id": "n2-word-581",
    "sourceLang": "en",
    "targetLang": "ja",
    "source": "She wants to work in the entertainment world.",
-   "target": "彼女【かのじょ】は芸能界【げいのうかい】で働【はたら】きたいそうだ。"
+   "target": "彼女【かのじょ】は芸能【げいのう】界【かい】で働【はたら】きたいそうだ。"
   },
   {
    "id": "n2-word-582",
@@ -4089,7 +4089,7 @@
    "sourceLang": "en",
    "targetLang": "ja",
    "source": "Many guards were deployed at the event venue.",
-   "target": "イベント会場【かいじょう】には多【おお】くの警備員【けいびいん】が配置【はいち】された。"
+   "target": "イベント会場【かいじょう】には多【おお】くの警備【けいび】員【いん】が配置【はいち】された。"
   },
   {
    "id": "n2-word-584",
@@ -4432,7 +4432,7 @@
    "sourceLang": "en",
    "targetLang": "ja",
    "source": "I'm thinking of treating my parents with my first paycheck.",
-   "target": "初任給【しょにんきゅう】で親孝行【おやこうこう】をしようと思【おも】う。"
+   "target": "初任給【しょにんきゅう】で親【おや】孝行【こうこう】をしようと思【おも】う。"
   },
   {
    "id": "n2-word-633",
@@ -4621,7 +4621,7 @@
    "sourceLang": "en",
    "targetLang": "ja",
    "source": "We halved the working time with a more rational method.",
-   "target": "合理的【ごうりてき】な方法【ほうほう】で作業【さぎょう】時間【じかん】を半分【はんぶん】にした。"
+   "target": "合理【ごうり】的【てき】な方法【ほうほう】で作業【さぎょう】時間【じかん】を半分【はんぶん】にした。"
   },
   {
    "id": "n2-word-660",
@@ -4999,7 +4999,7 @@
    "sourceLang": "en",
    "targetLang": "ja",
    "source": "While I'm a student, I want to study abroad at least once.",
-   "target": "在学中【ざいがくちゅう】に、一度【いちど】は海外【かいがい】に留学【りゅうがく】したい。"
+   "target": "在学【ざいがく】中【ちゅう】に、一度【いちど】は海外【かいがい】に留学【りゅうがく】したい。"
   },
   {
    "id": "n2-word-714",
@@ -5643,7 +5643,7 @@
    "sourceLang": "en",
    "targetLang": "ja",
    "source": "The professor is currently writing a new book.",
-   "target": "先生【せんせい】は今【いま】、新【あたら】しい本【ほん】を執筆中【しっぴつちゅう】だ。"
+   "target": "先生【せんせい】は今【いま】、新【あたら】しい本【ほん】を執筆【しっぴつ】中【ちゅう】だ。"
   },
   {
    "id": "n2-word-806",
@@ -6161,7 +6161,7 @@
    "sourceLang": "en",
    "targetLang": "ja",
    "source": "The typhoon is expected to cross the length of the Japanese archipelago.",
-   "target": "台風【たいふう】が日本列島【にほんれっとう】を縦断【じゅうだん】する見込【みこ】みです。"
+   "target": "台風【たいふう】が日本【にほん】列島【れっとう】を縦断【じゅうだん】する見込【みこ】みです。"
   },
   {
    "id": "n2-word-880",
@@ -6259,7 +6259,7 @@
    "sourceLang": "en",
    "targetLang": "ja",
    "source": "Look up words you don't know in a Japanese-English dictionary.",
-   "target": "分【わ】からない単語【たんご】は和英辞典【わえいじてん】で調【しら】べてください。"
+   "target": "分【わ】からない単語【たんご】は和英【わえい】辞典【じてん】で調【しら】べてください。"
   },
   {
    "id": "n2-word-894",
@@ -6700,7 +6700,7 @@
    "sourceLang": "en",
    "targetLang": "ja",
    "source": "After six in the evening, please enter by the back door.",
-   "target": "午後【ごご】六時以降【ろくじいこう】は、裏口【うらぐち】から入【はい】ってください。"
+   "target": "午後【ごご】六時【ろくじ】以降【いこう】は、裏口【うらぐち】から入【はい】ってください。"
   },
   {
    "id": "n2-word-957",
@@ -7134,7 +7134,7 @@
    "sourceLang": "en",
    "targetLang": "ja",
    "source": "I checked the meaning of the word in an English-Japanese dictionary.",
-   "target": "英和辞典【えいわじてん】で単語【たんご】の意味【いみ】を確【たし】かめた。"
+   "target": "英和【えいわ】辞典【じてん】で単語【たんご】の意味【いみ】を確【たし】かめた。"
   },
   {
    "id": "n2-word-1019",
@@ -7211,7 +7211,7 @@
    "sourceLang": "en",
    "targetLang": "ja",
    "source": "You find the length of the circumference by multiplying the diameter by pi.",
-   "target": "円周【えんしゅう】の長【なが】さは、直径【ちょっけい】に円周率【えんしゅうりつ】をかけて求【もと】める。"
+   "target": "円周【えんしゅう】の長【なが】さは、直径【ちょっけい】に円周【えんしゅう】率【りつ】をかけて求【もと】める。"
   },
   {
    "id": "n2-word-1030",
@@ -7281,7 +7281,7 @@
    "sourceLang": "en",
    "targetLang": "ja",
    "source": "Please show the guest to the reception room.",
-   "target": "お客様【きゃくさま】を応接室【おうせつしつ】にご案内【あんない】してください。"
+   "target": "お客様【きゃくさま】を応接【おうせつ】室【しつ】にご案内【あんない】してください。"
   },
   {
    "id": "n2-word-1040",
@@ -7666,7 +7666,7 @@
    "sourceLang": "en",
    "targetLang": "ja",
    "source": "I wrote \"To the Personnel Manager\" as the address on the envelope.",
-   "target": "封筒【ふうとう】の宛名【あてな】に「人事部長殿【じんじぶちょうどの】」と書【か】いた。"
+   "target": "封筒【ふうとう】の宛名【あてな】に「人事部長【じんじぶちょう】殿【どの】」と書【か】いた。"
   },
   {
    "id": "n2-word-1095",
@@ -8135,7 +8135,7 @@
    "sourceLang": "en",
    "targetLang": "ja",
    "source": "The new system is scheduled to start from the next fiscal year.",
-   "target": "新【あたら】しい制度【せいど】は、来年度【らいねんど】から始【はじ】まる予定【よてい】だ。"
+   "target": "新【あたら】しい制度【せいど】は、来【らい】年度【ねんど】から始【はじ】まる予定【よてい】だ。"
   },
   {
    "id": "n2-word-1162",
@@ -9843,7 +9843,7 @@
    "sourceLang": "en",
    "targetLang": "ja",
    "source": "I felt sick and rested in the school nurse's office.",
-   "target": "気分【きぶん】が悪【わる】くなって、保健室【ほけんしつ】で休【やす】んだ。"
+   "target": "気分【きぶん】が悪【わる】くなって、保健【ほけん】室【しつ】で休【やす】んだ。"
   },
   {
    "id": "n2-word-1406",
@@ -10571,7 +10571,7 @@
    "sourceLang": "en",
    "targetLang": "ja",
    "source": "I bought souvenirs at the duty-free shop at the airport.",
-   "target": "空港【くうこう】の免税店【めんぜいてん】でお土産【みやげ】を買【か】った。"
+   "target": "空港【くうこう】の免税【めんぜい】店【てん】でお土産【みやげ】を買【か】った。"
   },
   {
    "id": "n2-word-1510",
@@ -11019,7 +11019,7 @@
    "sourceLang": "en",
    "targetLang": "ja",
    "source": "It's all technical terms, so I can't understand the explanation at all.",
-   "target": "専門用語【せんもんようご】ばかりで、説明【せつめい】がさっぱりわからない。"
+   "target": "専門【せんもん】用語【ようご】ばかりで、説明【せつめい】がさっぱりわからない。"
   },
   {
    "id": "n2-word-1574",
@@ -11215,7 +11215,7 @@
    "sourceLang": "en",
    "targetLang": "ja",
    "source": "My opinion appeared in the newspaper's letters column.",
-   "target": "新聞【しんぶん】の投書欄【とうしょらん】に私【わたし】の意見【いけん】が載【の】った。"
+   "target": "新聞【しんぶん】の投書【とうしょ】欄【らん】に私【わたし】の意見【いけん】が載【の】った。"
   },
   {
    "id": "n2-word-1602",
@@ -11327,7 +11327,7 @@
    "sourceLang": "en",
    "targetLang": "ja",
    "source": "Reading one short story before bed is my habit.",
-   "target": "寝【ね】る前【まえ】に短編小説【たんぺんしょうせつ】を一【ひと】つ読【よ】むのが習慣【しゅうかん】だ。"
+   "target": "寝【ね】る前【まえ】に短編【たんぺん】小説【しょうせつ】を一【ひと】つ読【よ】むのが習慣【しゅうかん】だ。"
   },
   {
    "id": "n2-word-1618",
@@ -11397,7 +11397,7 @@
    "sourceLang": "en",
    "targetLang": "ja",
    "source": "This area is one of Japan's leading industrial zones.",
-   "target": "この辺【あた】りは日本有数【にほんゆうすう】の工業地帯【こうぎょうちたい】だ。"
+   "target": "この辺【あた】りは日本有数【にほんゆうすう】の工業【こうぎょう】地帯【ちたい】だ。"
   },
   {
    "id": "n2-word-1628",
@@ -11481,7 +11481,7 @@
    "sourceLang": "en",
    "targetLang": "ja",
    "source": "His talk is abstract; I'd like some concrete examples.",
-   "target": "彼【かれ】の話【はなし】は抽象的【ちゅうしょうてき】で、具体例【ぐたいれい】がほしい。"
+   "target": "彼【かれ】の話【はなし】は抽象【ちゅうしょう】的【てき】で、具体例【ぐたいれい】がほしい。"
   },
   {
    "id": "n2-word-1640",
@@ -11838,7 +11838,7 @@
    "sourceLang": "en",
    "targetLang": "ja",
    "source": "In the tug-of-war at sports day, everyone pulled the rope with all their strength.",
-   "target": "運動会【うんどうかい】の綱引【つなひ】きで、全員【ぜんいん】が綱【つな】を力【ちから】いっぱい引【ひ】いた。"
+   "target": "運動会【うんどうかい】の綱【つな】引【ひ】きで、全員【ぜんいん】が綱【つな】を力【ちから】いっぱい引【ひ】いた。"
   },
   {
    "id": "n2-word-1691",
@@ -11852,7 +11852,7 @@
    "sourceLang": "en",
    "targetLang": "ja",
    "source": "I was raised being told to eat my rice without leaving a single grain.",
-   "target": "米【こめ】を一粒【ひとつぶ】も残【のこ】さず食【た】べなさいと言【い】われて育【そだ】った。"
+   "target": "米【こめ】を一【ひと】粒【つぶ】も残【のこ】さず食【た】べなさいと言【い】われて育【そだ】った。"
   },
   {
    "id": "n2-word-1693",
@@ -11985,7 +11985,7 @@
    "sourceLang": "en",
    "targetLang": "ja",
    "source": "The factory machines were temporarily stopped for a safety check.",
-   "target": "安全確認【あんぜんかくにん】のため、工場【こうじょう】の機械【きかい】が一時停止【いちじていし】した。"
+   "target": "安全確認【あんぜんかくにん】のため、工場【こうじょう】の機械【きかい】が一時【いちじ】停止【ていし】した。"
   },
   {
    "id": "n2-word-1712",

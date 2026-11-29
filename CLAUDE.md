@@ -959,6 +959,16 @@ Before considering the change complete:
   speak (`hears()`). `dialog` is a long kind: never in a round, a miss not kept,
   a heard paper exposed (`exposedPapers`). Every way out of the game stops the
   script (`stopScript`), not only the current line.
+- **The owner's screenshots of 30 Nov (v352, `test/owner-screens-30nov.test.js`).**
+  A parts list has no rule under its last row. A word's reading is never joined
+  into a longer compound in its deck sentence (学級【がっきゅう】閉鎖【へいさ】:
+  44 sentences split; 丼 in 天丼 is read どん, left). A passage's question
+  comes first, held at the top of the scrolling passage, and each passage starts
+  from its top. A conversation's voice asks the question first, whatever the
+  問題 (`dialogLines`). The review of a passage, a conversation or a Same
+  meaning card shows what was asked above the answer. Long cards' clocks follow
+  what there is to read (`readSeconds`: `READ_RATE` 7 characters a second, at
+  most `READ_MAX` 30); a build card gets a second more per part past two (≤ 10).
 - Bump `CACHE` in `sw.js` (and the `styles.css?v=` query) with any shipped
   change to precached files; `test/pwa.test.js` follows the current name.
 
