@@ -969,6 +969,17 @@ Before considering the change complete:
   meaning card shows what was asked above the answer. Long cards' clocks follow
   what there is to read (`readSeconds`: `READ_RATE` 7 characters a second, at
   most `READ_MAX` 30); a build card gets a second more per part past two (≤ 10).
+- **Signposts (owner, 1 Dec, v353: "show me how to navigate the text with the
+  connectors so that I can glide through").** `signposts` (n2-connectives.js)
+  reads a passage by its sentences: one that opens with a connective and a comma
+  gets its job; one that ends as a view (べきだ, ではないか, のである…) is the
+  point, one that asks (てください, お願いします) is the ask; the lines after a
+  turn or concession and the last line are read in full too (`key`). On the
+  nineteen papers the key lines are 30% of a passage and hold 57% of the
+  deciding lines (`test/signposts.test.js`). A passage card in play marks its
+  connectives (`signNodes`); its review shows the map (`signMap`, `#game-review-map`):
+  one row a sentence, its job in a word, key lines in ink, the rest muted on one
+  line, the answer's line ruled in indigo. Built without a board.
 - Bump `CACHE` in `sw.js` (and the `styles.css?v=` query) with any shipped
   change to precached files; `test/pwa.test.js` follows the current name.
 

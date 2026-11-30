@@ -27,7 +27,7 @@ test("2: a word's reading is never joined into a longer compound in its deck sen
 
 test("3: a passage shows its question first, held at the top, and each passage starts from its top", () => {
   const mock = src("../n2-mock.js");
-  assert.ok(mock.includes('$("game-sentence").replaceChildren(el("span", {class: "qr-ask top", text: q.prompt}), q.sentence); $("game-sentence").scrollTop = 0; root.scrollTop = 0;'));
+  assert.ok(mock.includes('$("game-sentence").replaceChildren(el("span", {class: "qr-ask top", text: q.prompt}), ...signNodes(q.sentence)); $("game-sentence").scrollTop = 0; root.scrollTop = 0;'));
   assert.match(src("../styles.css"), /\.qr-sent \.qr-ask\.top\{position:sticky;top:0/);
 });
 

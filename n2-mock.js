@@ -10,6 +10,7 @@ import {speakOnce,speakAndWait,japaneseVoices,RadioPlayer,NoiseBed} from "./spee
 import {RADIO_DEFAULTS,RADIO_PHASE_COPY,clockAt,radioPhase,radioPlan,radioSteps} from "./radio.js";
 import {readNights, nightComparison, comparisonLine, eveningRecall, EVENING_SOURCE, nightPlan, nightRecord, keepNight, NIGHT_KEY} from "./n2-night.js";
 import {dialogCards, skipBoss, exposedPapers, stepAfter, STEP_LABEL, nextRung, miniPlayed, READING, readingBlock, readingDue, readingDone, MINI, miniDue, miniDone, miniBonus, speedSeconds, bossWritten, kanaCards, kanjiCards, askableKanji, SPRINT, sprintCards, sprintRound, kanjiOrderOf, skillWeights, kindWeights, flagCard, endRest, bossCards, bossQueue, bossReview, partRows, cutUnderline, provedBy, PROVED_MS, heardGap, grammarBlockCard, grammarCoverage, kanjiCoverage, levelCoverage, isCovered, aheadLevel, applyBoss, verdictLine, rankOf, setRank, rankLevels, hasBoss, RANKS, inSlump, itemLevel, levelAfter, ITEM_LEVEL, gamePool, choicesFor, pickRound, nextRound, levelOf, bonusPoints, atBedtime, bossProgress, takeBoss, resting, runTable, runClock, answerSpeech, patternVoice, BOSS_MINUTES, DIFFICULTY, difficultyOf, BOSS_EVERY, scoreAnswer, recallsMiss, rememberAnswer, rememberRound, today as gameToday, lastDays, ranking, bossSet, GAME_KEY, GAME_SOURCE, KIND_LABEL, REVIEW_SECONDS, DAILY_GOAL, PAUSE} from "./n2-game.js";
+import {signposts} from "./n2-connectives.js";
 import {createLevels} from "./jlpt-levels.js";
 import {createSets, levelRows, SET_LEVELS, setLevel, heldOut} from "./jlpt-sets.js";
 import {spokenWord,radioItems,examplesFromDecks,examplesFromSets,dayQueue,daySteps,chooseExample,radioEvent,DayPlayer,RECALL_PAUSES} from "./day-radio.js";
@@ -290,6 +291,31 @@ async function playScript(lines) {
   }
 }
 function stopScript() { scriptRun++; window.speechSynthesis?.cancel(); }
+// Signposts (owner, 1 Dec): the job each connective gives its sentence, in a word the eye takes in at a glance.
+const SIGN_LABEL = {turn: "Turn", concede: "Grant", restate: "Restate", conclude: "So", add: "Also", contrast: "Other side", rather: "Rather", example: "Example",
+  reason: "Why", exception: "Except", aside: "Note", shift: "New topic", infer: "Then", point: "Point", ask: "Ask"};
+// A passage with its connectives picked out: the words to glide by.
+function signNodes(text = "") {
+  const out = [];
+  for (const row of signposts(text)) {
+    const at = row.word ? row.sentence.indexOf(row.word) : -1;
+    if (at < 0) { out.push(row.sentence); continue; }
+    out.push(row.sentence.slice(0, at), el("b", {class: "qr-sign", "data-job": row.job, text: row.word}), row.sentence.slice(at + row.word.length));
+  }
+  return out;
+}
+// The review's map: one row a sentence, its job in a word, the lines to read in full, the line that held the answer.
+function signMap(text = "", answerLines = "") {
+  const lines = String(answerLines || "").split(/(?<=。)/).map(l => l.trim()).filter(l => l.length > 4);
+  return signposts(text).map(row => {
+    const answer = lines.some(l => row.sentence.includes(l.slice(0, 12)) || l.includes(row.sentence.slice(0, 12)));
+    const tag = row.job ? SIGN_LABEL[row.job] || row.job : row.why === "after the turn" ? "After turn" : row.why === "last line" ? "End" : "";
+    const at = row.word ? row.sentence.indexOf(row.word) : -1;
+    const line = at < 0 ? [row.sentence] : [row.sentence.slice(0, at), el("b", {class: "qr-sign", "data-job": row.job, text: row.word}), row.sentence.slice(at + row.word.length)];
+    return el("li", {"data-key": String(row.key), "data-answer": String(answer), "data-job": row.job || ""},
+      el("span", {class: "qr-mapjob", text: tag}), el("span", {class: "qr-mapline", lang: "ja"}, ...line));
+  });
+}
 // A conversation in Quick round: the question first, the talk, the question again, whatever the 問題 (owner, 30 Nov:
 // "sometimes the voice doesn't ask the question first"); the card shows the question, so it is heard first too.
 const dialogLines = q => { const script = (q.context || "").split(/\n+/).filter(Boolean), ask = q.prompt ? [q.prompt] : []; return [...ask, ...script, ...ask]; };
@@ -1682,7 +1708,7 @@ async function game() {
     if (q.kind === "order") $("game-sentence").replaceChildren(q.lead, ...[0, 1, 2, 3].flatMap(i => [el("span", {class: "qr-blank" + (i === 2 ? " star" : ""), ...(i === 2 ? {id: "game-blank"} : {}), text: i === 2 ? "★" : ""}), " "]), q.tail);
     if (q.kind === "para") $("game-sentence").replaceChildren(q.sentence);
     // The question above the passage, and each passage from its top (owner, 30 Nov: "not have to scroll all the way down").
-    if (q.kind === "sprint") { $("game-sentence").replaceChildren(el("span", {class: "qr-ask top", text: q.prompt}), q.sentence); $("game-sentence").scrollTop = 0; root.scrollTop = 0; }
+    if (q.kind === "sprint") { $("game-sentence").replaceChildren(el("span", {class: "qr-ask top", text: q.prompt}), ...signNodes(q.sentence)); $("game-sentence").scrollTop = 0; root.scrollTop = 0; }
     // A conversation (the mini-boss's listening): no text but the question, large; the talk is heard, never shown.
     if (q.kind === "dialog") $("game-sentence").hidden = true;
     const parts = $("game-grammar-parts");
@@ -1920,6 +1946,9 @@ async function game() {
     // breakdown already shows.
     const why = sol.why && sol.why !== literal ? sol.why : "";
     $("game-review-why").hidden = !why; $("game-review-why").textContent = why;
+    // A passage's map of signposts (owner, 1 Dec: "show me how to navigate the text with the connectors").
+    const mapped = q.kind === "sprint" && q.sentence ? signMap(q.sentence, sol.ja) : [];
+    $("game-review-map").hidden = !mapped.length; $("game-review-maplist").replaceChildren(...mapped);
     // Same-sound words sit inside the example card, as its third line (review C15).
     const same = !sol.why && sol.others?.length ? sol.others : null;
     $("game-review-same").hidden = !same; $("game-review-same").replaceChildren(...(same ? ["Same sound: ", el("span", {lang: "ja", text: same.join(" · ")})] : []));
