@@ -487,6 +487,16 @@ export const levelOfCard = q => q?.level || "N2";
 // Each item reaches the pool only if a blind solver settled it (the files
 // hold what passed). No English on the card: it would give the answer away.
 export const ORDER_STAR = 2;
+// The ★ trick (owner, 1 Dec: "is there a hack to figure out fast the answer?"): ★ is always the third of four, so work
+// back from the end: the fourth tile is the one that joins the tail, and the third is the one that joins the fourth.
+// Two links, and the first two tiles never need deciding. With no tail, the same from the lead. Said with the card's tiles.
+export function orderTrick({lead = "", tiles = [], tail = ""} = {}) {
+  if (tiles.length !== 4) return "";
+  const q = t => "「" + String(t).replace(/[。、]+$/, "") + "」", star = tiles[ORDER_STAR];
+  if (tail) return "Trick: work back from the end. Only " + q(tiles[3]) + " can come right before " + q(tail) + "; only " + q(star) +
+    " right before " + q(tiles[3]) + ". So ★ is " + q(star) + ": the first two need no thought.";
+  return "Trick: work from the start. After " + q(lead) + " comes " + q(tiles[0]) + ", then " + q(tiles[1]) + ", then ★ " + q(star) + ".";
+}
 // A long card's clock follows what there is to read (owner, 30 Nov: "the reading time is too short": a Same meaning
 // card gave eight seconds for five sentences): `READ_RATE` characters a second, never under the kind's own clock,
 // never over `READ_MAX`.
@@ -515,7 +525,7 @@ function extraCards({paraphrase = [], pairs = [], ordering = []}) {
     out.push({id: "or:" + x.id, kind: "order", target: null, dimension: null, prompt: plain(x.lead || "") + "＿＿ ＿＿ ★ ＿＿" + plain(x.tail || ""), sentence: plain(whole),
       lead: plain(x.lead || ""), tail: plain(x.tail || ""), tiles, needle: tiles[ORDER_STAR],
       answer: tiles[ORDER_STAR], wrong: tiles.filter((_, i) => i !== ORDER_STAR), seconds: readSeconds([plain(whole), ...tiles], SECONDS.order), say: whole,
-      solution: {word: tiles[ORDER_STAR], meaning: x.en, ja: whole, en: ""}});
+      solution: {word: tiles[ORDER_STAR], meaning: x.en, ja: whole, en: "", why: orderTrick({lead: plain(x.lead || ""), tiles, tail: plain(x.tail || "")})}});
   }
   return out;
 }

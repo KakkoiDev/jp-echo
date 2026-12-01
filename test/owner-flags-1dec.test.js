@@ -42,3 +42,15 @@ test("a passage is plain while asked; the review of a miss coaches with the sign
   // The marked word never takes the 40 px sign square's class (the なお box on the owner's screen).
   assert.ok(css.includes(".qr-signword{") && !js.includes('class: "qr-sign"'));
 });
+
+test("a missed ★ card teaches the trick with its own tiles: back from the end, two links", async () => {
+  const {orderTrick} = await import("../n2-game.js");
+  const line = orderTrick({lead: "雨が強くなってきたので、", tiles: ["今日の", "試合は", "中止せ", "ざるを得ない"], tail: "だろう。"});
+  assert.equal(line, "Trick: work back from the end. Only 「ざるを得ない」 can come right before 「だろう」; only 「中止せ」 right before 「ざるを得ない」. So ★ is 「中止せ」: the first two need no thought.");
+  const cards = gamePool({inventory, examples, extras: {ordering: read("../n2-ordering.json").items}}).filter(q => q.kind === "order");
+  assert.ok(cards.length > 100 && cards.every(q => q.solution.why.startsWith("Trick:") && q.solution.why.includes("「" + q.answer.replace(/[。、]+$/, "") + "」")));
+});
+
+test("a long review keeps Hold and Next pinned to the bottom", () => {
+  assert.match(src("../styles.css"), /#game-review>\.qr-acts\{position:sticky;bottom:0;/);
+});

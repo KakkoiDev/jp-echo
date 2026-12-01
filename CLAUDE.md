@@ -994,6 +994,12 @@ Before considering the change complete:
   the ask, the last line), else the question's word the line repeats; the
   map stays. The marked word is `.qr-signword` (`.qr-sign` is the 40 px sign
   square).
+- **The ★ trick, and the review's buttons stay on screen (owner, 1 Dec, v355).**
+  A missed sentence-order card's why is `orderTrick` (n2-game.js): ★ is always
+  the third of four, so work back from the end with the card's own tiles (the
+  fourth joins the tail, the third joins the fourth; the first two never need
+  deciding). In the review, flag, Hold and Next stick to the bottom
+  (`#game-review>.qr-acts`, sticky), so a long card needs no scrolling to go on.
 - Bump `CACHE` in `sw.js` (and the `styles.css?v=` query) with any shipped
   change to precached files; `test/pwa.test.js` follows the current name.
 

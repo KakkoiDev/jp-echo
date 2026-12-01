@@ -2458,6 +2458,8 @@ body[data-view=game] .n2-game{position:fixed;inset:0;box-sizing:border-box;width
 .n2-game[data-held=true] .qr-bar span{background:var(--ink-muted)}
 .qr-reviewsay{margin:auto 0 0;padding-top:14px}.qr-reviewsay b{font-family:var(--display);color:var(--seal);font-weight:800}
 .qr-acts{display:flex;gap:8px;align-items:center;padding-top:12px}
+/* A long review keeps Hold and Next on screen (owner, 1 Dec). */
+#game-review>.qr-acts{position:sticky;bottom:0;z-index:2;margin-top:auto;padding-bottom:calc(12px + env(safe-area-inset-bottom));background:var(--washi);border-top:1px solid var(--hairline)}
 .qr-next{flex:1;height:52px;border-radius:14px;border:0;background:var(--sumi);color:var(--washi);font-family:inherit;font-size:16px;font-weight:900}
 /* Round end */
 .qr-donetop{padding:56px 8px 0;text-align:center}
