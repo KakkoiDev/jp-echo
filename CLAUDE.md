@@ -1000,6 +1000,21 @@ Before considering the change complete:
   fourth joins the tail, the third joins the fourth; the first two never need
   deciding). In the review, flag, Hold and Next stick to the bottom
   (`#game-review>.qr-acts`, sticky), so a long card needs no scrolling to go on.
+- **The exam coach (owner, 1 Dec, v356: "add those advices and coaching help
+  on miss cards").** `exam-coach.js` (precached, no DOM): one habit per 問題 of
+  the real N2 (`COACH`, keyed V1–6, G7–9, R10–14, L1–5; `sectionOf` reads a
+  card's kind, or its `mondai` with `heard` for listening), and the trap the
+  pick fell into where it shows (`coachFor`: a reading pick that copies the
+  passage, a 問題1 plan changed after やっぱり/それより/やめ, a 問題4 reply that
+  echoes a heard word). Shown only in the review of a miss
+  (`#game-review-coach`, `.qr-coach`), never on a card; a ★ card keeps its
+  trick as its why. Pacing: vocabulary and grammar in a quarter of the written
+  clock (`PACE`, 25 of 105 min), 40 s a question at most: on a sitting's intro
+  (`#intro-pace`), after a sitting that ran out (`state.ranOut`) or left blanks
+  (`paceAdvice` on the results), after a mini-boss or Today's reading with a
+  timeout (`roundPace`, `#game-done-pace`), and as a nudge on a vocabulary or
+  問題7 question left 40 s (`#exam-nudge`). The exam-day sheet (`EXAM_DAY`) is
+  Home's 試 Exam day, a pushed panel like Settings.
 - Bump `CACHE` in `sw.js` (and the `styles.css?v=` query) with any shipped
   change to precached files; `test/pwa.test.js` follows the current name.
 

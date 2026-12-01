@@ -9,7 +9,7 @@
 <link rel="icon" href="./favicon.ico" sizes="32x32"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./apple-touch-icon.png"><link rel="manifest" href="./manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="./styles.css?v=228">
+<link rel="stylesheet" href="./styles.css?v=229">
 </head>
 <body class="n2">
 <main id="n2-main">
@@ -185,7 +185,7 @@
       <button data-ui="button" class="qr-play" id="game-home-play" type="button"><b><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>Play</b><span class="qr-playpips" id="game-play-pips" hidden></span><span id="game-play-sub">10 questions · about a minute</span></button>
       <button data-ui="button" class="qr-btn2" id="game-home-play2" type="button" hidden>Play a round first</button>
       <button data-ui="button" class="qr-btn2" id="game-home-skip" type="button" hidden>Skip it, start a new run</button>
-      <div class="qr-pair"><button data-ui="button" class="qr-btn2" id="game-home-play3" type="button" hidden>Play anyway</button><button data-ui="button" class="qr-btn2" id="game-radio-open" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">音</span>Radio</button><button data-ui="button" class="qr-btn2" id="game-settings-open" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">設</span>Settings</button></div>
+      <div class="qr-pair"><button data-ui="button" class="qr-btn2" id="game-home-play3" type="button" hidden>Play anyway</button><button data-ui="button" class="qr-btn2" id="game-radio-open" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">音</span>Radio</button><button data-ui="button" class="qr-btn2" id="game-settings-open" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">設</span>Settings</button><button data-ui="button" class="qr-btn2" id="game-examday-open" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">試</span>Exam day</button></div>
     </div>
   </div>
 
@@ -204,6 +204,11 @@
     <div class="qr-gl qr-lbl">App</div>
     <div class="qr-grp qr-grp-tight"><button data-ui="button" class="qr-it" id="game-set-version" type="button"><span class="qr-tx">Version<small id="game-version-line">Tap to check for an update</small></span><span class="qr-vl qr-n" id="game-version"></span></button></div>
     <p class="qr-tiny" id="game-set-status" role="status"></p>
+  </div>
+
+  <div id="game-examday" class="qr-panel" hidden>
+    <p class="qr-tiny qr-examday-lead">The habits to reread on the morning of the exam.</p>
+    <div id="game-examday-list"></div>
   </div>
 
   <div id="game-radio" class="qr-panel" hidden>
@@ -255,6 +260,7 @@
     <div class="qr-ex qr-reviewparts" id="game-review-parts" hidden><div class="qr-grammar-parts" id="game-review-partlist"></div><p class="qr-literal" id="game-review-literal"></p></div>
     <div class="qr-ex" id="game-review-sentence" hidden><p class="qr-exs" lang="ja" id="game-review-ja"></p><p class="qr-exe" id="game-review-en"></p><p class="qr-same" id="game-review-same" hidden></p></div>
     <p class="n2-why qr-why" id="game-review-why" hidden></p>
+    <p class="qr-coach" id="game-review-coach" hidden><b lang="ja" aria-hidden="true">策</b><span id="game-review-coachline"></span></p>
     <div class="qr-ex qr-map" id="game-review-map" hidden><p class="qr-lbl"><span lang="ja">道標</span> · Signposts</p><p class="qr-maphint" id="game-review-maphint">Read the marked lines; skim the rest. The point comes after a turn and at the end.</p><ol class="qr-maplist" id="game-review-maplist"></ol></div>
     <p class="qr-tiny qr-center qr-reviewsay"><b lang="ja" aria-hidden="true">声</b> Say it with the voice</p>
     <div class="qr-acts"><button data-ui="button" class="qr-ib qr-q qr-ib52" id="game-review-flag" type="button" aria-label="Flag this answer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21V4h11l-2 4 2 4H6"/></svg></button><button data-ui="button" class="qr-ib qr-ib52" id="game-hold" type="button" aria-pressed="false" aria-label="Hold"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg></button><button data-ui="button" class="qr-next" id="game-next" type="button">Next</button></div>
@@ -267,6 +273,7 @@
       <p class="qr-n qr-was" id="game-done-was" hidden></p>
       <div class="qr-pips qr-pips-end" id="game-done-pips" aria-hidden="true"></div>
       <p class="qr-facts" id="game-done-line"></p>
+      <p class="qr-coach" id="game-done-pace" hidden><b lang="ja" aria-hidden="true">策</b><span id="game-done-paceline"></span></p>
     </div>
     <div class="qr-mood" id="game-bedtime" hidden><span lang="ja" aria-hidden="true">夜</span><strong>The night keeps today’s work.</strong><p id="game-bedtime-line">Recall it once, then the Night Radio plays it while you sleep.</p></div>
     <div class="qr-strips">
@@ -348,6 +355,7 @@
   <ol class="n2-plan" id="intro-plan"></ol>
   <div class="drill-done-actions"><button data-ui="button" class="primary" id="start" type="button"></button></div>
   <p class="hint n2-center" id="intro-note"></p>
+  <p class="hint n2-center" id="intro-pace" hidden></p>
 </section>
 
 <section id="exam" hidden>
@@ -365,6 +373,7 @@
     <h2 class="n2-stem" id="stem" lang="ja"></h2>
     <div class="n2-booklet" id="booklet" hidden><a id="open" target="_blank" rel="noopener">Open the booklet in a new tab</a><iframe id="pdf" title="Official N2 question booklet"></iframe><audio id="audio" controls preload="none" hidden></audio><a id="track" target="_blank" rel="noopener" hidden>Open the listening track</a></div>
     <div class="n2-choices" id="choices" role="radiogroup" aria-label="Answer choices"></div>
+    <p class="hint n2-nudge" id="exam-nudge" hidden>40 s on this one. Pick your best guess, mark it unsure and move on: reading needs the time.</p>
   </article>
   <div class="review-actions n2-exam-bar">
     <button data-ui="button" class="quiet bar-icon-button" id="prev" type="button" aria-label="Previous question" data-icon="prev"></button>

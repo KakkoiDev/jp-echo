@@ -11,6 +11,7 @@ import {RADIO_DEFAULTS,RADIO_PHASE_COPY,clockAt,radioPhase,radioPlan,radioSteps}
 import {readNights, nightComparison, comparisonLine, eveningRecall, EVENING_SOURCE, nightPlan, nightRecord, keepNight, NIGHT_KEY} from "./n2-night.js";
 import {dialogCards, skipBoss, exposedPapers, stepAfter, STEP_LABEL, nextRung, miniPlayed, READING, readingBlock, readingDue, readingDone, MINI, miniDue, miniDone, miniBonus, speedSeconds, bossWritten, kanaCards, kanjiCards, askableKanji, SPRINT, sprintCards, sprintRound, kanjiOrderOf, skillWeights, kindWeights, flagCard, endRest, bossCards, bossQueue, bossReview, partRows, cutUnderline, provedBy, PROVED_MS, heardGap, grammarBlockCard, grammarCoverage, kanjiCoverage, levelCoverage, isCovered, aheadLevel, applyBoss, verdictLine, rankOf, setRank, rankLevels, hasBoss, RANKS, inSlump, itemLevel, levelAfter, ITEM_LEVEL, gamePool, choicesFor, pickRound, nextRound, levelOf, bonusPoints, atBedtime, bossProgress, takeBoss, resting, runTable, runClock, answerSpeech, patternVoice, BOSS_MINUTES, DIFFICULTY, difficultyOf, BOSS_EVERY, scoreAnswer, recallsMiss, rememberAnswer, rememberRound, today as gameToday, lastDays, ranking, bossSet, GAME_KEY, GAME_SOURCE, KIND_LABEL, REVIEW_SECONDS, DAILY_GOAL, PAUSE} from "./n2-game.js";
 import {signposts} from "./n2-connectives.js";
+import {coachFor, roundPace, paceLine, paceAdvice, PACE, EXAM_DAY} from "./exam-coach.js";
 import {createLevels} from "./jlpt-levels.js";
 import {createSets, levelRows, SET_LEVELS, setLevel, heldOut} from "./jlpt-sets.js";
 import {spokenWord,radioItems,examplesFromDecks,examplesFromSets,dayQueue,daySteps,chooseExample,radioEvent,DayPlayer,RECALL_PAUSES} from "./day-radio.js";
@@ -1272,7 +1273,7 @@ async function game() {
   const bar = $("game-bar"), root = $("game");
   const sound = () => readGame().sound !== false;
   const difficulty = () => difficultyOf(settings.gameDifficulty);
-  const mode = m => { root.dataset.mode = m; $("game-rank").hidden = m !== "home"; if (m !== "done") { root.dataset.best = "false"; root.dataset.late = "false"; } if (m !== "review") root.dataset.held = "false"; for (const [id, on] of [["game-home", "home"], ["game-settings", "settings"], ["game-radio", "radio"], ["game-play", "play"], ["game-review", "review"], ["game-done", "done"]]) $(id).hidden = m !== on; };
+  const mode = m => { root.dataset.mode = m; $("game-rank").hidden = m !== "home"; if (m !== "done") { root.dataset.best = "false"; root.dataset.late = "false"; } if (m !== "review") root.dataset.held = "false"; for (const [id, on] of [["game-home", "home"], ["game-settings", "settings"], ["game-radio", "radio"], ["game-examday", "examday"], ["game-play", "play"], ["game-review", "review"], ["game-done", "done"]]) $(id).hidden = m !== on; };
   // The game's own settings, inside the game (owner, 26 Nov): leaving for
   // Echo's Settings pulled the player out of the app. They write the same
   // keys Echo's Settings does (jp-echo-settings), each on change.
@@ -1294,6 +1295,14 @@ async function game() {
   };
   const setSound = on => { const st = readGame(); st.sound = !!on; writeGame(st); soundButton(); setSwitch("game-set-sound", on); };
   $("game-settings-open").onclick = gameSettings;
+  // The exam-day sheet (owner, 1 Dec): every habit the coach teaches after a miss, short, in one place.
+  function examDay() {
+    mode("examday"); $("game-title").textContent = "Exam day";
+    $("game-back").href = "?view=game"; $("game-back").setAttribute("aria-label", "Back to Quick round home"); $("game-back").onclick = e => { e.preventDefault(); home(); };
+    $("game-examday-list").replaceChildren(...EXAM_DAY.flatMap(g => [el("div", {class: "qr-gl qr-lbl"}, el("span", {lang: "ja", text: g.ja}), " · " + g.title),
+      el("div", {class: "qr-grp qr-grp-tight"}, ...g.tips.map(tip => el("div", {class: "qr-it"}, el("span", {class: "qr-tx", lang: "en", text: tip}))))]));
+  }
+  $("game-examday-open").onclick = examDay;
   // Board 11 · C: Radio, pushed from Home; D: the night screen, black in both themes.
   let nightCue = 0, nightEnd = 0;
   const nightPlayer = new RadioPlayer({onState: (at, item) => {
@@ -1897,7 +1906,7 @@ async function game() {
     misses = items.map(it => {
       const id = "paper:" + sitting.book + "#" + it.index, source = sitting.book + "#" + it.index;
       const picked = it.picked === null ? "No answer" : it.unsure ? "Right, but marked unsure" : it.picked;
-      return paperCardOf(it, {kind: "paper", id, prompt: it.ask, mondai: it.mondai, answer: it.answer, seconds: it.seconds}, source, picked);
+      return paperCardOf(it, {kind: "paper", id, prompt: it.ask, mondai: it.mondai, heard: it.heard, context: paper.questions?.[it.index]?.context || "", answer: it.answer, seconds: it.seconds}, source, picked);
     });
     $("game-back").href = "?view=game"; $("game-back").setAttribute("aria-label", "Back to home"); $("game-back").dataset.end = "false";
     // The review hides the head, so it carries its own way out: back to Home at any card.
@@ -1957,6 +1966,9 @@ async function game() {
     // breakdown already shows.
     const why = sol.why && sol.why !== literal ? sol.why : "";
     $("game-review-why").hidden = !why; $("game-review-why").textContent = why;
+    // The coach (owner, 1 Dec): the 問題's habit, or the trap the pick fell into. A ★ card's why is already its trick.
+    const coach = q.kind === "order" ? "" : coachFor(q, picked, q.context || "");
+    $("game-review-coach").hidden = !coach; $("game-review-coachline").textContent = coach;
     // A passage's map of signposts (owner, 1 Dec: "show me how to navigate the text with the connectors").
     const mapped = q.kind === "sprint" && q.sentence ? signMap(q.sentence, sol.ja) : [];
     $("game-review-map").hidden = !mapped.length; $("game-review-maplist").replaceChildren(...mapped);
@@ -1985,6 +1997,8 @@ async function game() {
   // Round end (fix 8): the number, the pips, one line, one big button.
   function done() {
     clearTimeout(timer); clearInterval(ticker);
+    // A mini-boss or Today's reading that ran out of time says how to pace (owner, 1 Dec).
+    const pace = miniRound || readingRound ? roundPace(marks.filter(m => m === "to").length) : "";
     flagWhy();
     // Right counts only answers that were right: a flag or a skip is never a win.
     const before = readGame().best || 0;
@@ -2010,6 +2024,7 @@ async function game() {
     $("game-done-title").dataset.late = String(late); root.dataset.late = String(late); root.dataset.best = String(crown);
     $("game-done-best").hidden = !crown; $("game-done-was").hidden = !(crown && before > 0); $("game-done-was").textContent = "was " + num(before) + " · +" + (score - before).toLocaleString();
     pips($("game-done-pips"));
+    $("game-done-pace").hidden = !pace || late; $("game-done-paceline").textContent = pace;
     const back = Math.max(0, round.length - rights - flagged - practiced);
     $("game-done-line").textContent = cleared ? "Mini-boss cleared · " + rights + " of " + round.length + " · +" + cleared.toLocaleString() + " bonus" : late ? rights + " of " + round.length + (back ? " · " + back + " saved for tonight" : "")
       : rights + " of " + round.length + (warm ? " · part of the game" : (bestCombo > 1 ? " · best combo " + bestCombo : "") + (back ? " · " + back + " come back next" : "")) + (flagged ? " · " + flagged + " flagged" : "");
@@ -2596,7 +2611,7 @@ async function exam() {
     if (!active()) { $("clock").textContent = ""; return false; }
     if (state.pausedAt) { $("clock").textContent = "Paused"; return false; }
     const remaining = Math.ceil((state.deadline - Date.now()) / 1000);
-    if (remaining <= 0) { finish(); return true; }
+    if (remaining <= 0) { state.ranOut = state.phase; finish(); return true; }
     $("clock").textContent = Math.floor(remaining / 60) + ":" + String(remaining % 60).padStart(2, "0");
     $("clock").classList.toggle("low", remaining <= 300);
     return false;
@@ -2634,8 +2649,18 @@ async function exam() {
     persist();
     if (paper.shownTracked && !paper.firstShownAt) { paper.firstShownAt = at; access("papers", "put", paper).catch(() => {}); }
   }
+  // The 40-second nudge (owner, 1 Dec): a vocabulary or grammar-form question left unanswered that long says to guess and
+  // move on, so a sitting trains the day's pace. Time already spent on the question counts.
+  let nudgeTimer = 0;
+  const nudged = q => answering(state) && !archivedView && ([0, "Vocabulary"].includes(q.skill) || ([1, "Grammar"].includes(q.skill) && q.mondai === 7));
+  function nudge() {
+    clearTimeout(nudgeTimer); $("exam-nudge").hidden = true;
+    const at = state.index, q = questions[at];
+    if (!q || !nudged(q) || state.answers[at] || state.pausedAt) return;
+    nudgeTimer = setTimeout(() => { if (state.index === at && !state.answers[at] && !state.pausedAt && answering(state)) $("exam-nudge").hidden = false; }, Math.max(0, PACE.vocabSeconds * 1000 - (state.time?.[at] || 0)));
+  }
   function renderExam() {
-    markShown();
+    markShown(); nudge();
     const q = questions[state.index];
     const [first, end] = range();
     const answered = state.answers.slice(first, end).filter(Boolean).length;
@@ -2717,6 +2742,9 @@ async function exam() {
     const short = adaptive;
     $("scores").replaceChildren(short ? doneCard() : scoreCard(paper, state));
     $("results-more").replaceChildren(short ? el("span") : byMondai(), slowest());
+    // Pacing after a sitting that ran out of time or left blanks (owner, 1 Dec).
+    const blanks = questions.filter((_, i) => !state.answers[i]).length, pace = archivedView ? "" : paceAdvice({blanks, ranOut: !!state.ranOut, writtenMinutes: minutes("written")});
+    if (pace) $("results-more").prepend(el("div", {class: "notice"}, el("p", {text: pace})));
     resultActions(short);
     // A level paper carries its tags and deciding lines on its own rows.
     const own = (field) => Object.fromEntries(paper.questions.filter(q => q[field]).map(q => [sourceOf(paper, q), q[field]]));
@@ -2891,6 +2919,9 @@ async function exam() {
       : adaptive ? "Questions written for your weak points. Topics come from your saved evidence." : native ? "One sitting, timed like the real paper, with a break before listening. Mark a question unsure with the flag." : "The publisher's booklet opens beside the answer sheet. Its audio needs internet.";
     $("start").textContent = "Start · " + minutes(firstPhase) + " min";
     if (state.boss) { $("intro-title").textContent = "The boss · written at " + bossShare(); }
+    // The pace the day needs (owner, 1 Dec), on any sitting whose written part has vocabulary.
+    const vocab = questions.slice(0, written).some(q => [0, "Vocabulary"].includes(q.skill));
+    $("intro-pace").hidden = !vocab; $("intro-pace").textContent = vocab ? paceLine(minutes("written")) : "";
     $("intro-note").textContent = (state.boss ? "The real paper with the written section at " + bossShare() + ": " + minutes("written") + " min written, then listening at its own length (" + minutes("listening") + " min). It counts for your run, not for the checkpoint. " : "") + "Leaving keeps your answers. The timer keeps running, as it would in the hall, unless you pause it.";
   }
 

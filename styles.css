@@ -2215,10 +2215,10 @@ body[data-view=game] .n2-game{position:fixed;inset:0;box-sizing:border-box;width
 /* Which parts of the head each screen shows. */
 .n2-game[data-mode=home] .qr-hd #game-back,.n2-game[data-mode=home] .qr-pips,.n2-game[data-mode=home] .qr-scw{display:none}
 .n2-game[data-mode=play] .qr-brand,.n2-game[data-mode=review] .qr-hd,.n2-game[data-mode=done] .qr-hd{display:none}
-.n2-game[data-mode=settings] .qr-pips,.n2-game[data-mode=settings] .qr-scw,.n2-game[data-mode=radio] .qr-pips,.n2-game[data-mode=radio] .qr-scw{display:none}
-.n2-game[data-mode=settings] .qr-mark,.n2-game[data-mode=radio] .qr-mark{display:none}
+.n2-game[data-mode=settings] .qr-pips,.n2-game[data-mode=settings] .qr-scw,.n2-game[data-mode=radio] .qr-pips,.n2-game[data-mode=radio] .qr-scw,.n2-game[data-mode=examday] .qr-pips,.n2-game[data-mode=examday] .qr-scw{display:none}
+.n2-game[data-mode=settings] .qr-mark,.n2-game[data-mode=radio] .qr-mark,.n2-game[data-mode=examday] .qr-mark{display:none}
 /* Home, Settings and Radio heads are 64 px (boards 1, 11: 12/16/8); the loop's is 66 (12/16/10). */
-.n2-game[data-mode=home] .qr-hd,.n2-game[data-mode=settings] .qr-hd,.n2-game[data-mode=radio] .qr-hd{padding-bottom:8px;min-height:64px}
+.n2-game[data-mode=home] .qr-hd,.n2-game[data-mode=settings] .qr-hd,.n2-game[data-mode=radio] .qr-hd,.n2-game[data-mode=examday] .qr-hd{padding-bottom:8px;min-height:64px}
 .qr-topline{display:none;justify-content:space-between;align-items:center;padding:16px 0 10px;font-size:13px;font-weight:700;color:var(--ink-muted);font-variant-numeric:tabular-nums}
 .n2-game[data-mode=review] .qr-topline,.n2-game[data-mode=done] .qr-topline{display:flex}
 .n2-game[data-mode=done] .qr-topline{padding:20px 0 0}
@@ -2459,6 +2459,11 @@ body[data-view=game] .n2-game{position:fixed;inset:0;box-sizing:border-box;width
 .qr-reviewsay{margin:auto 0 0;padding-top:14px}.qr-reviewsay b{font-family:var(--display);color:var(--seal);font-weight:800}
 .qr-acts{display:flex;gap:8px;align-items:center;padding-top:12px}
 /* A long review keeps Hold and Next on screen (owner, 1 Dec). */
+/* The coach line after a miss (owner, 1 Dec): the seal glyph, then the habit in the UI sans. */
+.qr-coach{display:flex;gap:10px;align-items:baseline;margin:10px 0 0;padding:10px 12px;border:1px solid var(--hairline);border-radius:12px;background:var(--panel);font-size:13px;line-height:1.55;color:var(--sumi)}
+.qr-coach b{flex:none;font-family:var(--display);font-size:16px;font-weight:800;color:var(--seal)}
+.qr-examday-lead{margin:8px 0 0;color:var(--ink-muted)}
+.n2-nudge{margin-top:10px;color:var(--seal)}
 #game-review>.qr-acts{position:sticky;bottom:0;z-index:2;margin-top:auto;padding-bottom:calc(12px + env(safe-area-inset-bottom));background:var(--washi);border-top:1px solid var(--hairline)}
 .qr-next{flex:1;height:52px;border-radius:14px;border:0;background:var(--sumi);color:var(--washi);font-family:inherit;font-size:16px;font-weight:900}
 /* Round end */
@@ -2503,7 +2508,8 @@ body[data-view=game] .n2-game{position:fixed;inset:0;box-sizing:border-box;width
 .qr-soundbtn{display:none}.n2-game[data-mode=home] .qr-soundbtn{display:flex}
 .qr-soundbtn .qr-spk-off{display:none}.qr-soundbtn[aria-pressed=false]{color:var(--seal)}.qr-soundbtn[aria-pressed=false] .qr-spk-off{display:block}.qr-soundbtn[aria-pressed=false] .qr-spk-on{display:none}
 .n2-game[data-mode=home] .qr-hd #game-back{display:flex}
-.n2-game[data-mode=settings] .qr-brand,.n2-game[data-mode=radio] .qr-brand{font-size:20px}
+.n2-game[data-mode=settings] .qr-brand,.n2-game[data-mode=radio] .qr-brand,.n2-game[data-mode=examday] .qr-brand{font-size:20px}
+#game-title{white-space:nowrap}
 .qr-grp{margin-top:8px;border-radius:18px;background:var(--panel);border:1px solid var(--hairline);overflow:hidden}
 .qr-grp-tight{margin-top:0}.qr-grp-pad{padding:16px}.qr-mt12{margin-top:12px}.qr-mt{margin-top:14px}
 .qr-gl{padding:16px 0 6px}
