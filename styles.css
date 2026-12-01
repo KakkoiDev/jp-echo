@@ -2442,7 +2442,7 @@ body[data-view=game] .n2-game{position:fixed;inset:0;box-sizing:border-box;width
 /* Signposts (owner, 1 Dec): a passage read by its connectives. The connective in ink weight with the seal's rule
    under it; the review's map gives each sentence a row, the lines to read in full in ink, the rest muted on one line,
    the line that held the answer ruled in the answer's indigo. */
-.qr-sign{font-weight:800;color:var(--sumi);box-shadow:inset 0 -2px 0 var(--seal-edge)}
+.qr-signword{font-weight:800;color:var(--sumi);box-shadow:inset 0 -2px 0 var(--seal-edge)}
 .qr-map .qr-lbl{margin:0}.qr-maphint{margin:4px 0 10px;font-size:12px;line-height:1.5;color:var(--ink-muted)}
 .qr-maplist{list-style:none;margin:0;padding:0}
 .qr-maplist li{display:grid;grid-template-columns:72px minmax(0,1fr);column-gap:10px;align-items:baseline;padding:6px 0;border-top:1px solid var(--hairline)}

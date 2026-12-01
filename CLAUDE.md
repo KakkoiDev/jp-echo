@@ -987,6 +987,13 @@ Before considering the change complete:
   answer comes only after a miss (`teach`), and the review of a miss keeps
   the parts list. お～願う underlines お and 願います, never the verb in its
   slot (`GRAMMAR_SPANS`); および has pieces (及ぶ's stem, not 呼び).
+  A passage is plain while asked: no connective marks (owner, 1 Dec: "don't
+  show it to me directly in the question"); this replaces v353's marks in
+  play. The review of a miss coaches (`signCoach`, in `#game-review-maphint`):
+  the signpost that led to the answer line (after なお, the turn, the point,
+  the ask, the last line), else the question's word the line repeats; the
+  map stays. The marked word is `.qr-signword` (`.qr-sign` is the 40 px sign
+  square).
 - Bump `CACHE` in `sw.js` (and the `styles.css?v=` query) with any shipped
   change to precached files; `test/pwa.test.js` follows the current name.
 

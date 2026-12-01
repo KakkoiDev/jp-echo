@@ -294,16 +294,7 @@ function stopScript() { scriptRun++; window.speechSynthesis?.cancel(); }
 // Signposts (owner, 1 Dec): the job each connective gives its sentence, in a word the eye takes in at a glance.
 const SIGN_LABEL = {turn: "Turn", concede: "Grant", restate: "Restate", conclude: "So", add: "Also", contrast: "Other side", rather: "Rather", example: "Example",
   reason: "Why", exception: "Except", aside: "Note", shift: "New topic", infer: "Then", point: "Point", ask: "Ask"};
-// A passage with its connectives picked out: the words to glide by.
-function signNodes(text = "") {
-  const out = [];
-  for (const row of signposts(text)) {
-    const at = row.word ? row.sentence.indexOf(row.word) : -1;
-    if (at < 0) { out.push(row.sentence); continue; }
-    out.push(row.sentence.slice(0, at), el("b", {class: "qr-sign", "data-job": row.job, text: row.word}), row.sentence.slice(at + row.word.length));
-  }
-  return out;
-}
+const MAP_HINT = "Read the marked lines; skim the rest. The point comes after a turn and at the end.";
 // The review's map: one row a sentence, its job in a word, the lines to read in full, the line that held the answer.
 function signMap(text = "", answerLines = "") {
   const lines = String(answerLines || "").split(/(?<=。)/).map(l => l.trim()).filter(l => l.length > 4);
@@ -311,10 +302,27 @@ function signMap(text = "", answerLines = "") {
     const answer = lines.some(l => row.sentence.includes(l.slice(0, 12)) || l.includes(row.sentence.slice(0, 12)));
     const tag = row.job ? SIGN_LABEL[row.job] || row.job : row.why === "after the turn" ? "After turn" : row.why === "last line" ? "End" : "";
     const at = row.word ? row.sentence.indexOf(row.word) : -1;
-    const line = at < 0 ? [row.sentence] : [row.sentence.slice(0, at), el("b", {class: "qr-sign", "data-job": row.job, text: row.word}), row.sentence.slice(at + row.word.length)];
+    const line = at < 0 ? [row.sentence] : [row.sentence.slice(0, at), el("b", {class: "qr-signword", "data-job": row.job, text: row.word}), row.sentence.slice(at + row.word.length)];
     return el("li", {"data-key": String(row.key), "data-answer": String(answer), "data-job": row.job || ""},
       el("span", {class: "qr-mapjob", text: tag}), el("span", {class: "qr-mapline", lang: "ja"}, ...line));
   });
+}
+// The coach after a missed passage (owner, 1 Dec: "help me choose the better sentence next time"): where the answer
+// was, said by the signpost that leads there, so the next passage is read by its signs. Never shown before answering.
+function signCoach(text = "", answerLines = "", ask = "") {
+  const rows = signposts(text), lines = String(answerLines || "").split(/(?<=。)/).map(l => l.trim()).filter(l => l.length > 4);
+  const at = rows.findIndex(row => lines.some(l => row.sentence.includes(l.slice(0, 12)) || l.includes(row.sentence.slice(0, 12))));
+  if (at < 0) return "";
+  const row = rows[at], before = rows[at - 1];
+  if (row.word) return "The answer follows 「" + row.word + "」 (" + (SIGN_LABEL[row.job] || row.job).toLowerCase() + (row.gloss ? ": " + row.gloss : "") + "). Next time, stop at that word and read its sentence.";
+  if (row.point) return "The answer is the writer's point: the line that ends as a view. Look for such endings first.";
+  if (row.ask) return "The answer is the request: the line that asks (…ください). In a notice or mail, find the ask first.";
+  if (row.why === "after the turn" && before?.word) return "The answer comes right after 「" + before.word + "」, the turn. What follows a turn is what the writer means.";
+  if (row.why === "last line") return "The answer is in the last line. Read the ending in full.";
+  // No signpost: the question's own words lead there (a run of kanji or katakana it shares with the line).
+  const cue = (String(ask).match(/[一-龯々]{2,}|[ァ-ヶー]{3,}/g) || []).find(w => row.sentence.includes(w));
+  if (cue) return "The answer is the line that repeats the question's 「" + cue + "」. Scan for the question's words before reading the rest.";
+  return "The answer is in a line with no signpost (" + (at + 1) + " of " + rows.length + "). Read it against each choice.";
 }
 // A conversation in Quick round: the question first, the talk, the question again, whatever the 問題 (owner, 30 Nov:
 // "sometimes the voice doesn't ask the question first"); the card shows the question, so it is heard first too.
@@ -1708,7 +1716,7 @@ async function game() {
     if (q.kind === "order") $("game-sentence").replaceChildren(q.lead, ...[0, 1, 2, 3].flatMap(i => [el("span", {class: "qr-blank" + (i === 2 ? " star" : ""), ...(i === 2 ? {id: "game-blank"} : {}), text: i === 2 ? "★" : ""}), " "]), q.tail);
     if (q.kind === "para") $("game-sentence").replaceChildren(q.sentence);
     // The question above the passage, and each passage from its top (owner, 30 Nov: "not have to scroll all the way down").
-    if (q.kind === "sprint") { $("game-sentence").replaceChildren(el("span", {class: "qr-ask top", text: q.prompt}), ...signNodes(q.sentence)); $("game-sentence").scrollTop = 0; root.scrollTop = 0; }
+    if (q.kind === "sprint") { $("game-sentence").replaceChildren(el("span", {class: "qr-ask top", text: q.prompt}), q.sentence); $("game-sentence").scrollTop = 0; root.scrollTop = 0; }
     // A conversation (the mini-boss's listening): no text but the question, large; the talk is heard, never shown.
     if (q.kind === "dialog") $("game-sentence").hidden = true;
     const parts = $("game-grammar-parts");
@@ -1952,6 +1960,7 @@ async function game() {
     // A passage's map of signposts (owner, 1 Dec: "show me how to navigate the text with the connectors").
     const mapped = q.kind === "sprint" && q.sentence ? signMap(q.sentence, sol.ja) : [];
     $("game-review-map").hidden = !mapped.length; $("game-review-maplist").replaceChildren(...mapped);
+    $("game-review-maphint").textContent = mapped.length ? signCoach(q.sentence, sol.ja, q.prompt) || MAP_HINT : MAP_HINT;
     // Same-sound words sit inside the example card, as its third line (review C15).
     const same = !sol.why && sol.others?.length ? sol.others : null;
     $("game-review-same").hidden = !same; $("game-review-same").replaceChildren(...(same ? ["Same sound: ", el("span", {lang: "ja", text: same.join(" · ")})] : []));

@@ -33,3 +33,12 @@ test("no glossed parts on a card before the answer; pieces are taught after a mi
   assert.ok(js.includes('const teach = outcome !== "right";'));
   for (const line of js.split("\n").filter(l => l.includes('text: "piece by piece"}), q.') && l.includes("line.className"))) assert.match(line, /if \(teach && /, line.trim().slice(0, 80));
 });
+
+test("a passage is plain while asked; the review of a miss coaches with the signpost that led to the answer", () => {
+  const js = src("../n2-mock.js"), css = src("../styles.css");
+  assert.ok(!js.includes("signNodes"), "no connective marks in play");
+  assert.ok(js.includes('el("span", {class: "qr-ask top", text: q.prompt}), q.sentence)'));
+  assert.ok(js.includes("signCoach(q.sentence, sol.ja, q.prompt) || MAP_HINT"));
+  // The marked word never takes the 40 px sign square's class (the なお box on the owner's screen).
+  assert.ok(css.includes(".qr-signword{") && !js.includes('class: "qr-sign"'));
+});

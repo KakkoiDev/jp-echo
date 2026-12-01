@@ -35,9 +35,9 @@ test("on the nineteen papers the marked lines hold far more of the deciding line
   assert.ok(hit / q >= 0.5 && share / q <= 0.35, Math.round(100 * hit / q) + "% of lines in " + Math.round(100 * share / q) + "% of sentences");
 });
 
-test("the screen: connectives marked in a passage, the map in its review", () => {
+test("the screen: a plain passage in play (owner, 1 Dec), the map in its review", () => {
   const mock = src("../n2-mock.js"), page = src("../n2-mock.html"), css = src("../styles.css");
-  assert.ok(mock.includes('el("span", {class: "qr-ask top", text: q.prompt}), ...signNodes(q.sentence)'));
+  assert.ok(mock.includes('el("span", {class: "qr-ask top", text: q.prompt}), q.sentence'));
   assert.ok(mock.includes('const mapped = q.kind === "sprint" && q.sentence ? signMap(q.sentence, sol.ja) : [];'));
   assert.ok(page.includes('id="game-review-map"') && page.includes('id="game-review-maplist"'));
   assert.match(css, /\.qr-maplist li\[data-key=true\] \.qr-mapline\{color:var\(--sumi\)/);
