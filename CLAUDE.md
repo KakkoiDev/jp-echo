@@ -1015,6 +1015,12 @@ Before considering the change complete:
   timeout (`roundPace`, `#game-done-pace`), and as a nudge on a vocabulary or
   問題7 question left 40 s (`#exam-nudge`). The exam-day sheet (`EXAM_DAY`) is
   Home's 試 Exam day, a pushed panel like Settings.
+- **The mini-boss never repeats a passage while an unseen one is left (owner,
+  1 Dec, v357: "the texts are always the same … I just click the right
+  answer").** `sprintCards` and `dialogCards` (n2-game.js) sort by when a card
+  was last seen first (never seen: first), across papers; `practiceRank` only
+  breaks ties. The paper used to come first, so one exposed paper's five 問題10
+  passages came back until that paper was sat.
 - Bump `CACHE` in `sw.js` (and the `styles.css?v=` query) with any shipped
   change to precached files; `test/pwa.test.js` follows the current name.
 

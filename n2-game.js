@@ -554,7 +554,7 @@ export function dialogCards({sets = [], sat = new Set(), keys = {}, seen = {}, r
     }
   }
   const rank = practiceRank(sets, {seen, avoid}), paper = q => q.id.slice(3).split("#")[0];
-  return shuffle(out, random).sort((a, b) => rank(paper(a)) - rank(paper(b)) || (seen[a.id] || 0) - (seen[b.id] || 0));
+  return shuffle(out, random).sort((a, b) => (seen[a.id] || 0) - (seen[b.id] || 0) || rank(paper(a)) - rank(paper(b)));
 }
 // A paper whose passages practice has shown (a seen sp: or rd: card) is exposed: no longer a fresh boss.
 export const exposedPapers = (seen = {}) => new Set(Object.keys(seen).filter(id => /^(sp|rd|hr):/.test(id)).map(id => id.slice(3).split("#")[0]));
@@ -578,10 +578,11 @@ export function sprintCards({sets = [], sat = new Set(), keys = {}, seen = {}, r
         solution: {word: q.choices[q.key - 1], meaning: "", ja: key ? key.lines.join("") : "", en: key?.en || "", why: q.why || "", source}});
     }
   }
-  // Exposed papers first, then the far end of the boss order; least recently seen first within; never the next boss,
-  // never a flagged question.
+  // Least recently seen first (never seen: first), across papers; among equals, exposed papers first, then the far end
+  // of the boss order. Never the next boss, never a flagged question. (Owner, 1 Dec: "the texts in the mini-boss are
+  // always the same": the paper used to come first, so one paper's five passages came back until it was sat.)
   const rank = practiceRank(sets, {seen, avoid}), paper = q => q.id.slice(3).split("#")[0];
-  return shuffle(out.filter(q => paper(q) !== avoid && !flags[q.id]), random).sort((a, b) => rank(paper(a)) - rank(paper(b)) || (seen[a.id] || 0) - (seen[b.id] || 0));
+  return shuffle(out.filter(q => paper(q) !== avoid && !flags[q.id]), random).sort((a, b) => (seen[a.id] || 0) - (seen[b.id] || 0) || rank(paper(a)) - rank(paper(b)));
 }
 
 // The Sprint (owner, 28 Nov): its passages spread among the long cards a round no longer asks, ten in all. The long
