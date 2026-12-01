@@ -103,7 +103,7 @@ export const GRAMMAR_SPANS = Object.freeze({
   "g:を-に任せる": ["を", "に任せ"],
   "g:か-ないかのうちに": ["か", "ないかのうちに"],
   "g:にしても-にしても": ["にしても", "にしても"],
-  "g:お-願う": ["お書き願います"],
+  "g:お-願う": ["お", "願います"],
   "g:も-ば-も": ["も", "ば", "も"],
 });
 export const EXCLUDED = Object.freeze({
@@ -286,6 +286,8 @@ export const WORD_PIECES = Object.freeze({
   "しかしながら": {parts: [["しかし", "however"], ["ながら", "concessive linker"]], literal: "however; nevertheless (formal)"},
   "反面": {parts: [["反", "opposite"], ["面", "side, face"]], literal: "on the opposite side"},
   "以来": {parts: [["以", "from that point"], ["来", "coming on"]], literal: "from then on"},
+  // 及び (owner, 1 Dec: "doesn't oyobi mean to call?"): the stem of 及ぶ, not 呼び.
+  "および": {parts: [["およ", "reach, extend to (oyobu)"], ["び", "verb stem used as a link"]], literal: "reaching on to the next: and also (not yobi, to call)"},
   "以上": {parts: [["以", "from a reference point"], ["上", "above that point"]], literal: "at least that much; with a clause: given that"},
   "未だに": {parts: [["未だ", "still, up to the present"], ["に", "makes the time expression adverbial"]], literal: "still even now"},
   "確かに": {parts: [["確か", "certain"], ["に", "-ly"]], literal: "certainly"},

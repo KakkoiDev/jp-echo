@@ -1,0 +1,35 @@
+// The owner's flags of 1 Dec: お～願う underlined the verb 書き as if it were the pattern; glossed parts showed on the card
+// before answering; および ("isn't it 'to call'?") had no breakdown.
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {gamePool} from "../n2-game.js";
+import {examplesFromDecks} from "../day-radio.js";
+import {exampleSegments} from "../n2-delayed.js";
+
+const read = p => JSON.parse(readFileSync(new URL(p, import.meta.url), "utf8"));
+const src = p => readFileSync(new URL(p, import.meta.url), "utf8");
+const inventory = read("../n2-inventory.json");
+const examples = examplesFromDecks(inventory, [read("../decks/n2-words.json"), read("../decks/n2-grammar.json")]);
+const pool = gamePool({inventory, examples, grammarBlocks: read("../n2-grammar-blocks.json")});
+
+test("お～願う underlines お and 願います, never the verb in its slot", () => {
+  const q = pool.find(c => c.id === "g:お-願う");
+  const marked = exampleSegments(q.sentence, [q.needle]).filter(s => s.mark).map(s => s.text).join("|");
+  assert.ok(!/書/.test(marked), marked);
+  assert.ok(/お/.test(marked) && /願/.test(marked), marked);
+  assert.match(q.pieces.parts[0].gloss, /verb stem/);
+});
+
+test("および is taken apart as 及ぶ's stem, not 呼び", () => {
+  const q = pool.find(c => c.id === "g:および");
+  assert.deepEqual(q.pieces.parts.map(p => p.text), ["およ", "び"]);
+  assert.match(q.pieces.literal, /not yobi/);
+});
+
+test("no glossed parts on a card before the answer; pieces are taught after a miss only", () => {
+  const js = src("../n2-mock.js");
+  assert.ok(js.includes("parts.hidden = true;"));
+  assert.ok(js.includes('const teach = outcome !== "right";'));
+  for (const line of js.split("\n").filter(l => l.includes('text: "piece by piece"}), q.') && l.includes("line.className"))) assert.match(line, /if \(teach && /, line.trim().slice(0, 80));
+});

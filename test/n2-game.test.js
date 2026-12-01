@@ -1334,7 +1334,7 @@ test("reading cards are fair: the exam's traps only, time by length, the rule af
   assert.equal(readingRule("学会", "がっかい", "がく|かい").literal, "がく + かい → がっかい: く → っ before か");
   assert.equal(r("r:学会").compound.literal, "がく + かい → がっかい: く → っ before か", "the review's breakdown says it, once (owner, 29 Nov)");
   assert.ok(!r("r:学会").solution.why, "not again as a line at the bottom");
-  assert.ok(src("../n2-mock.js").includes('if (q.kind === "reading" && q.rule && !q.pieces)'), "after the answer, in the line's slot");
+  assert.ok(src("../n2-mock.js").includes('if (teach && q.kind === "reading" && q.rule && !q.pieces)'), "after the answer, in the line's slot");
 });
 
 test("each word and grammar point climbs its own ladder: up a rung when right, back one when not (owner, 28 Nov)", async () => {

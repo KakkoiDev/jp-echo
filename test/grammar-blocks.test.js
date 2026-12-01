@@ -284,7 +284,7 @@ test("board 13: the underline is cut into one segment per part, or left whole wh
 
 test("board 13: the literal line, the review card, the proved beat and Home's Known strip", () => {
   const js = page("../n2-mock.js"), html = page("../n2-mock.html"), css = page("../styles.css");
-  assert.match(js, /if \(q\.kind === "build" && q\.literal\) \{ line\.replaceChildren\(el\("small", \{text: "piece by piece"\}\), q\.literal\); line\.className = "qr-line literal"; line\.dataset\.tone = outcome === "right" \? "right" : ""; \}/);
+  assert.match(js, /if \(teach && q\.kind === "build" && q\.literal\) \{ line\.replaceChildren\(el\("small", \{text: "piece by piece"\}\), q\.literal\); line\.className = "qr-line literal"; line\.dataset\.tone = outcome === "right" \? "right" : ""; \}/);
   assert.match(html, /<div class="qr-ex qr-reviewparts" id="game-review-parts" hidden>[\s\S]*?<\/div>\s*<div class="qr-ex" id="game-review-sentence" hidden>/, "the parts sit between the pick and the sentence");
   assert.match(js, /const rows = \(q\.kind === "build" \|\| q\.kind === "infer"\) && q\.parts \? partList\(q\.parts\) : \[\];/);
   // Proved: only an infer card whose answer raised a block's transfer count.

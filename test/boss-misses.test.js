@@ -528,8 +528,8 @@ test("a connective built of plain pieces shows them; a word is met in its senten
   assert.equal(links.find(q => q.id === "k:にもかかわらず").prompt, LINK_SHOWN["にもかかわらず"]);
   assert.ok(!links.find(q => q.id === "k:しかし").parts, "a connective that is one piece stays as it was");
   const js = src("../n2-mock.js");
-  assert.ok(js.includes('parts.hidden = !(q.kind === "build" || (q.kind === "link" && q.parts?.length));'));
-  assert.ok(js.includes('if (q.kind === "link" && q.literal) { line.replaceChildren(el("small", {text: "piece by piece"}), q.literal);'));
+  assert.ok(js.includes("parts.hidden = true;"), "no glossed parts on the card itself (owner, 1 Dec)");
+  assert.ok(js.includes('if (teach && q.kind === "link" && q.literal) { line.replaceChildren(el("small", {text: "piece by piece"}), q.literal);'));
   assert.ok(js.includes('const apart = q.pieces || q.compound || (q.kind === "link" && q.parts ? {parts: q.parts, literal: q.literal || ""} : null);'), "a built connective's pieces in the review");
   // Meaning cards: the deck sentence with the word underlined, in the form the sentence writes it.
   const meaning = pool.filter(q => q.kind === "meaning");
@@ -562,7 +562,7 @@ test("words and patterns made of pieces carry them, and the pieces join up to th
   assert.deepEqual(yamu.pieces.parts.map(p => p.text), ["やむ", "を", "えない"]); assert.equal(yamu.pieces.literal, "there's no stopping it: unavoidable");
   assert.ok(full.find(q => q.id === "g:以来").pieces && full.find(q => q.id === "f:以来").pieces);
   const js = src("../n2-mock.js");
-  assert.ok(js.includes('if (q.pieces) { line.replaceChildren(el("small", {text: "piece by piece"}), q.pieces.literal);'));
+  assert.ok(js.includes('if (teach && q.pieces) { line.replaceChildren(el("small", {text: "piece by piece"}), q.pieces.literal);'));
   assert.ok(js.includes('if (apart) { $("game-review-parts").hidden = false; $("game-review-partlist").replaceChildren(...partList(apart.parts)); }'), "the pieces in the review");
   // The auditor's data lists every dissection and everything still asked whole.
   const data = read("../tools/scored-review/pieces-data.json");

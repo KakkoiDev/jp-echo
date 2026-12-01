@@ -1712,7 +1712,8 @@ async function game() {
     // A conversation (the mini-boss's listening): no text but the question, large; the talk is heard, never shown.
     if (q.kind === "dialog") $("game-sentence").hidden = true;
     const parts = $("game-grammar-parts");
-    parts.hidden = !(q.kind === "build" || (q.kind === "link" && q.parts?.length));
+    // No glossed parts on the card itself (owner, 1 Dec: "I don't want to see the grammar explanation in the question"): they are in the review of a miss.
+    parts.hidden = true;
     parts.replaceChildren(...partList(q.parts)); parts.dataset.rows = String(partRows(q.parts).length);
     card.dataset.kind = q.kind; $("game-proved").hidden = true;
     // Board 11 · E: a practice card reads as practice: dashed card, dim clock, ring pip.
@@ -1811,14 +1812,16 @@ async function game() {
     else if (outcome === "wrong") line.textContent = "Part of the game. Keep going.";
     else if (outcome === "timeout") line.textContent = "Too slow this time. It comes back next round.";
     else if (outcome === "dontknow") line.textContent = "Fine. Keep going.";
-    // Board 13 · D–E: after any answer on a build card, the parts read together, in the line's slot.
-    if (q.kind === "build" && q.literal) { line.replaceChildren(el("small", {text: "piece by piece"}), q.literal); line.className = "qr-line literal"; line.dataset.tone = outcome === "right" ? "right" : ""; }
+    // Pieces are taught after a miss only (owner, 1 Dec: "the breakdown only if I made a mistake"); a right answer keeps its line.
+    const teach = outcome !== "right";
+    // Board 13 · D–E: after a missed build card, the parts read together, in the line's slot.
+    if (teach && q.kind === "build" && q.literal) { line.replaceChildren(el("small", {text: "piece by piece"}), q.literal); line.className = "qr-line literal"; line.dataset.tone = outcome === "right" ? "right" : ""; }
     // A reading is taken apart, kanji by kanji, with the sound change named: がく + かい → がっかい: く → っ before か.
-    if (q.kind === "reading" && q.rule && !q.pieces) { line.replaceChildren(el("small", {text: "piece by piece"}), q.rule.literal); line.className = "qr-line literal"; line.dataset.tone = outcome === "right" ? "right" : ""; }
+    if (teach && q.kind === "reading" && q.rule && !q.pieces) { line.replaceChildren(el("small", {text: "piece by piece"}), q.rule.literal); line.className = "qr-line literal"; line.dataset.tone = outcome === "right" ? "right" : ""; }
     // So does a word or pattern asked whole that is made of pieces (やむ + を + えない: "cannot stop it").
-    if (q.pieces) { line.replaceChildren(el("small", {text: "piece by piece"}), q.pieces.literal); line.className = "qr-line literal"; line.dataset.tone = outcome === "right" ? "right" : ""; }
+    if (teach && q.pieces) { line.replaceChildren(el("small", {text: "piece by piece"}), q.pieces.literal); line.className = "qr-line literal"; line.dataset.tone = outcome === "right" ? "right" : ""; }
     // A built connective says its pieces together the same way (それ + な + のに: "even though that is so").
-    if (q.kind === "link" && q.literal) { line.replaceChildren(el("small", {text: "piece by piece"}), q.literal); line.className = "qr-line literal"; line.dataset.tone = outcome === "right" ? "right" : ""; }
+    if (teach && q.kind === "link" && q.literal) { line.replaceChildren(el("small", {text: "piece by piece"}), q.literal); line.className = "qr-line literal"; line.dataset.tone = outcome === "right" ? "right" : ""; }
     // Item strength: a fast right answer stamps a square in; a miss takes one away (boards 9, 2).
     const lvFrom = q.practice && !q.record ? 0 : itemLevel(readGame(), q.id), lvTo = q.practice && !q.record ? 0 : levelAfter(readGame(), {id: q.id, outcome, fast: result.fast});
     // A right answer that climbed the ladder says what the next rung asks ("Next: its reading").

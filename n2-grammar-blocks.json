@@ -5674,7 +5674,8 @@
       "parts": [
         {
           "text": "お",
-          "block": "o-polite"
+          "block": "o-polite",
+          "gloss": "respectful, before a verb stem"
         },
         {
           "text": "願う",

@@ -980,6 +980,13 @@ Before considering the change complete:
   connectives (`signNodes`); its review shows the map (`signMap`, `#game-review-map`):
   one row a sentence, its job in a word, key lines in ink, the rest muted on one
   line, the answer's line ruled in indigo. Built without a board.
+- **Pieces after a miss, never on the card (owner, 1 Dec, v354: "I don't
+  want to see the grammar explanation in the question").** A build card and a
+  built connective no longer show their glossed parts while asked
+  (`#game-grammar-parts` stays hidden); the "piece by piece" line after an
+  answer comes only after a miss (`teach`), and the review of a miss keeps
+  the parts list. お～願う underlines お and 願います, never the verb in its
+  slot (`GRAMMAR_SPANS`); および has pieces (及ぶ's stem, not 呼び).
 - Bump `CACHE` in `sw.js` (and the `styles.css?v=` query) with any shipped
   change to precached files; `test/pwa.test.js` follows the current name.
 
