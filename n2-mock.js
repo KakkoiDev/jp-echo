@@ -1187,6 +1187,10 @@ const buzz = pattern => { try { navigator.vibrate?.(pattern); } catch {} };
 const PAUSE_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>';
 const PLAY_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>';
 function readGame() { try { return JSON.parse(localStorage.getItem(GAME_KEY) || "{}"); } catch { return {}; } }
+// A read-only look at the game state, parsed once per stored version (boot audit, 3 Dec: sound() parsed the whole
+// state, 150 KB, on every card). Never mutate what it returns; readGame() gives a copy to change.
+let peeked = {raw: null, value: {}};
+function peekGame() { let raw = null; try { raw = localStorage.getItem(GAME_KEY) || "{}"; } catch { return {}; } if (raw !== peeked.raw) { let value = {}; try { value = JSON.parse(raw); } catch {} peeked = {raw, value}; } return peeked.value; }
 // Every save is stamped and marked for the gist sync (the N2 file carries it).
 function writeGame(state) { try { localStorage.setItem(GAME_KEY, JSON.stringify({...state, updatedAt: new Date().toISOString()})); markDirty("n2"); } catch {} }
 const gameLevels = createLevels();
@@ -1271,7 +1275,7 @@ async function game() {
   await loadRank();
   let askToken = 0, practiced = 0, roundLevel = .5, rights = 0, flagged = 0, warmUp = false, beat = null, state = readGame(), round = [], index = 0, score = 0, streak = 0, bestCombo = 0, timer = null, ticker = null, shownAt = 0, current = null, locked = false, misses = [], marks = [];
   const bar = $("game-bar"), root = $("game");
-  const sound = () => readGame().sound !== false;
+  const sound = () => peekGame().sound !== false;
   const difficulty = () => difficultyOf(settings.gameDifficulty);
   const mode = m => { root.dataset.mode = m; $("game-rank").hidden = m !== "home"; if (m !== "done") { root.dataset.best = "false"; root.dataset.late = "false"; } if (m !== "review") root.dataset.held = "false"; for (const [id, on] of [["game-home", "home"], ["game-settings", "settings"], ["game-radio", "radio"], ["game-examday", "examday"], ["game-play", "play"], ["game-review", "review"], ["game-done", "done"]]) $(id).hidden = m !== on; };
   // The game's own settings, inside the game (owner, 26 Nov): leaving for

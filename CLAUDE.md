@@ -1021,6 +1021,15 @@ Before considering the change complete:
   was last seen first (never seen: first), across papers; `practiceRank` only
   breaks ties. The paper used to come first, so one exposed paper's five 問題10
   passages came back until that paper was sat.
+- **Quick round starts fast (owner, 3 Dec, v358: "booting is getting slower
+  and slower").** At a phone's speed (6× CPU throttle, the owner's synced
+  state) Home took 2.2 s, now 0.86 s; Play 0.56 s, now 0.30 s. `gloss` and
+  `senseWords` are memoized (`memo`, n2-game.js: never mutate what they
+  return); `kanjiCards` reads only the kanji asked for and indexes the quoted
+  words once; `sound()` reads `peekGame()`, the state parsed once per stored
+  version (n2-mock.js; read-only, `readGame()` gives a copy to change). The
+  gist sync at start costs about 0.1 s and was not the cause. Held by
+  `test/boot-speed.test.js`.
 - Bump `CACHE` in `sw.js` (and the `styles.css?v=` query) with any shipped
   change to precached files; `test/pwa.test.js` follows the current name.
 

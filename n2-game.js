@@ -46,17 +46,20 @@ const plain = s => String(s || "").replace(/【[^】]*】/g, "");
 // A short English gloss with no Japanese in it: JMdict's "(same as 親戚 (しんせき))"
 // would give the answer away.
 export const JP = /[ぁ-んァ-ヶ一-龯々]/;
-export const gloss = s => {
+// Memoized (boot audit, 3 Dec): gamePool asks the same few thousand glosses tens of thousands of times.
+const memo = (fn, max = 50000) => { const cache = new Map(); return s => { const k = String(s ?? ""); let v = cache.get(k); if (v === undefined) { if (cache.size >= max) cache.clear(); v = fn(k); cache.set(k, v); } return v; }; };
+export const gloss = memo(s => {
   const text = String(s || "").replace(/\((?:[^()]|\([^()]*\))*\)/g, m => JP.test(m) ? "" : m);
   const parts = []; let depth = 0, cur = "";
   for (const ch of text) { if (ch === "(") depth++; if (ch === ")") depth = Math.max(0, depth - 1); if ((ch === "," || ch === ";") && !depth) { parts.push(cur); cur = ""; } else cur += ch; }
   parts.push(cur);
   return parts.map(x => x.replace(/\s+/g, " ").trim()).filter(x => x && !JP.test(x)).slice(0, 2).join(", ");
-};
+});
 // Two English meanings compete when they share a content word ("steam" and
 // "water vapor, steam"): then one can't be the wrong choice for the other.
 const STOP = new Set("to the a an of in on at by for with and or one's oneself someone something etc e.g. be is as from up out into over not no it its that this who which what".split(" "));
-const senseWords = text => new Set(String(text || "").toLowerCase().replace(/\([^)]*\)/g, " ").split(/[^a-z]+/).filter(t => t.length > 2 && !STOP.has(t)).map(t => t.replace(/(ing|ed|es|s)$/, "")));
+// A frozen set, shared through the memo: never add to it.
+const senseWords = memo(text => new Set(String(text || "").toLowerCase().replace(/\([^)]*\)/g, " ").split(/[^a-z]+/).filter(t => t.length > 2 && !STOP.has(t)).map(t => t.replace(/(ing|ed|es|s)$/, ""))));
 export function sameSense(a, b) {
   if (!a || !b) return false;
   if (a === b) return true;
@@ -1466,22 +1469,28 @@ const meaningWords = en => new Set(en.flatMap(m => m.toLowerCase().replace(/\([^
 // KANJIDIC names a kanji's radical among its meanings ("one radical (no.1)", "door radical (no. 63)"): not a meaning.
 const plainMeanings = en => { const kept = (en || []).filter(m => !/radical \(no\.\s*\d+\)/i.test(m)); return kept.length ? kept : en || []; };
 export function kanjiCards(readings = {}, order = "", words = []) {
-  readings = Object.fromEntries(Object.entries(readings).map(([k, r]) => [k, {...r, en: plainMeanings(r.en)}]));
+  // Only the kanji asked for are read (boot audit, 3 Dec: copying all of KANJIDIC, an indexOf and a scan of every
+  // quoted word per kanji made this a sixth of the game's start).
+  const table = {}; for (const k of new Set(order)) if (readings[k]) table[k] = {...readings[k], en: plainMeanings(readings[k].en)};
+  readings = table;
   const all = [...new Set(order)].filter(k => readings[k]?.en?.length);
   const byFreq = [...all].sort((a, b) => (readings[a].freq || 3000) - (readings[b].freq || 3000));
+  const place = new Map(byFreq.map((k, i) => [k, i])), wordsOf = new Map(all.map(k => [k, meaningWords(readings[k].en)]));
+  const carries = new Map();
+  for (const w of words) for (const k of new Set(String(w.word))) { if (!place.has(k)) continue; const list = carries.get(k) || []; if (list.length < KANJI_WORDS) { list.push(w); carries.set(k, list); } }
   return all.map(k => {
-    const r = readings[k], answer = r.en.slice(0, KANJI_MEANINGS).join(", "), mine = meaningWords(r.en);
+    const r = readings[k], answer = r.en.slice(0, KANJI_MEANINGS).join(", "), mine = wordsOf.get(k);
     // Wrong choices from kanji of about the same frequency, none sharing a meaning word.
-    const at = byFreq.indexOf(k), wrong = [], taken = new Set(mine);
+    const at = place.get(k), wrong = [], taken = new Set(mine);
     for (let d = 1; wrong.length < KANJI_WRONG && d < byFreq.length; d++) for (const j of [at - d, at + d]) {
       const o = byFreq[j]; if (!o || wrong.length >= KANJI_WRONG) continue;
       const theirs = readings[o].en, text = theirs.slice(0, KANJI_MEANINGS).join(", ");
       // Nor with one another: two "fear" choices would point at each other.
-      const words_ = meaningWords(theirs);
+      const words_ = wordsOf.get(o);
       if ([...words_].some(w => taken.has(w)) || wrong.includes(text) || text === answer) continue;
       wrong.push(text); for (const w of words_) taken.add(w);
     }
-    const carry = words.filter(w => w.word.includes(k)).slice(0, KANJI_WORDS);
+    const carry = carries.get(k) || [];
     const reading = [...(r.on || []), ...(r.kun || []).map(x => x.replace(/\..*$/, "").replace(/-/g, ""))].filter((x, i, a) => x && a.indexOf(x) === i).slice(0, 4).join("・");
     return {id: "kj:" + k, kind: "kanji", item: "kj:" + k, prompt: k, answer, wrong, kanji: [k], target: null, seconds: SECONDS.kanji,
       solution: {word: k, reading, meaning: r.en.join(", "), why: carry.length ? "In " + carry.map(w => w.word + (w.reading ? "（" + w.reading + "）" : "")).join(" · ") : ""}};
