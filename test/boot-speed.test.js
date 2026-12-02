@@ -51,3 +51,15 @@ test("the N2 pool is kept between launches under the serving version, the papers
   assert.ok(mock.includes("let n2Cards = await readPool(cacheKey);\n  if (!n2Cards) { n2Cards = gamePool("), "kept right after the build, before play changes a card");
   assert.ok(src("../sw.js").includes('"./pool-cache.js"'), "precached");
 });
+
+// Owner, 3 Dec: "it tells me it can't find the latest version because no connection". Reaching sw.js is the
+// connection; an update that fails to install after that is a failed download, said so, with a retry on tap.
+test("Quick round's update line tells no connection apart from a failed download", () => {
+  const src = readFileSync(new URL("../n2-mock.js", import.meta.url), "utf8");
+  const check = src.slice(src.indexOf("const checkUpdate"), src.indexOf("$(\"game-update-now\")"));
+  assert.ok(check.indexOf('fetch("./sw.js"') < check.indexOf("registration.update()"), "the connection is checked before the update");
+  assert.match(check, /catch \{ updateState = "offline"; paintVersion\(\); return; \}/);
+  assert.match(check, /catch \{ updateState = registration\.waiting \? "" : "failed"; \}/);
+  assert.match(check, /worker\.state === "redundant" && !registration\.waiting\) updateState = "failed"/);
+  assert.match(src, /updateState === "failed" \? \(short\(latest\) \|\| "The update"\) \+ " didn’t finish downloading: tap to try again"/);
+});

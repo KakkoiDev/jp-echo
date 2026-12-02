@@ -1040,6 +1040,14 @@ Before considering the change complete:
   changes a card; never learning data (never synced, exported or backed up).
   At a phone's speed Home with the spinner is up in 0.15 s, the cards ready
   in 1.2 s on a new version and 0.5 s after.
+- **An update installs a few files at a time (owner, 3 Dec, v359: "v358 isn't
+  installing … no connection").** The worker's install fetched all 239 files
+  (12.7 MB) at once; on a phone one dropped request failed the whole version.
+  Now `INSTALL_AT_ONCE` (6) at a time, a dropped request or a 5xx tried up to
+  `INSTALL_TRIES` (4) times, a 4xx failing at once; still whole or nothing.
+  Quick round's update line checks sw.js first ("no connection" only when that
+  fails) and says "… didn't finish downloading: tap to try again" when the
+  install fails after it.
 - Bump `CACHE` in `sw.js` (and the `styles.css?v=` query) with any shipped
   change to precached files; `test/pwa.test.js` follows the current name.
 

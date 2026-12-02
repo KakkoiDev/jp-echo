@@ -1582,7 +1582,7 @@ async function game() {
     const running = await appVersion(), waiting = registration?.waiting, busy = registration?.installing;
     $("game-version").textContent = short(running) || "not installed";
     $("game-version-line").textContent = waiting ? (latest && latest !== running ? short(latest) + " is ready: tap to update" : "An update is ready: tap to update")
-      : busy ? "Downloading " + (short(latest) || "the update") + "…" : updateState === "checking" ? "Checking…" : updateState === "offline" ? "Couldn’t check: no connection"
+      : busy ? "Downloading " + (short(latest) || "the update") + "…" : updateState === "checking" ? "Checking…" : updateState === "offline" ? "Couldn’t check: no connection" : updateState === "failed" ? (short(latest) || "The update") + " didn’t finish downloading: tap to try again"
       : checkedAt ? "Up to date · checked at " + clockAt(checkedAt) : "Tap to check for an update";
     $("game-update").hidden = !waiting; $("game-update-text").textContent = latest && latest !== running ? "Version " + short(latest).slice(1) + " is ready. You have " + short(running).slice(1) + "." : "A new version is ready.";
   };
@@ -1592,11 +1592,15 @@ async function game() {
     try {
       registration ||= await navigator.serviceWorker.getRegistration();
       if (!registration) { paintVersion(); return; }
-      if (!registration.echoWatched) { registration.echoWatched = true; registration.addEventListener("updatefound", () => { registration.installing?.addEventListener("statechange", paintVersion); paintVersion(); }); }
+      if (!registration.echoWatched) { registration.echoWatched = true; registration.addEventListener("updatefound", () => { const worker = registration.installing; worker?.addEventListener("statechange", () => { if (worker.state === "redundant" && !registration.waiting) updateState = "failed"; else if (worker.state === "installed") updateState = ""; paintVersion(); }); paintVersion(); }); }
       if (force || Date.now() - checkedAt > 5 * 60_000) {
         updateState = "checking"; paintVersion();
-        try { await registration.update(); latest = (await (await fetch("./sw.js", {cache: "no-store"})).text()).match(/CACHE="(jp-echo-v\d+)"/)?.[1] || ""; updateState = ""; checkedAt = Date.now(); }
-        catch { updateState = "offline"; }
+        // Two steps, two messages (owner, 3 Dec): reaching sw.js is the connection; an
+        // update that then fails to install is a failed download, never "no connection".
+        try { latest = (await (await fetch("./sw.js", {cache: "no-store"})).text()).match(/CACHE="(jp-echo-v\d+)"/)?.[1] || ""; }
+        catch { updateState = "offline"; paintVersion(); return; }
+        try { await registration.update(); updateState = ""; checkedAt = Date.now(); }
+        catch { updateState = registration.waiting ? "" : "failed"; }
       }
     } catch {}
     paintVersion();

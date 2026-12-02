@@ -1,4 +1,4 @@
-const CACHE="jp-echo-v358";
+const CACHE="jp-echo-v359";
 const DICT_CACHE="jp-echo-dict";
 const LEVELS_CACHE="jp-echo-levels";
 const SETS_CACHE="jp-echo-sets";
@@ -18,12 +18,31 @@ const ASSETS=["./","./index.html","./404.html","./styles.css","./styles.css?v=23
 // whose response comes back from the worker under an address other than the
 // one it asked for — "Importing a module script failed" on every start. A
 // rebuilt response has no address, so the page's own request URL is used.
+//
+// A few files at a time, each tried up to INSTALL_TRIES times (owner, 3 Dec:
+// "v358 isn't installing … no connection"): 239 files fetched all at once on a
+// phone dropped one now and then, and one dropped file failed the whole update.
+// A missing file (4xx) fails at once; a dropped request or a 5xx is tried again.
+const INSTALL_AT_ONCE=6,INSTALL_TRIES=4;
+const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function fetchFresh(path){
+  const url=new URL(path,self.registration.scope);url.searchParams.set("echo-cache",CACHE);
+  for(let attempt=1;;attempt++){
+    let response=null,error=null;
+    try{response=await fetch(new Request(url,{cache:"reload"}));if(response.ok)return {response,body:await response.arrayBuffer()}}catch(e){error=e}
+    if(response&&response.status<500)throw new Error("Could not cache "+path+" ("+response.status+")");
+    if(attempt>=INSTALL_TRIES)throw new Error("Could not cache "+path+" ("+(response?response.status:error?.message||"network")+")");
+    await pause(500*attempt);
+  }
+}
 self.addEventListener("install",event=>event.waitUntil((async()=>{
-  const cache=await caches.open(CACHE);
-  await Promise.all(ASSETS.map(async path=>{const url=new URL(path,self.registration.scope);url.searchParams.set("echo-cache",CACHE);
-    const response=await fetch(new Request(url,{cache:"reload"}));if(!response.ok)throw new Error("Could not cache "+path+" ("+response.status+")");
-    const body=await response.arrayBuffer();
-    await cache.put(new Request(new URL(path,self.registration.scope)),new Response(body,{status:response.status,statusText:response.statusText,headers:response.headers}))}));
+  const cache=await caches.open(CACHE),queue=[...ASSETS];
+  await Promise.all(Array.from({length:INSTALL_AT_ONCE},async()=>{
+    for(let path;(path=queue.shift())!==undefined;){
+      const {response,body}=await fetchFresh(path);
+      await cache.put(new Request(new URL(path,self.registration.scope)),new Response(body,{status:response.status,statusText:response.statusText,headers:response.headers}));
+    }
+  }));
 })()));
 
 self.addEventListener("activate",event=>{
