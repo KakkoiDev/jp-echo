@@ -1030,6 +1030,16 @@ Before considering the change complete:
   version (n2-mock.js; read-only, `readGame()` gives a copy to change). The
   gist sync at start costs about 0.1 s and was not the cause. Held by
   `test/boot-speed.test.js`.
+  Home shows first (owner, 3 Dec): `game()` opens Home before loading
+  anything, Play `aria-busy` with a spinner (`.qr-play[aria-busy=true]`); a
+  tap says "Setting up the cards…" in its subtitle; `start` takes Play over
+  when the pool is ready. The N2 pool is kept on the device between launches
+  (`pool-cache.js`, IndexedDB `jp-echo-pool`, one record): keyed by the
+  version the worker in control serves (`servingVersion`, reports.js), the
+  papers sat and the grammar switch; kept right after the build, before play
+  changes a card; never learning data (never synced, exported or backed up).
+  At a phone's speed Home with the spinner is up in 0.15 s, the cards ready
+  in 1.2 s on a new version and 0.5 s after.
 - Bump `CACHE` in `sw.js` (and the `styles.css?v=` query) with any shipped
   change to precached files; `test/pwa.test.js` follows the current name.
 

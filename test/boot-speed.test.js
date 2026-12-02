@@ -5,6 +5,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {gloss, sameSense, kanjiCards} from "../n2-game.js";
+import {poolKey} from "../pool-cache.js";
 
 const src = p => readFileSync(new URL(p, import.meta.url), "utf8");
 
@@ -28,4 +29,25 @@ test("the game's sound switch reads a parsed state once per stored version, neve
   const mock = src("../n2-mock.js");
   assert.ok(mock.includes("const sound = () => peekGame().sound !== false;"));
   assert.ok(mock.includes("if (raw !== peeked.raw)"));
+});
+
+test("Home shows at once with a spinner on Play; a tap says the cards are being set up (owner, 3 Dec)", () => {
+  const mock = src("../n2-mock.js"), css = src("../styles.css");
+  const boot = mock.slice(mock.indexOf("async function game() {"), mock.indexOf("await materials();", mock.indexOf("async function game() {")));
+  assert.ok(boot.includes('playButton.setAttribute("aria-busy", "true"); playButton.onclick = settingUp;'), "before anything is loaded");
+  assert.ok(mock.includes('const settingUp = () => { $("game-play-sub").textContent = "Setting up the cards…"; };'));
+  assert.ok(mock.includes('playButton.removeAttribute("aria-busy");\n  if (params.get("panel") === "radio") radioPanel(); else home();'));
+  assert.ok(mock.indexOf('$("game-home-play").onclick = start;') < mock.indexOf('playButton.removeAttribute("aria-busy");'), "start takes Play over before the spinner goes");
+  assert.match(css, /\.qr-play\[aria-busy=true\] b::before\{content:"";[^}]*animation:qr-spin/);
+});
+
+test("the N2 pool is kept between launches under the serving version, the papers sat and the grammar switch", () => {
+  assert.equal(poolKey({version: "jp-echo-v358", sat: new Set(["n2-set-3", "n2-set-2"]), grammar: true}), "jp-echo-v358|n2-set-2,n2-set-3|blocks");
+  assert.notEqual(poolKey({version: "jp-echo-v358", sat: ["n2-set-2"]}), poolKey({version: "jp-echo-v359", sat: ["n2-set-2"]}), "an update builds again");
+  assert.notEqual(poolKey({version: "v", sat: ["n2-set-2"]}), poolKey({version: "v", sat: ["n2-set-2", "n2-set-4"]}), "a paper sat builds again");
+  assert.equal(poolKey({version: "", sat: ["n2-set-2"]}), "", "no worker answering, nothing kept");
+  const mock = src("../n2-mock.js");
+  assert.ok(mock.includes('const cacheKey = previewGrammar ? "" : poolKey({version: await version, sat, grammar: activeGrammar});'));
+  assert.ok(mock.includes("let n2Cards = await readPool(cacheKey);\n  if (!n2Cards) { n2Cards = gamePool("), "kept right after the build, before play changes a card");
+  assert.ok(src("../sw.js").includes('"./pool-cache.js"'), "precached");
 });

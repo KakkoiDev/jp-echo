@@ -182,6 +182,8 @@ const askWorker = () => new Promise(resolve => {
   channel.port1.onmessage = event => { clearTimeout(timer); resolve(String(event.data || "")); };
   try { worker.postMessage("echo:version", [channel.port2]); } catch { clearTimeout(timer); resolve(""); }
 });
+// The serving version alone ("" when no worker answers): the card pool's cache key (pool-cache.js).
+export const servingVersion = askWorker;
 export async function appVersion() {
   try {
     const told = await askWorker(); if (/^jp-echo-v\d+/.test(told)) return told;

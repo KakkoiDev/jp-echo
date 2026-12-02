@@ -4,7 +4,8 @@ import {access,currentAttempts,download,prefix,report,scored,n2Adapter} from "./
 import {startAutoSync,markDirty,gistSettings} from "./sync.js";
 import {LEVEL_EXAM,examOf as examRules,SKILLS,SKILL_JA,SECTIONS,PASS_TOTAL,SECTION_MIN,SECTION_MAX,estimate,sprintCheckpoint,nextExamDate,daysUntil,recallQueue,recallRecord,recallId,dailyGoal,coverage,localDay,todayPlan,measuredPace,capMinutes,DAY_MINUTES,EXAM_CHECKLIST,goalDates,formatMinutes,shortenPlan,maintenancePlan,resultsMonth,doneToday,markDone,scoreSeries,scoreCaption,examHeadLine,nextKicker,checkpointLine,mockTileState,historyKind,answering,resultPractice} from "./n2-study.js";
 import {mountTransport,setTransport,collapseRow,collapseChevronSvg,scoreChart,flagSvg,chevronLeftSvg,chevronRightSvg,replaySvg,planSteps,loadMeter,evidenceRow,pauseRing,openReportSheet,mountReportButtons} from "./components.js";
-import {screenSnapshot,REPORT_REASONS,createReport,fileReport,reportSyncLine,reportsAdapter,reportHistory,screenOf,appVersion,deviceInfo} from "./reports.js";
+import {screenSnapshot,REPORT_REASONS,createReport,fileReport,reportSyncLine,reportsAdapter,reportHistory,screenOf,appVersion,servingVersion,deviceInfo} from "./reports.js";
+import {poolKey,readPool,keepPool} from "./pool-cache.js";
 import {recognitionFactory} from "./speech.js";
 import {speakOnce,speakAndWait,japaneseVoices,RadioPlayer,NoiseBed} from "./speech.js";
 import {RADIO_DEFAULTS,RADIO_PHASE_COPY,clockAt,radioPhase,radioPlan,radioSteps} from "./radio.js";
@@ -1200,6 +1201,12 @@ const RUN_CHEVRON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none"
 async function game() {
   show("game");
   if (params.get("view") !== "game") history.replaceState(history.state, "", "?view=game");
+  // Home first (owner, 3 Dec): the screen shows at once, Play with a spinner while the cards are set up; a tap on it
+  // says so on the button. home() fills the rest when the pool is ready, and start() takes Play over.
+  const playButton = $("game-home-play"), version = servingVersion();
+  const settingUp = () => { $("game-play-sub").textContent = "Setting up the cards…"; };
+  if (params.get("panel") !== "radio") { $("game").dataset.mode = "home"; for (const id of ["game-settings", "game-radio", "game-examday", "game-play", "game-review", "game-done"]) $(id).hidden = true; $("game-home").hidden = false; }
+  playButton.setAttribute("aria-busy", "true"); playButton.onclick = settingUp;
   await materials();
   const data = await report();
   const sat = new Set(data.attempts.map(a => a.book).filter(id => /^n2-set-\d+$/.test(id || "")));
@@ -1221,7 +1228,11 @@ async function game() {
   const extras = {paraphrase: paraphrase?.items || [], pairs: pairs?.items || [], ordering: ordering?.items || [], pieces: wordPieces?.pieces || {}, gapWrong: gapWrong?.wrong || {}};
   // KANJIDIC (kanji-readings.js): the kanji cards' meanings and the reading cards' other-reading traps.
   const kanjiTable = (await import("./kanji-readings.js").catch(() => null))?.READINGS || {};
-  const n2Cards = gamePool({inventory, examples, sets, sat, parts, grammarBlocks: activeGrammar ? grammarIndex : null, extras, kanjiReadings: kanjiTable});
+  // The pool kept from the last launch (pool-cache.js) when the version, the papers sat and the grammar switch are
+  // the same; otherwise built and kept at once, before play can change a card. A grammar preview is never kept.
+  const cacheKey = previewGrammar ? "" : poolKey({version: await version, sat, grammar: activeGrammar});
+  let n2Cards = await readPool(cacheKey);
+  if (!n2Cards) { n2Cards = gamePool({inventory, examples, sets, sat, parts, grammarBlocks: activeGrammar ? grammarIndex : null, extras, kanjiReadings: kanjiTable}); keepPool(cacheKey, n2Cards); }
   const grammarCards = n2Cards.filter(grammarBlockCard), n2Pool = n2Cards.filter(q => !grammarBlockCard(q));
   const levelPools = new Map([["N2", n2Pool]]);
   // The other levels' word lists as a reviewer read them (level-review.json): meanings, accepted readings, drops.
@@ -2195,6 +2206,7 @@ async function game() {
     if (!$("game-review").hidden && misses[reviewAt]) return cardOf(misses[reviewAt].q, misses[reviewAt].picked);
     return current && !$("game-play").hidden ? cardOf(current) : null;
   };
+  playButton.removeAttribute("aria-busy");
   if (params.get("panel") === "radio") radioPanel(); else home();
 }
 

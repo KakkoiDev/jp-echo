@@ -2347,6 +2347,10 @@ body[data-view=game] .n2-game{position:fixed;inset:0;box-sizing:border-box;width
 .qr-play b span{font-family:var(--display);font-size:30px;font-weight:500;opacity:.85}
 .qr-play>span{font-size:13px;font-weight:500;opacity:.85}
 .qr-play[hidden],.qr-btn2[hidden]{display:none}
+.qr-play[aria-busy=true]{cursor:progress}.qr-play[aria-busy=true] b svg{display:none}
+.qr-play[aria-busy=true] b::before{content:"";width:20px;height:20px;box-sizing:border-box;border:3px solid currentColor;border-right-color:transparent;border-radius:50%;animation:qr-spin .8s linear infinite}
+@keyframes qr-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.qr-play[aria-busy=true] b::before{animation-duration:2.4s}}html.motion-off .qr-play[aria-busy=true] b::before{animation-duration:2.4s}
 .qr-btn2{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:52px;border-radius:16px;border:1.5px solid var(--hairline);background:transparent;color:var(--sumi);font-family:inherit;font-size:15px;font-weight:700}
 .qr-pair{display:flex;gap:10px}
 /* The loop */
