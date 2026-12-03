@@ -106,12 +106,19 @@ export function nearMisses(reading = "") {
 // base: the word's reading kanji by kanji, before sound changes (n2-kanji-parts.json: "がく|かい"); kanji: the word's
 // kanji; readings: KANJIDIC (kanji-readings.js), for each kanji's other on'yomi.
 const toHira = text => String(text || "").replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
-export function fairMisses(reading = "", {base = "", kanji = [], readings = null} = {}) {
+// text: the word as written. Its kana stay in place around the pieces: 当てはめる is あ|てはめる, so 当's other reading
+// gives とうてはめる, never とう alone (owner's flags, 1 Dec: とう and せい stood as readings of 当てはめる and 生ずる).
+// A word whose kanji do not line up with the pieces one to one gives no rebuilt reading. An on'yomi over three kana is
+// a unit's spelling (立: リットル), not a reading.
+export function fairMisses(reading = "", {base = "", kanji = [], readings = null, text = ""} = {}) {
   const out = nearMisses(reading), pieces = base ? base.split("|") : [];
   const add = m => { if (m && m !== reading && !out.includes(m)) out.push(m); };
-  if (pieces.length) add(pieces.join(""));
-  if (readings && pieces.length && pieces.length === kanji.length)
-    pieces.forEach((piece, i) => { for (const on of (readings[kanji[i]]?.on || []).map(toHira)) if (on && on !== piece) add([...pieces.slice(0, i), on, ...pieces.slice(i + 1)].join("")); });
+  const chars = [...(text || kanji.join(""))], slots = chars.flatMap((c, i) => /[一-龯々]/.test(c) ? [i] : []);
+  if (!pieces.length || (chars.length ? slots.length !== pieces.length : false)) return out;
+  const compose = parts => chars.length ? chars.map((c, i) => slots.includes(i) ? parts[slots.indexOf(i)] : toHira(c)).join("") : parts.join("");
+  add(compose(pieces));
+  if (readings) pieces.forEach((piece, i) => { const k = chars[slots[i]]; if (!k || k === "々") return;
+    for (const on of (readings[k]?.on || []).map(toHira)) if (on && on !== piece && [...on].length <= 3) add(compose([...pieces.slice(0, i), on, ...pieces.slice(i + 1)])); });
   return out;
 }
 // The reading taken apart after an answer: 学 がく + 会 かい → がっかい, and the change named when there is one.
@@ -206,7 +213,7 @@ export function gamePool({inventory, examples = new Map(), sets = [], sat = new 
     if (kanji && w.reading && w.reading !== w.text) {
       const accepted = new Set([w.reading, ...(ACCEPTED_READINGS[w.text] || []), ...(w.also || [])]);
       const base = split.get(w.target[1] + "/" + w.target[2]) || "", kanjiChars = (w.text.match(KANJI) || []).filter(k => k !== "々");
-      const misses = fairMisses(w.reading, {base, kanji: kanjiChars, readings: kanjiReadings}).filter(m => !accepted.has(m));
+      const misses = fairMisses(w.reading, {base, kanji: kanjiChars, readings: kanjiReadings, text: w.text}).filter(m => !accepted.has(m));
       // A reading with no trap of its own (委員 いいん) would have no card, and its
       // kanji could never be asked. In the levels played kanji first, the
       // readings of words that share a kanji stand in (会員 かいいん, 委任 いにん).
@@ -330,6 +337,8 @@ export function gamePool({inventory, examples = new Map(), sets = [], sat = new 
     const compound = w && compoundOf(w.text, w.reading, split.get(w.target[1] + "/" + w.target[2]) || "", kanjiReadings);
     if (compound) q.compound = compound;
   }
+  // A choice is a word: the N2 list's × (ばつ, "cross") stood among 洋品店's choices (owner's flag, 1 Dec).
+  for (const q of pool) if (q.wrong?.some(w => !/[\p{L}\p{N}]/u.test(String(w)))) { q.wrong = q.wrong.filter(w => /[\p{L}\p{N}]/u.test(String(w))); if (q.near) q.near = q.near.filter(w => q.wrong.includes(w)); }
   const fit = pool.filter(q => !EXCLUDED[q.id] && (q.fixed ? new Set(q.fixed).size === 4 : new Set(q.wrong.filter(w => w !== q.answer)).size >= 3));
   if (!other) return fit;
   // item: what a round counts as one thing, where N2 cards use their target.
@@ -346,12 +355,23 @@ export function gamePool({inventory, examples = new Map(), sets = [], sat = new 
 const GAP = "（　）";
 // authored: pattern key → three wrong choices written for that sentence (n2-gap-wrong.json, blind-tested): forms that
 // attach in the gap and are wrong by meaning, as the exam writes them. Where there are none, other sentences' forms.
+// A needle that stops inside a word (ずに済 of 使わずに済んだ, 活か of 活かして) is taken on to the end of its kana, so the
+// gap and every choice are a form as written, never a cut stem (owner's flag, 1 Dec: ずに済 among ならともかく's choices).
+export function wholeNeedle(sentence = "", needle = "", prompt = "") {
+  const forms = String(prompt).replace(/[～〜]/g, "").split("・");
+  if (!needle || !forms.some(f => f.startsWith(needle) && f.length > needle.length) || !/[一-龯ぁ-ゖ]$/.test(needle)) return needle;
+  const at = sentence.indexOf(needle), tail = at < 0 ? "" : sentence.slice(at + needle.length).match(/^[ぁ-ゖ]+/)?.[0] || "";
+  return needle + tail;
+}
 function gapCards(grammar, confusablePair, authored = {}) {
-  const usable = grammar.filter(q => typeof q.needle === "string" && q.needle.length >= 2 && q.sentence.split(q.needle).length === 2 && q.solution?.en && !EXCLUDED[q.id]);
+  const usable = grammar.filter(q => typeof q.needle === "string" && q.needle.length >= 2 && q.sentence.split(q.needle).length === 2 && q.solution?.en && !EXCLUDED[q.id])
+    .map(q => { const needle = wholeNeedle(q.sentence, q.needle, q.prompt); return needle === q.needle || q.sentence.split(needle).length !== 2 ? q : {...q, needle}; });
   return usable.flatMap(q => {
     const key = q.id.slice(2);
     const wrong = [...new Set(usable.filter(o => o !== q && !confusablePair.has(key + "\n" + o.id.slice(2)) && !sameSense(o.answer, q.answer) && !o.needle.includes(q.needle) && !q.needle.includes(o.needle)).map(o => o.needle))];
-    const own = Array.isArray(authored[key]) && authored[key].length === 3 ? authored[key] : null;
+    // Authored choices were written for the needle as it stood; they take the same ending it was taken on with.
+    const tail = q.needle.slice(grammar.find(g => g.id === q.id)?.needle.length ?? q.needle.length);
+    const own = Array.isArray(authored[key]) && authored[key].length === 3 ? authored[key].map(w => tail && !w.endsWith(tail) ? w + tail : w) : null;
     if (!own && wrong.length < 3) return [];
     return [{id: "f:" + key, kind: "gap", ...(own ? {fixedWrong: true} : {}), target: q.target, dimension: "grammar", prompt: q.prompt, sentence: q.sentence.replace(q.needle, GAP), en: q.solution.en,
       answer: q.needle, wrong: own || wrong, near: own ? [] : wrong.filter(w => Math.abs(w.length - q.needle.length) <= 1), seconds: SECONDS.gap, solution: q.solution, needle: q.needle}];

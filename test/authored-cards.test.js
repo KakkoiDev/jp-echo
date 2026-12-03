@@ -154,7 +154,8 @@ test("a grammar gap card takes the wrong choices written for its sentence, where
   let own = 0;
   for (const q of gaps) {
     const key = q.id.slice(2);
-    if (authored[key]) { own++; assert.ok(q.fixedWrong); assert.deepEqual(q.wrong, authored[key]); assert.deepEqual(q.near, []); assert.deepEqual([...choicesFor(q, seeded(4), .5).choices].sort(), [q.answer, ...authored[key]].sort()); }
+    // A needle taken on to the end of its word (ずに済 → ずに済んだ, 3 Dec) gives the authored choices the same ending.
+    if (authored[key]) { own++; assert.ok(q.fixedWrong); assert.ok(q.wrong.every((w, i) => w.startsWith(authored[key][i])), key); assert.deepEqual(q.near, []); assert.deepEqual([...choicesFor(q, seeded(4), .5).choices].sort(), [q.answer, ...q.wrong].sort()); }
     else assert.ok(!q.fixedWrong && q.wrong.length >= 3, key + ": other sentences' forms, as before");
   }
   assert.ok(own >= 190);

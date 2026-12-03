@@ -1048,6 +1048,14 @@ Before considering the change complete:
   Quick round's update line checks sw.js first ("no connection" only when that
   fails) and says "… didn't finish downloading: tap to try again" when the
   install fails after it.
+- **The question pass of 3 Dec (v360, `test/question-pass.test.js`).** From the
+  72 open flags and a scan of every card: a reading's wrong choices keep the
+  word's kana (`fairMisses` takes `text`: 当てはめる gives とうてはめる, never とう;
+  on'yomi over three kana such as リットル are not readings); no choice is a bare
+  symbol (the list's ×); a gap's needle cut inside a word is taken on to the end
+  of its kana (`wholeNeedle`: ずに済 → ずに済んだ), and authored gap choices take
+  the same ending; 崩す/崩れる and 当てはめる/当てはまる have glosses that say which
+  does what (`GLOSS_FIX`). The 19 papers had no malformed question.
 - Bump `CACHE` in `sw.js` (and the `styles.css?v=` query) with any shipped
   change to precached files; `test/pwa.test.js` follows the current name.
 

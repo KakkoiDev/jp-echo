@@ -28,6 +28,12 @@ export const GLOSS_FIX = Object.freeze({
   "伯父さん": "uncle (older than one's parent)",
   "叔父さん": "uncle (younger than one's parent)",
   "コンセント": "power outlet",
+  // Owner's flags (崩す 16 times, 当てはめる): a transitive verb stood against its intransitive twin with glosses that
+  // did not say which does what. Each now names the doer's side.
+  "崩す": "to break (something) down; to change (a bill)",
+  "崩れる": "to collapse, to crumble (by itself)",
+  "当てはめる": "to apply (a rule) to something",
+  "当てはまる": "to apply, to fit (a rule or case)",
   "四捨五入": "rounding to the nearest",
   "締め切る": "to close (applications); to shut",
   "宛名": "addressee's name",
