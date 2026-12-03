@@ -141,6 +141,29 @@ export function sentenceParts(check) {
   return [{text: plain.slice(0, at)}, {text: needle, mark: true}, {text: plain.slice(at + needle.length)}].filter(p => p.text);
 }
 
+// The check's sentence as ruby segments, the item underlined, as Recall shows it (owner, 25 Nov: "why is there no
+// furigana again on this one", に相違ない). Before the answer a reading check keeps the underlined word bare: its
+// reading is what is asked.
+export function checkSegments(check, revealed = false) {
+  const ja = String(check.example?.ja || "");
+  if (!ja) return [];
+  const needles = check.target?.[0] === "word" ? [check.text, check.reading].filter(Boolean) : patternNeedles(check.prompt || check.text);
+  return exampleSegments(ja, needles).map(seg => !revealed && check.dimension === "reading" && seg.mark && seg.reading ? {...seg, reading: ""} : seg);
+}
+
+// More on a grammar check once it is answered, to scroll down to (owner, 25 Nov: "add some grammar explanation on the
+// screen with the answer"): the pattern piece by piece with each piece's gloss and the literal reading
+// (n2-grammar-blocks.json), and one more example sentence with its English. Null when there is nothing to add.
+export function grammarMore(check, {blocks = null, examples = new Map()} = {}) {
+  if (check?.dimension !== "grammar" || check.target?.[0] !== "grammar") return null;
+  const pattern = blocks?.patterns?.[check.target[1]];
+  const parts = (pattern?.parts || []).map(p => ({text: p.text, gloss: p.gloss || blocks.blocks?.[p.block]?.gloss || ""}));
+  const pieces = parts.length > 1 && parts.every(p => p.gloss) ? parts : [];
+  const another = (examples.get(JSON.stringify(check.target)) || []).find(e => e.id !== check.example?.id && e.ja && e.en) || null;
+  if (!pieces.length && !another) return null;
+  return {pieces, literal: pieces.length ? pattern.literal || "" : "", another};
+}
+
 // An example sentence as ruby segments, the studied word or pattern marked.
 // Needles: the word, or a grammar name split on ・ (〜, ①② and asides
 // dropped); the first one the sentence contains is marked.

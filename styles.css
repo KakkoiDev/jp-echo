@@ -2135,6 +2135,13 @@ body.n2-is-paused #exam>:not(.n2-exam-head):not(.n2-paused){display:none}
 .n2-review-choice[data-kind=picked] .n2-review-choice-text{text-decoration:line-through;text-decoration-color:var(--seal);color:var(--ink-muted)}
 .n2-review-choice[data-kind=right]{border-color:var(--seal-edge);background:var(--seal-tint);color:var(--seal-deep)}
 .n2-why{margin:10px 0 14px;font-size:13px;line-height:1.6;color:var(--ink-soft)}
+/* A grammar check's answer, piece by piece (Today's checks): the ruled grammar-list lines, not its buttons. */
+.n2-grammar-more{align-self:stretch;width:100%;box-sizing:border-box;margin-top:18px;text-align:left}
+.n2-pieces li{display:flex;align-items:baseline;gap:12px;padding:8px 0}
+.n2-pieces b{font-family:var(--display);font-weight:500;font-size:17px;color:var(--sumi);min-width:3em}
+.n2-pieces span{color:var(--ink-muted);font-size:14px}
+.n2-pieces li:last-child{border-bottom:0}
+.n2-grammar-more .n2-day-example{margin-top:14px}
 .n2-times{margin:4px 0 0;padding-left:20px;line-height:1.9}
 @media(min-width:760px){.n2-prompt{font-size:64px}.n2-card{min-height:40dvh}}
 a.welcome-tools{text-decoration:none}

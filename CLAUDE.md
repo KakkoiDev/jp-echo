@@ -1056,6 +1056,13 @@ Before considering the change complete:
   of its kana (`wholeNeedle`: ずに済 → ずに済んだ), and authored gap choices take
   the same ending; 崩す/崩れる and 当てはめる/当てはまる have glosses that say which
   does what (`GLOSS_FIX`). The 19 papers had no malformed question.
+- **Today's checks shows its sentence as Recall does (owner's notes of 25 Nov,
+  v361).** `checkSegments` (n2-delayed.js): furigana and the item underlined;
+  before the answer a reading check keeps the underlined word bare. A grammar
+  check's answer is followed by `grammarMore`: the pattern piece by piece from
+  n2-grammar-blocks.json (`#check-more`, the ruled `.grammar-list` lines, never
+  GrammarList's buttons), its literal reading, and another example sentence
+  with English. Recall's head already has its back arrow.
 - Bump `CACHE` in `sw.js` (and the `styles.css?v=` query) with any shipped
   change to precached files; `test/pwa.test.js` follows the current name.
 

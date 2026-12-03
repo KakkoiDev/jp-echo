@@ -109,3 +109,29 @@ test("a listening question copied from an authored set preserves skill and exclu
   const [q]=delayedChecks({inventory,evidence,examples,today:"2026-11-24"});
   assert.equal(q.modality,"audio"); assert.equal(q.dimension,"meaning"); assert.equal(q.example.id,"deck");
 });
+
+// Owner's notes of 25 Nov (v361): furigana on a check's sentence, as Recall shows it; and more on a grammar answer.
+import {checkSegments, grammarMore} from "../n2-delayed.js";
+test("a check's sentence has furigana; a reading check keeps the underlined word bare until the answer", () => {
+  const grammar = {target: ["grammar", "に相違ない"], prompt: "に相違ない", text: "に相違ない", dimension: "grammar", example: {id: "g", ja: "これは彼【かれ】が書【か】いた手紙【てがみ】に相違【そうい】ない。"}};
+  const segs = checkSegments(grammar);
+  assert.ok(segs.some(s => s.text === "手紙" && s.reading === "てがみ"), "furigana on the sentence");
+  assert.ok(segs.some(s => s.mark), "the pattern underlined");
+  const word = {target: ["word", "就任", "しゅうにん"], prompt: "就任", text: "就任", reading: "しゅうにん", dimension: "reading", example: {id: "w", ja: "部長【ぶちょう】に就任【しゅうにん】した。"}};
+  assert.ok(checkSegments(word).some(s => s.text === "部長" && s.reading === "ぶちょう"));
+  assert.equal(checkSegments(word).find(s => s.mark).reading, "", "the asked reading is hidden before the answer");
+  assert.equal(checkSegments(word, true).find(s => s.mark).reading, "しゅうにん");
+  assert.equal(checkSegments({...word, dimension: "meaning"}).find(s => s.mark).reading, "しゅうにん", "a meaning check may show it");
+});
+test("a grammar check's answer comes with its pieces and another example", () => {
+  const blocks = {blocks: {ni: {gloss: "in, at"}, soui: {gloss: "difference"}, nai: {gloss: "not"}}, patterns: {"に相違ない": {parts: [{text: "に", block: "ni"}, {text: "相違", block: "soui"}, {text: "ない", block: "nai"}], literal: "there is no difference"}}};
+  const check = {target: ["grammar", "に相違ない"], dimension: "grammar", example: {id: "a"}};
+  const examples = new Map([[JSON.stringify(check.target), [{id: "a", ja: "一", en: "one"}, {id: "b", ja: "二", en: "two"}]]]);
+  const more = grammarMore(check, {blocks, examples});
+  assert.deepEqual(more.pieces.map(p => p.text + ":" + p.gloss), ["に:in, at", "相違:difference", "ない:not"]);
+  assert.equal(more.literal, "there is no difference"); assert.equal(more.another.id, "b", "never the sentence just shown");
+  assert.equal(grammarMore({...check, dimension: "meaning"}, {blocks, examples}), null);
+  assert.equal(grammarMore({target: ["grammar", "はたして"], dimension: "grammar", example: {id: "a"}}, {blocks, examples: new Map()}), null, "nothing to add, nothing shown");
+  const html = readFileSync(new URL("../n2-mock.html", import.meta.url), "utf8"), js = readFileSync(new URL("../n2-mock.js", import.meta.url), "utf8");
+  assert.match(html, /id="check-more" hidden/); assert.match(js, /showMore\(c\);/); assert.match(js, /checkSegments\(c, withEnglish\)/);
+});

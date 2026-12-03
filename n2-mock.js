@@ -17,7 +17,7 @@ import {createLevels} from "./jlpt-levels.js";
 import {createSets, levelRows, SET_LEVELS, setLevel, heldOut} from "./jlpt-sets.js";
 import {spokenWord,radioItems,examplesFromDecks,examplesFromSets,dayQueue,daySteps,chooseExample,radioEvent,DayPlayer,RECALL_PAUSES} from "./day-radio.js";
 import {TAG,TAGS,HELD_OUT,CAUSES,comprehensionStats,weakestTag,tagDrill,drillExposure,attemptTags,tagsOf,sourceOf} from "./n2-comprehension.js";
-import {exampleSegments,patternNeedles,delayedChecks,checkItems,checkAsk,contextNote,sentenceParts,checkDetail,audioGrade,delayedAccuracy,CHECK_SOURCE,WHY_LINE,evidenceFor,evidenceLine} from "./n2-delayed.js";
+import {exampleSegments,patternNeedles,delayedChecks,checkItems,checkAsk,contextNote,checkSegments,grammarMore,checkDetail,audioGrade,delayedAccuracy,CHECK_SOURCE,WHY_LINE,evidenceFor,evidenceLine} from "./n2-delayed.js";
 
 // Official workbook answer numbering. Listening examples are excluded.
 const keys = {
@@ -2230,6 +2230,17 @@ async function checks(mode = "check") {
     ? eveningRecall({inventory, recall: data.recall, evidence, events: data.events, examples: await deckExamples(), items})
     : delayedChecks({inventory, recall: data.recall, evidence, events: data.events, examples: await everyExample(), items});
   const sourceOf = evening ? EVENING_SOURCE : CHECK_SOURCE;
+  const blocks = await json("./n2-grammar-blocks.json").catch(() => null), moreExamples = evening ? await deckExamples() : await everyExample();
+  const showMore = c => {
+    const more = revealed ? grammarMore(c, {blocks, examples: moreExamples}) : null;
+    $("check-more").hidden = !more;
+    if (!more) return;
+    $("check-more-title").hidden = !more.pieces.length;
+    $("check-pieces").replaceChildren(...more.pieces.map(p => el("li", {}, el("b", {lang: "ja", text: p.text}), el("span", {text: p.gloss}))));
+    $("check-literal").textContent = more.literal ? "Literally: " + more.literal : ""; $("check-literal").hidden = !more.literal;
+    $("check-another").hidden = !more.another;
+    if (more.another) { $("check-another-ja").replaceChildren(...exampleNodes(more.another.ja, patternNeedles(c.prompt))); $("check-another-en").textContent = more.another.en; }
+  };
   $("check-title").textContent = evening ? "Evening recall" : "Today's checks";
   $("check-seal").textContent = evening ? "夕" : "確";
   // In the game's skin the evening's way to the night is the start bar (board 14 G); elsewhere a plain link.
@@ -2259,7 +2270,10 @@ async function checks(mode = "check") {
     } else $("check-note").textContent = "Audio did not finish. Play again or skip this check.";
   };
   const sentence = (c, withEnglish) => {
-    $("check-sentence-ja").replaceChildren(...sentenceParts(c).map(p => p.mark ? el("u", {class: "n2-mark", text: p.text}) : document.createTextNode(p.text)));
+    $("check-sentence-ja").replaceChildren(...checkSegments(c, withEnglish).map(seg => {
+      const node = seg.reading ? el("ruby", {}, seg.text, el("rt", {text: seg.reading})) : document.createTextNode(seg.text);
+      return seg.mark ? el("u", {class: "n2-mark"}, node) : node;
+    }));
     $("check-sentence-en").textContent = c.example?.en || "";
     $("check-sentence-en").hidden = !withEnglish || !c.example?.en;
     $("check-sentence").hidden = !c.example;
@@ -2274,7 +2288,7 @@ async function checks(mode = "check") {
     $("check-progress").textContent = session.length ? Math.min(index + 1, session.length) + " / " + session.length : "";
     $("check-bar").style.width = (session.length ? index / session.length * 100 : 0) + "%";
     $("check-answer").hidden = true; $("check-reveal").hidden = false; grades.forEach(b => b.hidden = true);
-    $("check-evidence").hidden = true;
+    $("check-evidence").hidden = true; $("check-more").hidden = true;
     if (!session.length) {
       $("check-ask").textContent = "";
       $("check-prompt").textContent = evening ? "Nothing left from today." : "Nothing from yesterday.";
@@ -2307,6 +2321,7 @@ async function checks(mode = "check") {
     $("check-reading").textContent = c.reading && c.reading !== c.prompt ? c.reading : "";
     $("check-meaning").textContent = c.answer;
     $("check-answer").hidden = false; $("check-reveal").hidden = true; grades.forEach(b => b.hidden = false);
+    showMore(c);
     $("check-say").hidden = false; $("check-say-label").textContent = "Hear it";
     // What this check is evidence of, in the copy contract, and what did not move.
     $("check-evidence-kind").replaceChildren(el("span", {lang: "ja", text: c.text}), (audio(c) ? "listening" : c.dimension === "grammar" ? "grammar" : "written " + c.dimension) + (evening ? " · a same-day recall; tomorrow's check is the one that counts as another day" : " · Instant records “recalled on another day”" + (c.context === "fresh" ? " and “understood in a new passage”" : "")));
