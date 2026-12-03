@@ -1077,7 +1077,7 @@ Before considering the change complete:
   sentence and a reading card (`mw:`/`mr:`, no target, so no recall record).
   They take the first `MINE_PLACES` (3) places, ahead of the boss's misses, until
   answered right `MINE_DONE` (3) times; they stay listed as known. Settings →
-  Your words lists them with a remove button. Built without a board.
+  Learning queue lists them with a remove button; the ? confirms "✓ Added to your learning queue". Built without a board.
 - Bump `CACHE` in `sw.js` (and the `styles.css?v=` query) with any shipped
   change to precached files; `test/pwa.test.js` follows the current name.
 

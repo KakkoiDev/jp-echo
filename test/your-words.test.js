@@ -70,6 +70,8 @@ test("the screen: a ? beside the tapped word, the list in Settings, the words in
   assert.match(js, /lib\.wordSpans\(plain\)/, "the dictionary Echo already has finds the word");
   assert.match(js, /closest\("rt, rp"\)/, "furigana is not part of the text tapped");
   assert.match(js, /writeGame\(addStudy\(readGame\(\), tapped\)\)/);
+  assert.match(js, /"✓ Added to your learning queue"/, "owner, 4 Dec: the tap says where the word went");
+  assert.match(html, />Learning queue</, "and Settings lists it under the same name");
   assert.match(js, /mine: mineCards\(\{state, pool: playable/);
   assert.match(css, /\.qr-wordtap i\{position:fixed/);
   assert.ok(src("../sw.js").includes('"./words.js"') && src("../sw.js").includes('"./words-data.js"'), "the dictionary is precached");

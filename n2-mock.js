@@ -1310,7 +1310,7 @@ async function game() {
     const list = studyList(readGame());
     $("game-words-empty").hidden = list.length > 0;
     $("game-words-list").replaceChildren(...list.map(e => {
-      const remove = el("button", {class: "qr-ib qr-q", type: "button", "data-ui": "button", "aria-label": "Remove " + e.w, text: "×"});
+      const remove = el("button", {class: "qr-ib qr-q", type: "button", "data-ui": "button", "aria-label": "Remove " + e.w + " from the learning queue", text: "×"});
       remove.onclick = () => { writeGame(removeStudy(readGame(), e.key)); state = readGame(); paintWords(); };
       return el("div", {class: "qr-it qr-word-row"}, el("span", {class: "qr-tx"}, el("span", {lang: "ja", text: e.w}),
         el("small", {text: [e.r && e.r !== e.w ? e.r : "", e.g, e.done ? "known" : (e.right || 0) + " of " + MINE_DONE].filter(Boolean).join(" · ")})), remove);
@@ -1356,17 +1356,18 @@ async function game() {
     $("game-wordtap").replaceChildren(...rects.map(r => el("i", {style: `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`})));
     $("game-wordtap").hidden = false;
     const last = rects.at(-1), ask = $("game-wordask"), known = studyList(readGame()).some(e => e.w === entry.w);
-    $("game-wordask-text").textContent = known ? "✓" : "?"; ask.dataset.added = String(known);
-    ask.setAttribute("aria-label", known ? entry.w + " is in your words" : "Add " + entry.w + " to your words");
-    ask.style.left = Math.min(window.innerWidth - 40, last.right + 2) + "px"; ask.style.top = Math.max(4, last.top - 30) + "px";
-    ask.hidden = false;
+    $("game-wordask-text").textContent = known ? "✓ In your learning queue" : "?"; ask.dataset.added = String(known);
+    ask.setAttribute("aria-label", known ? entry.w + " is in your learning queue" : "Add " + entry.w + " to your learning queue");
+    ask.style.top = Math.max(4, last.top - 30) + "px"; ask.hidden = false; place(last);
   }
   $("game").addEventListener("click", event => { if (event.target.closest("#game-wordask")) return; tapWord(event); });
+  // The ? sits after the word; a longer label is kept on the screen.
+  const place = rect => { const ask = $("game-wordask"); ask.style.left = Math.max(8, Math.min(window.innerWidth - ask.offsetWidth - 8, rect.right + 2)) + "px"; tapped.rect = rect; };
   $("game-wordask").onclick = () => {
     if (!tapped || $("game-wordask").dataset.added === "true") { hideTap(); return; }
     writeGame(addStudy(readGame(), tapped)); state = readGame();
-    $("game-wordask-text").textContent = "✓ Added"; $("game-wordask").dataset.added = "true";
-    clearTimeout(hideTap.t); hideTap.t = setTimeout(hideTap, 1100);
+    $("game-wordask-text").textContent = "✓ Added to your learning queue"; $("game-wordask").dataset.added = "true"; place(tapped.rect);
+    clearTimeout(hideTap.t); hideTap.t = setTimeout(hideTap, 1600);
   };
   for (const type of ["scroll", "resize"]) window.addEventListener(type, () => { if (tapped) hideTap(); }, {passive: true, capture: true});
   const savePreference = (key, value) => {
