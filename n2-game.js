@@ -1076,7 +1076,8 @@ export function rememberAnswer(state = {}, {q, outcome, points = 0, fast = false
   days[day] = {...d, answered: d.answered + 1, right: d.right + (outcome === "right" ? 1 : 0), points: d.points + points};
   // The ladder: up a rung when right, down one when not (practice cards move it too: they are answers).
   const step = stepAfter(state, q, outcome === "right");
-  return {...state, seen, tried, missed, kj, ...(gb ? {gb} : {}), wins, lv, lvAt, ...(Object.keys(step).length ? {step} : {}), ...(level === undefined ? {} : {level}), ...(q.practice ? {practiced: (state.practiced || 0) + 1} : {}), runStart, comeback: comeback.slice(-ROUND_SIZE), ...(sprintBack.length || state.sprintBack ? {sprintBack: sprintBack.slice(-ROUND_SIZE)} : {}), ...(bossDone ? {bossDone} : {}), total, answered: (state.answered || 0) + 1, days};
+  const study = q.mine ? studyAfter(state, q.mine, outcome === "right", now) : null;
+  return {...state, ...(study ? {study} : {}), seen, tried, missed, kj, ...(gb ? {gb} : {}), wins, lv, lvAt, ...(Object.keys(step).length ? {step} : {}), ...(level === undefined ? {} : {level}), ...(q.practice ? {practiced: (state.practiced || 0) + 1} : {}), runStart, comeback: comeback.slice(-ROUND_SIZE), ...(sprintBack.length || state.sprintBack ? {sprintBack: sprintBack.slice(-ROUND_SIZE)} : {}), ...(bossDone ? {bossDone} : {}), total, answered: (state.answered || 0) + 1, days};
 }
 // special: a mini-boss or Today's reading. It is kept in the history but never makes the next round a recovery round.
 export function rememberRound(state = {}, {score, questions = [], misses, scored, now = Date.now(), special = false, recovery = false}) {
@@ -1172,6 +1173,59 @@ export function bossQueue({cards = [], state = {}, key = ""}) {
     const n = perPassage.get(q.passage) || 0; perPassage.set(q.passage, n + 1);
     return n < BOSS_WORDS;
   }).map(q => ({...q, boss: key}));
+}
+
+// ---- Your words (owner, 4 Dec: "tap any word and have a little ? appear next to it, to add it to the list of words
+// to study … all the words that prevent my progression in texts and sentences") ----
+// `study` in the game state, keyed "word/reading": {w, r, g (meaning), ctx (the sentence it was tapped in), at (added),
+// t (last change), right (right answers since added), removed (a tombstone, so another device does not bring it back)}.
+// A word takes one of MINE_PLACES first places in every round until it is answered right MINE_DONE times.
+export const MINE_PLACES = 3, MINE_DONE = 3;
+export const studyKey = (w = "", r = "") => w + "/" + (r || "");
+export function addStudy(state = {}, {word, reading = "", gloss = "", context = "", now = Date.now()}) {
+  if (!word) return state;
+  const key = studyKey(word, reading), was = state.study?.[key];
+  if (was && !was.removed) return state;
+  return {...state, study: {...(state.study || {}), [key]: {w: word, r: reading, g: gloss, ctx: String(context).slice(0, 200), at: now, t: now, right: 0}}};
+}
+export function removeStudy(state = {}, key, now = Date.now()) {
+  const was = state.study?.[key];
+  return was ? {...state, study: {...state.study, [key]: {...was, removed: now, t: now}}} : state;
+}
+// Newest first; done: answered right MINE_DONE times.
+export const studyList = (state = {}) => Object.entries(state.study || {}).filter(([, e]) => e && !e.removed)
+  .map(([key, e]) => ({key, ...e, done: (e.right || 0) >= MINE_DONE})).sort((a, b) => b.at - a.at);
+export function studyAfter(state = {}, key, right, now = Date.now()) {
+  const was = state.study?.[key];
+  if (!was || was.removed) return state.study || {};
+  return {...state.study, [key]: {...was, right: right ? (was.right || 0) + 1 : was.right || 0, t: now}};
+}
+// One card a word a round, oldest word first. A word the pool knows is asked by its own cards, kind after kind up its
+// ladder as it is won; any other word by a meaning card (its sentence, its dictionary meaning against other meanings)
+// and, when it is written with kanji, a reading card. Never a long card. Glosses: meanings to stand against it.
+export function mineCards({state = {}, pool = [], glosses = [], random = Math.random} = {}) {
+  const byWord = new Map();
+  for (const q of pool) if (q.target?.[0] === "word" && !LONG_KINDS.has(q.kind) && (LADDERS.word.includes(q.kind))) {
+    const k = q.target[1]; byWord.set(k, [...(byWord.get(k) || []), q]); }
+  const order = kind => LADDERS.word.indexOf(kind);
+  return studyList(state).filter(e => !e.done).reverse().flatMap(e => {
+    const own = (byWord.get(e.w) || []).filter(q => !e.r || !q.target[2] || q.target[2] === e.r).sort((a, b) => order(a.kind) - order(b.kind));
+    const cards = own.length ? own : made(e, pool, glosses, random);
+    const q = cards[(e.right || 0) % (cards.length || 1)];
+    return q ? [{...q, mine: e.key}] : [];
+  });
+}
+function made(e, pool, glosses, random) {
+  const out = [], item = "mine:" + e.key, sentence = e.ctx && e.ctx.includes(e.w) ? e.ctx : "";
+  const solution = {word: e.w, reading: e.r, meaning: e.g, ja: "", en: ""};
+  const meanings = shuffle([...new Set(glosses)].filter(g => g && g !== e.g && !sameSense(g, e.g)), random).slice(0, 8);
+  if (e.g && meanings.length >= 3) out.push({id: "mw:" + e.key, kind: "meaning", item, target: null, dimension: "meaning", prompt: e.w, sentence, needle: e.w, answer: e.g, wrong: meanings, near: [], seconds: sentence ? SECONDS.meaningInSentence : SECONDS.meaning, solution});
+  if (e.r && e.r !== e.w && /[一-鿿]/.test(e.w)) {
+    const misses = nearMisses(e.r).slice(0, 6);
+    if (misses.length < 3) for (const q of pool) if (q.kind === "reading" && Math.abs(q.answer.length - e.r.length) <= 1 && q.answer !== e.r && !misses.includes(q.answer) && misses.length < 5) misses.push(q.answer);
+    if (misses.length >= 3) out.push({id: "mr:" + e.key, kind: "reading", item, target: null, dimension: "reading", prompt: e.w, sentence, needle: e.w, answer: e.r, wrong: misses, near: [], seconds: readingSeconds(e.r), solution});
+  }
+  return out;
 }
 
 // ---- The mix follows the last boss ----
@@ -1287,7 +1341,7 @@ export function kanjiOrderOf(pool = []) {
 // order (★), clause pairs and the paper's own questions. They break a round's flow (owner, 28 Nov: "it just breaks
 // the flow of the round"), so they live in the Sprint (sprintRound) and never in a round.
 export const LONG_KINDS = new Set(["para", "order", "pair", "exam", "dialog"]);
-export function nextRound({pool, review = [], kanji = null, grammarCards = null, boss = [], recall = [], state = {}, difficulty = "normal", random = Math.random, now = Date.now(), exams = true, long = false, weights = null, kanjiOrder = "", glyphs = [], kana = []}) {
+export function nextRound({pool, review = [], kanji = null, grammarCards = null, boss = [], mine = [], recall = [], state = {}, difficulty = "normal", random = Math.random, now = Date.now(), exams = true, long = false, weights = null, kanjiOrder = "", glyphs = [], kana = []}) {
   // exams: false leaves a paper's own questions (the `e:` cards) out of the round.
   if (!exams) pool = pool.filter(q => q.kind !== "exam");
   // Long cards stay out of a round (owner, 28 Nov: "long text blocks in the fast rounds slow down and only invite
@@ -1327,14 +1381,16 @@ export function nextRound({pool, review = [], kanji = null, grammarCards = null,
       // Example words from other levels already met climb here too; ones never met stay the kanji places' to bring.
       const metItems = new Set(wordSeen(kanji.examples || [], state.seen || {}).keys()), metExamples = (kanji.examples || []).filter(q => metItems.has(cardItem(q)));
       const climbPool = [...pool, ...metExamples], held = climbDue(climbPool, state, now) >= CLIMB_BACKLOG;
-      const out = [...back, ...(held ? [] : kanjiPick({pool, examples: kanji.examples || [], order: kanji.order, state, size: Math.max(0, places - back.length - LADDER_PLACES), skip: [...back, ...kanaTake], random, now, glyphs}))];
+      const own = without(mine).filter(q => !back.some(b => cardItem(b) === cardItem(q))).slice(0, Math.max(0, Math.min(MINE_PLACES, places - back.length)));
+      const out = [...back, ...own, ...(held ? [] : kanjiPick({pool, examples: kanji.examples || [], order: kanji.order, state, size: Math.max(0, places - back.length - own.length - LADDER_PLACES), skip: [...back, ...own, ...kanaTake], random, now, glyphs}))];
       // Kanji with nothing left to ask: the places left are picked by card, so a round is always full.
       if (out.length < places) { const words = new Set(out.map(cardItem)); out.push(...pickRound({...memory, pool: (held ? climbPool : pool).filter(q => !words.has(cardItem(q))), size: places - out.length, mix: flowMix(level)})); }
       return out;
     }
     return pickRound({...memory, pool, also: without(extra), size: places, comeback: comeback.filter(id => !skip.has(id)), mix: calm ? WARM_UP.mix : flowMix(level), calm, weights,
       // The last boss's misses take the first places after the comebacks; a recovery round leaves them out.
-      ...(calm ? {} : {first: boss, places: BOSS_PLACES})});
+      // The player's own words (Your words) go first of all, MINE_PLACES of them; then the boss's misses.
+      ...(calm ? {} : {first: [...without(mine).slice(0, MINE_PLACES), ...boss], places: Math.min(without(mine).length, MINE_PLACES) + BOSS_PLACES})});
   };
   let kanaTake = kanaFor(slump), picked = main(slump, kanaTake);
   // A recovery round needs things the player has won: with too few for half a round it is a normal round (a new
@@ -1344,23 +1400,23 @@ export function nextRound({pool, review = [], kanji = null, grammarCards = null,
   // Kanji places in an N2 round: the last places picked by card give way to kanji-first picks over the same pool.
   if (kanjiOrder && !kanji?.order && !slump && climbDue(pool, state, now) < CLIMB_BACKLOG) {
     const byKanji = kanjiPick({pool, order: kanjiOrder, state, size: KANJI_PLACES, skip: [...picked, ...kanaTake], random, now, glyphs});
-    if (byKanji.length) { const keep = picked.filter(q => q.comeback || q.boss), rest = picked.filter(q => !q.comeback && !q.boss);
+    if (byKanji.length) { const keep = picked.filter(q => q.comeback || q.boss || q.mine), rest = picked.filter(q => !q.comeback && !q.boss && !q.mine);
       // Audit, 29 Nov: never past the round's size; with comebacks and boss places filling it, kanji places wait.
       const room = Math.max(0, ROUND_SIZE - share - kanaTake.length - keep.length), kanjiTake = byKanji.slice(0, room);
       picked = [...keep, ...rest.slice(0, Math.max(0, room - kanjiTake.length)), ...kanjiTake]; }
   }
   // Kana open the round after the comebacks: the easier step first.
-  if (kanaTake.length) { const keep = picked.filter(q => q.comeback || q.boss); picked = [...keep, ...kanaTake, ...picked.filter(q => !keep.includes(q))]; }
+  if (kanaTake.length) { const keep = picked.filter(q => q.comeback || q.boss || q.mine); picked = [...keep, ...kanaTake, ...picked.filter(q => !keep.includes(q))]; }
   // The kanji card place: one a round outside a recovery round, unless the round already has one.
   if (glyphs.length && !slump && !picked.some(q => q.kind === "kanji")) {
     const glyph = glyphPick({glyphs, order: kanji?.order || kanjiOrder, state, skip: picked, now});
-    if (glyph.length) { const last = picked.map((q, i) => i).reverse().find(i => !picked[i].comeback && !picked[i].boss && picked[i].kind !== "kana");
+    if (glyph.length) { const last = picked.map((q, i) => i).reverse().find(i => !picked[i].comeback && !picked[i].boss && !picked[i].mine && picked[i].kind !== "kana");
       if (last !== undefined && picked.length >= ROUND_SIZE - share) picked = picked.map((q, i) => i === last ? glyph[0] : q); else picked = [...picked, glyph[0]]; }
   }
   if (grammarCards && !slump) {
     // At most GRAMMAR_BLOCK_PLACES slots go to the pieces (audit, 29 Nov: replacing every grammar card left the
     // patterns' own ladder, sentence then gap, at its first rung for ever).
-    const slots = picked.filter(q => q.kind === "grammar" && !q.comeback && !q.boss).slice(0, GRAMMAR_BLOCK_PLACES);
+    const slots = picked.filter(q => q.kind === "grammar" && !q.comeback && !q.boss && !q.mine).slice(0, GRAMMAR_BLOCK_PLACES);
     const replacements = grammarPick({pool: grammarCards, state, slots, skip: picked.filter(q => !slots.includes(q)), comeback: live, now, itemSeen: wordSeen([...pool, ...grammarCards], state.seen || {})});
     let n = 0;
     picked = picked.map(q => slots.includes(q) ? replacements[n++] : q);
@@ -1372,7 +1428,7 @@ export function nextRound({pool, review = [], kanji = null, grammarCards = null,
     const back = picked.filter(q => q.comeback), old = pickRound({...memory, pool: review.filter(q => !words.has(q.item)), size: Math.max(0, ROUND_SIZE - picked.length), mix: slump ? {weak: 0, fresh: 0, known: share} : {weak: share, fresh: share, known: share}, calm: slump}).map(q => ({...q, review: true}));
     picked = [...back, ...interleave(shuffle([...picked.filter(q => !q.comeback), ...old], random))];
   }
-  if (picked.length > ROUND_SIZE) picked = [...picked.filter(q => q.comeback || q.boss), ...picked.filter(q => !q.comeback && !q.boss)].slice(0, ROUND_SIZE);
+  if (picked.length > ROUND_SIZE) picked = [...picked.filter(q => q.comeback || q.boss || q.mine), ...picked.filter(q => !q.comeback && !q.boss && !q.mine)].slice(0, ROUND_SIZE);
   const round = picked.map(q => ({...q, seconds: speedSeconds(flowSeconds(q.seconds || SECONDS.meaning, level), difficulty), bonus: !q.comeback && !q.practice && random() < BONUS.chance * beat.bonus}));
   // The round is only called a recovery round when it is one: at least half of
   // it is things already won or seen. A new player has nothing to recover with.

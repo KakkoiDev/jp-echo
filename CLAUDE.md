@@ -1063,6 +1063,21 @@ Before considering the change complete:
   n2-grammar-blocks.json (`#check-more`, the ruled `.grammar-list` lines, never
   GrammarList's buttons), its literal reading, and another example sentence
   with English. Recall's head already has its back arrow.
+- **Your words (owner, 4 Dec, v362, `test/your-words.test.js`): "tap any word and
+  have a little ? appear next to it, to add it to the list of words to study".**
+  A tap on Japanese text in `#game-card` or `#game-review` finds the dictionary
+  word under the finger (`wordSpans`, words.js, loaded on the first tap; an
+  all-kana surface prefers an exact entry, これ is not 凝る) and draws a mark and a
+  ? over it (`#game-wordtap`, `#game-wordask`): the text itself is never changed,
+  and no meaning is shown, so a live question is not given away. The ? adds it to
+  `study` in the game state (`addStudy`, keyed word/reading, with the sentence;
+  `removeStudy` leaves a dated tombstone; `mergeGame` keeps the later change).
+  `mineCards` gives each word one card a round, oldest first: a word the pool
+  knows by its own cards up its ladder, any other by a meaning card in its
+  sentence and a reading card (`mw:`/`mr:`, no target, so no recall record).
+  They take the first `MINE_PLACES` (3) places, ahead of the boss's misses, until
+  answered right `MINE_DONE` (3) times; they stay listed as known. Settings →
+  Your words lists them with a remove button. Built without a board.
 - Bump `CACHE` in `sw.js` (and the `styles.css?v=` query) with any shipped
   change to precached files; `test/pwa.test.js` follows the current name.
 

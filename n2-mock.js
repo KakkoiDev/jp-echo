@@ -10,7 +10,7 @@ import {recognitionFactory} from "./speech.js";
 import {speakOnce,speakAndWait,japaneseVoices,RadioPlayer,NoiseBed} from "./speech.js";
 import {RADIO_DEFAULTS,RADIO_PHASE_COPY,clockAt,radioPhase,radioPlan,radioSteps} from "./radio.js";
 import {readNights, nightComparison, comparisonLine, eveningRecall, EVENING_SOURCE, nightPlan, nightRecord, keepNight, NIGHT_KEY} from "./n2-night.js";
-import {dialogCards, skipBoss, exposedPapers, stepAfter, STEP_LABEL, nextRung, miniPlayed, READING, readingBlock, readingDue, readingDone, MINI, miniDue, miniDone, miniBonus, speedSeconds, bossWritten, kanaCards, kanjiCards, askableKanji, SPRINT, sprintCards, sprintRound, kanjiOrderOf, skillWeights, kindWeights, flagCard, endRest, bossCards, bossQueue, bossReview, partRows, cutUnderline, provedBy, PROVED_MS, heardGap, grammarBlockCard, grammarCoverage, kanjiCoverage, levelCoverage, isCovered, aheadLevel, applyBoss, verdictLine, rankOf, setRank, rankLevels, hasBoss, RANKS, inSlump, itemLevel, levelAfter, ITEM_LEVEL, gamePool, choicesFor, pickRound, nextRound, levelOf, bonusPoints, atBedtime, bossProgress, takeBoss, resting, runTable, runClock, answerSpeech, patternVoice, BOSS_MINUTES, DIFFICULTY, difficultyOf, BOSS_EVERY, scoreAnswer, recallsMiss, rememberAnswer, rememberRound, today as gameToday, lastDays, ranking, bossSet, GAME_KEY, GAME_SOURCE, KIND_LABEL, REVIEW_SECONDS, DAILY_GOAL, PAUSE} from "./n2-game.js";
+import {addStudy, removeStudy, studyList, mineCards, MINE_DONE, dialogCards, skipBoss, exposedPapers, stepAfter, STEP_LABEL, nextRung, miniPlayed, READING, readingBlock, readingDue, readingDone, MINI, miniDue, miniDone, miniBonus, speedSeconds, bossWritten, kanaCards, kanjiCards, askableKanji, SPRINT, sprintCards, sprintRound, kanjiOrderOf, skillWeights, kindWeights, flagCard, endRest, bossCards, bossQueue, bossReview, partRows, cutUnderline, provedBy, PROVED_MS, heardGap, grammarBlockCard, grammarCoverage, kanjiCoverage, levelCoverage, isCovered, aheadLevel, applyBoss, verdictLine, rankOf, setRank, rankLevels, hasBoss, RANKS, inSlump, itemLevel, levelAfter, ITEM_LEVEL, gamePool, choicesFor, pickRound, nextRound, levelOf, bonusPoints, atBedtime, bossProgress, takeBoss, resting, runTable, runClock, answerSpeech, patternVoice, BOSS_MINUTES, DIFFICULTY, difficultyOf, BOSS_EVERY, scoreAnswer, recallsMiss, rememberAnswer, rememberRound, today as gameToday, lastDays, ranking, bossSet, GAME_KEY, GAME_SOURCE, KIND_LABEL, REVIEW_SECONDS, DAILY_GOAL, PAUSE} from "./n2-game.js";
 import {signposts} from "./n2-connectives.js";
 import {coachFor, roundPace, paceLine, paceAdvice, PACE, EXAM_DAY} from "./exam-coach.js";
 import {createLevels} from "./jlpt-levels.js";
@@ -1288,7 +1288,8 @@ async function game() {
   const bar = $("game-bar"), root = $("game");
   const sound = () => peekGame().sound !== false;
   const difficulty = () => difficultyOf(settings.gameDifficulty);
-  const mode = m => { root.dataset.mode = m; $("game-rank").hidden = m !== "home"; if (m !== "done") { root.dataset.best = "false"; root.dataset.late = "false"; } if (m !== "review") root.dataset.held = "false"; for (const [id, on] of [["game-home", "home"], ["game-settings", "settings"], ["game-radio", "radio"], ["game-examday", "examday"], ["game-play", "play"], ["game-review", "review"], ["game-done", "done"]]) $(id).hidden = m !== on; };
+  let tapped = null; // the word marked for Your words (tapWord), declared before mode() clears it
+  const mode = m => { if (tapped) hideTap(); root.dataset.mode = m; $("game-rank").hidden = m !== "home"; if (m !== "done") { root.dataset.best = "false"; root.dataset.late = "false"; } if (m !== "review") root.dataset.held = "false"; for (const [id, on] of [["game-home", "home"], ["game-settings", "settings"], ["game-radio", "radio"], ["game-examday", "examday"], ["game-play", "play"], ["game-review", "review"], ["game-done", "done"]]) $(id).hidden = m !== on; };
   // The game's own settings, inside the game (owner, 26 Nov): leaving for
   // Echo's Settings pulled the player out of the app. They write the same
   // keys Echo's Settings does (jp-echo-settings), each on change.
@@ -1301,8 +1302,73 @@ async function game() {
     // The rank has no setting (owner, 27 Nov): it starts at N5 for a new player and only the boss moves it.
     setSeg("game-set-difficulty", difficulty()); $("game-set-bedtime").value = settings.gameBedtime || "23:30"; $("game-set-bedtime-shown").textContent = $("game-set-bedtime").value;
     setSwitch("game-set-sound", sound()); setSwitch("game-set-start", !!settings.startGame); $("game-set-status").textContent = "";
+    paintWords();
     checkUpdate();
   }
+  // Your words (owner, 4 Dec): the list, newest first, each with its reading, meaning and how far it has come.
+  function paintWords() {
+    const list = studyList(readGame());
+    $("game-words-empty").hidden = list.length > 0;
+    $("game-words-list").replaceChildren(...list.map(e => {
+      const remove = el("button", {class: "qr-ib qr-q", type: "button", "data-ui": "button", "aria-label": "Remove " + e.w, text: "×"});
+      remove.onclick = () => { writeGame(removeStudy(readGame(), e.key)); state = readGame(); paintWords(); };
+      return el("div", {class: "qr-it qr-word-row"}, el("span", {class: "qr-tx"}, el("span", {lang: "ja", text: e.w}),
+        el("small", {text: [e.r && e.r !== e.w ? e.r : "", e.g, e.done ? "known" : (e.right || 0) + " of " + MINE_DONE].filter(Boolean).join(" · ")})), remove);
+    }));
+  }
+  // Tap a word, then its ?: the word under the finger (wordSpans, the dictionary Echo already has, loaded on the first
+  // tap) is marked and a ? sits beside it. The text is never changed: the mark and the ? are drawn over it.
+  let wordsLib = null;
+  const loadWords = () => wordsLib ||= Promise.all([import("./words.js"), import("./words-data.js")]).then(([w, d]) => ({...w, WORDS: d.WORDS})).catch(() => { wordsLib = null; return null; });
+  const hideTap = () => { tapped = null; $("game-wordtap").hidden = true; $("game-wordask").hidden = true; $("game-wordtap").replaceChildren(); };
+  const textOf = block => {
+    const parts = [], walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+    let plain = "";
+    for (let n; (n = walker.nextNode());) { if (n.parentElement?.closest("rt, rp")) continue; parts.push({node: n, start: plain.length}); plain += n.data; }
+    return {plain, parts};
+  };
+  const caretAt = (x, y) => {
+    if (document.caretPositionFromPoint) { const c = document.caretPositionFromPoint(x, y); return c && {node: c.offsetNode, offset: c.offset}; }
+    const r = document.caretRangeFromPoint?.(x, y); return r && {node: r.startContainer, offset: r.startOffset};
+  };
+  const exact = (lib, surface) => /^[ぁ-ゖァ-ヺー]+$/.test(surface) ? lib.WORDS.find(w => w.w === surface) || lib.WORDS.find(w => w.r === surface && /^[ぁ-ゖァ-ヺー]+$/.test(w.w)) : null;
+  async function tapWord(event) {
+    const block = event.target.closest?.("#game-card p, #game-card div, #game-review p, #game-review li, #game-review div");
+    if (!block || event.target.closest("button, a, input, #game-choices") || !/[぀-ヿ一-鿿]/.test(block.textContent)) { hideTap(); return; }
+    const caret = caretAt(event.clientX, event.clientY), lib = await loadWords();
+    if (!caret || !lib) return;
+    let node = caret.node, offset = caret.offset;
+    const rt = node.parentElement?.closest?.("rt"); if (rt) { node = rt.closest("ruby")?.firstChild || node; offset = 0; }
+    const {plain, parts} = textOf(block), part = parts.find(p => p.node === node);
+    if (!part) { hideTap(); return; }
+    const at = part.start + Math.min(offset, node.data.length - 1);
+    const span = lib.wordSpans(plain).find(s => s.start <= at && at < s.end);
+    if (!span) { hideTap(); return; }
+    const surface = plain.slice(span.start, span.end), entry = exact(lib, surface) || lib.word(span.id);
+    if (!entry) { hideTap(); return; }
+    // The range over the word, for the mark and the ?'s place.
+    const range = document.createRange(), locate = i => { const p = [...parts].reverse().find(p => p.start <= i); return [p.node, Math.min(i - p.start, p.node.data.length)]; };
+    range.setStart(...locate(span.start)); range.setEnd(...locate(span.end));
+    const rects = [...range.getClientRects()].filter(r => r.width > 0);
+    if (!rects.length) { hideTap(); return; }
+    const sentence = plain.slice(0, span.end).split(/[。！？\n]/).pop() + plain.slice(span.end).split(/[。！？\n]/)[0] + "。";
+    tapped = {word: entry.w, reading: entry.r || "", gloss: (entry.en || []).slice(0, 2).join(", "), context: sentence.replace(/^\s+/, "")};
+    $("game-wordtap").replaceChildren(...rects.map(r => el("i", {style: `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`})));
+    $("game-wordtap").hidden = false;
+    const last = rects.at(-1), ask = $("game-wordask"), known = studyList(readGame()).some(e => e.w === entry.w);
+    $("game-wordask-text").textContent = known ? "✓" : "?"; ask.dataset.added = String(known);
+    ask.setAttribute("aria-label", known ? entry.w + " is in your words" : "Add " + entry.w + " to your words");
+    ask.style.left = Math.min(window.innerWidth - 40, last.right + 2) + "px"; ask.style.top = Math.max(4, last.top - 30) + "px";
+    ask.hidden = false;
+  }
+  $("game").addEventListener("click", event => { if (event.target.closest("#game-wordask")) return; tapWord(event); });
+  $("game-wordask").onclick = () => {
+    if (!tapped || $("game-wordask").dataset.added === "true") { hideTap(); return; }
+    writeGame(addStudy(readGame(), tapped)); state = readGame();
+    $("game-wordask-text").textContent = "✓ Added"; $("game-wordask").dataset.added = "true";
+    clearTimeout(hideTap.t); hideTap.t = setTimeout(hideTap, 1100);
+  };
+  for (const type of ["scroll", "resize"]) window.addEventListener(type, () => { if (tapped) hideTap(); }, {passive: true, capture: true});
   const savePreference = (key, value) => {
     settings[key] = value;
     try { const stored = JSON.parse(localStorage.getItem("jp-echo-settings") || "{}"); stored[key] = value; localStorage.setItem("jp-echo-settings", JSON.stringify(stored)); $("game-set-status").textContent = ""; }
@@ -1653,12 +1719,15 @@ async function game() {
     const playable = hears() ? pool : pool.filter(q => q.kind !== "listen");
     const review = hears() ? lower : lower.filter(q => q.kind !== "listen");
     const next = nextRound({pool: playable, review, glyphs, kana, kanji: kanjiFirst && {...kanjiFirst, examples: hears() ? kanjiFirst.examples : kanjiFirst.examples.filter(q => q.kind !== "listen")}, recall: data.recall, state, difficulty: difficulty(), weights: pool === n2Pool ? mixWeights : null, kanjiOrder: pool === n2Pool ? n2KanjiOrder : "", grammarCards: pool === n2Pool && grammarCards.length ? grammarCards : null,
-      boss: pool === n2Pool ? bossQueue({cards: bossAll, state, key: lastBoss?.id || ""}).filter(q => hears() || q.kind !== "listen") : []});
+      boss: pool === n2Pool ? bossQueue({cards: bossAll, state, key: lastBoss?.id || ""}).filter(q => hears() || q.kind !== "listen") : [],
+      mine: mineCards({state, pool: playable, glosses: glossesOf(playable)}).filter(q => hears() || q.kind !== "listen")});
     round = next.round; roundLevel = next.level; warmUp = next.warmUp; recoveryRound = !!next.recovery; beat = next.beat || null; rights = 0; flagged = 0; practiced = 0; bestCombo = 0;
     index = 0; score = 0; streak = 0; misses = []; marks = []; ups = []; roundFlags = [];
     mode("play");
     ask();
   }
+  // Meanings an added word's own card stands against: the pool's, once per pool.
+  const glossCache = new WeakMap(), glossesOf = list => { if (!glossCache.has(list)) glossCache.set(list, list.filter(q => q.kind === "meaning").map(q => q.answer)); return glossCache.get(list); };
   let listenFails = 0, voiceWait = false, ups = [], miniRound = false, readingRound = false, recoveryRound = false;
   const hears = () => sound() && japaneseVoices("ja").length > 0 && listenFails < 2;
   // The round in progress, kept on this device so a closed app or a trip Home
@@ -1686,6 +1755,7 @@ async function game() {
   };
   const gapCard = q => q.kind === "gap" || q.kind === "partgap";
   function ask() {
+    if (tapped) hideTap();
     clearTimeout(timer); locked = false;
     current = round[index];
     if (!current) { review(0); return; }

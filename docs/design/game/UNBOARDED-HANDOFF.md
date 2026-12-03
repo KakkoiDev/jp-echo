@@ -120,3 +120,11 @@ passage, listening, the break, pause, the question grid, results.
 
 Boards at 375 px, light and dark, for the items above, and for each change
 what it touches and a rough size, as on the earlier fix lists.
+
+## Your words (v362, 4 Dec)
+
+Tap any Japanese word in a question, passage or review: it is marked with a light seal wash and a 2 px seal underline,
+and a 30 px round "?" button (washi, seal edge) sits just above its end. Tapping the ? adds the word and the button
+reads "✓ Added" in the indigo chip colours for a second. Settings has a "Your words" group: one row a word (the word in
+the Mincho, then reading · meaning · "n of 3" or "known") with a quiet × to remove it. Scrolling, a new card or a
+screen change clears the mark. Asked of the designer: the mark, the ? and the list row.

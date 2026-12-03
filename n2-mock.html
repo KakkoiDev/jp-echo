@@ -9,7 +9,7 @@
 <link rel="icon" href="./favicon.ico" sizes="32x32"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./apple-touch-icon.png"><link rel="manifest" href="./manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="./styles.css?v=231">
+<link rel="stylesheet" href="./styles.css?v=232">
 </head>
 <body class="n2">
 <main id="n2-main">
@@ -193,6 +193,8 @@
     <div class="qr-grp"><div class="qr-it"><div class="qr-tx">Sound<small>Effects, the review voice, vibration</small></div><button data-ui="button" class="qr-sw" id="game-set-sound" type="button" role="switch" aria-label="Sound" aria-pressed="false"><i></i></button></div></div>
     <div class="qr-gl qr-lbl">Difficulty</div>
     <div class="qr-segwrap"><div class="qr-seg" id="game-set-difficulty" role="radiogroup" aria-label="Difficulty"><button data-ui="button" type="button" role="radio" data-value="easy">Easy<small>more time · ×0.75</small></button><button data-ui="button" type="button" role="radio" data-value="normal">Normal<small>×1</small></button><button data-ui="button" type="button" role="radio" data-value="hard">Hard<small>less time · ×1.25</small></button></div><p class="qr-tiny qr-seghint">Changes the clock only: questions get 1.5×, 1× or 0.7× the time; the boss’s written part the full paper, half or a third. From the next round.</p></div>
+    <div class="qr-gl qr-lbl">Your words</div>
+    <div class="qr-grp qr-grp-tight" id="game-words"><p class="qr-tiny qr-words-empty" id="game-words-empty">Tap a word in any question, passage or review, then the ? beside it. It comes into your rounds until you have answered it right three times.</p><div id="game-words-list"></div></div>
     <div class="qr-gl qr-lbl">Night</div>
     <div class="qr-grp qr-grp-tight"><label class="qr-it"><span class="qr-tx">Bedtime<small>Round ends lead to Evening recall from then until 05:00</small></span><span class="qr-timewrap"><span class="qr-time qr-n" id="game-set-bedtime-shown" aria-hidden="true">23:30</span><input class="qr-timefield" id="game-set-bedtime" type="time" value="23:30" aria-label="Bedtime"></span></label></div>
     <div class="qr-gl qr-lbl">Echo</div>
@@ -205,6 +207,9 @@
     <div class="qr-grp qr-grp-tight"><button data-ui="button" class="qr-it" id="game-set-version" type="button"><span class="qr-tx">Version<small id="game-version-line">Tap to check for an update</small></span><span class="qr-vl qr-n" id="game-version"></span></button></div>
     <p class="qr-tiny" id="game-set-status" role="status"></p>
   </div>
+
+  <div class="qr-wordtap" id="game-wordtap" hidden aria-hidden="true"></div>
+  <button data-ui="button" class="qr-wordask" id="game-wordask" type="button" hidden aria-label="Add this word to your words"><span id="game-wordask-text">?</span></button>
 
   <div id="game-examday" class="qr-panel" hidden>
     <p class="qr-tiny qr-examday-lead">The habits to reread on the morning of the exam.</p>
