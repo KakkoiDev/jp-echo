@@ -76,3 +76,16 @@ test("the screen: a ? beside the tapped word, the list in Settings, the words in
   assert.match(css, /\.qr-wordtap i\{position:fixed/);
   assert.ok(src("../sw.js").includes('"./words.js"') && src("../sw.js").includes('"./words-data.js"'), "the dictionary is precached");
 });
+
+test("Home has one Menu: Settings, Radio, Exam day and the Learning queue, the queue its own screen (owner, 4 Dec)", () => {
+  const html = src("../n2-mock.html"), js = src("../n2-mock.js");
+  assert.match(html, /id="game-menu-open" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="game-menu">/);
+  const menu = html.slice(html.indexOf('id="game-menu"'), html.indexOf("</div>", html.indexOf('id="game-menu"')));
+  assert.deepEqual([...menu.matchAll(/id="(game-[a-z]+-open)"/g)].map(m => m[1]), ["game-settings-open", "game-radio-open", "game-examday-open", "game-queue-open"]);
+  const dock = html.slice(html.indexOf('class="qr-pair"'), html.indexOf('id="game-menu"'));
+  assert.ok(!/game-(settings|radio|examday)-open/.test(dock), "the three buttons left Home's dock");
+  assert.match(html, /<div id="game-queue" class="qr-panel" hidden>[\s\S]*?id="game-words-list"/);
+  const settings = html.slice(html.indexOf('id="game-settings"'), html.indexOf('id="game-queue"'));
+  assert.ok(!settings.includes("game-words-list"), "the queue lives in one place");
+  assert.match(js, /\["game-queue", "queue"\]/); assert.match(js, /\$\("game-queue-open"\)\.onclick = learningQueue/);
+});

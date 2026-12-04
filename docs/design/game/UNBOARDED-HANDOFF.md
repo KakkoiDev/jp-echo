@@ -128,3 +128,10 @@ and a 30 px round "?" button (washi, seal edge) sits just above its end. Tapping
 reads "✓ Added" in the indigo chip colours for a second. Settings has a "Your words" group: one row a word (the word in
 the Mincho, then reading · meaning · "n of 3" or "known") with a quiet × to remove it. Scrolling, a new card or a
 screen change clears the mark. Asked of the designer: the mark, the ? and the list row.
+
+## Home's Menu (v363, 4 Dec)
+
+Radio, Settings and Exam day left Home's dock for one "覧 Menu" button beside Play (the qr-btn2 of the dock). It opens
+a ruled group under it (qr-grp rows, glyph then label, left-aligned): 設 Settings, 音 Radio, 試 Exam day, 習 Learning
+queue with the number of words still to learn at the right. The Learning queue is now its own screen, pushed like
+Settings. Asked of the designer: the Menu button, the open list and the queue screen.

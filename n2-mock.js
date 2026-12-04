@@ -1205,7 +1205,7 @@ async function game() {
   // says so on the button. home() fills the rest when the pool is ready, and start() takes Play over.
   const playButton = $("game-home-play"), version = servingVersion();
   const settingUp = () => { $("game-play-sub").textContent = "Setting up the cards…"; };
-  if (params.get("panel") !== "radio") { $("game").dataset.mode = "home"; for (const id of ["game-settings", "game-radio", "game-examday", "game-play", "game-review", "game-done"]) $(id).hidden = true; $("game-home").hidden = false; }
+  if (params.get("panel") !== "radio") { $("game").dataset.mode = "home"; for (const id of ["game-settings", "game-radio", "game-examday", "game-queue", "game-play", "game-review", "game-done"]) $(id).hidden = true; $("game-home").hidden = false; }
   playButton.setAttribute("aria-busy", "true"); playButton.onclick = settingUp;
   await materials();
   const data = await report();
@@ -1289,7 +1289,7 @@ async function game() {
   const sound = () => peekGame().sound !== false;
   const difficulty = () => difficultyOf(settings.gameDifficulty);
   let tapped = null; // the word marked for Your words (tapWord), declared before mode() clears it
-  const mode = m => { if (tapped) hideTap(); root.dataset.mode = m; $("game-rank").hidden = m !== "home"; if (m !== "done") { root.dataset.best = "false"; root.dataset.late = "false"; } if (m !== "review") root.dataset.held = "false"; for (const [id, on] of [["game-home", "home"], ["game-settings", "settings"], ["game-radio", "radio"], ["game-examday", "examday"], ["game-play", "play"], ["game-review", "review"], ["game-done", "done"]]) $(id).hidden = m !== on; };
+  const mode = m => { if (tapped) hideTap(); closeMenu(); root.dataset.mode = m; $("game-rank").hidden = m !== "home"; if (m !== "done") { root.dataset.best = "false"; root.dataset.late = "false"; } if (m !== "review") root.dataset.held = "false"; for (const [id, on] of [["game-home", "home"], ["game-settings", "settings"], ["game-radio", "radio"], ["game-examday", "examday"], ["game-queue", "queue"], ["game-play", "play"], ["game-review", "review"], ["game-done", "done"]]) $(id).hidden = m !== on; };
   // The game's own settings, inside the game (owner, 26 Nov): leaving for
   // Echo's Settings pulled the player out of the app. They write the same
   // keys Echo's Settings does (jp-echo-settings), each on change.
@@ -1302,9 +1302,23 @@ async function game() {
     // The rank has no setting (owner, 27 Nov): it starts at N5 for a new player and only the boss moves it.
     setSeg("game-set-difficulty", difficulty()); $("game-set-bedtime").value = settings.gameBedtime || "23:30"; $("game-set-bedtime-shown").textContent = $("game-set-bedtime").value;
     setSwitch("game-set-sound", sound()); setSwitch("game-set-start", !!settings.startGame); $("game-set-status").textContent = "";
-    paintWords();
     checkUpdate();
   }
+  // One Menu button on Home (owner, 4 Dec): Settings, Radio, Exam day and the Learning queue, in a list under it.
+  function closeMenu() { const menu = document.getElementById("game-menu"); if (menu && !menu.hidden) { menu.hidden = true; $("game-menu-open").setAttribute("aria-expanded", "false"); } }
+  $("game-menu-open").onclick = event => {
+    event.stopPropagation();
+    const menu = $("game-menu"), open = menu.hidden;
+    menu.hidden = !open; $("game-menu-open").setAttribute("aria-expanded", String(open));
+    if (open) { const n = studyList(readGame()).filter(e => !e.done).length; $("game-queue-count").textContent = n ? String(n) : ""; menu.scrollIntoView({block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}); }
+  };
+  document.addEventListener("click", event => { if (!event.target.closest?.("#game-menu, #game-menu-open")) closeMenu(); });
+  function learningQueue() {
+    mode("queue"); $("game-title").textContent = "Learning queue";
+    $("game-back").href = "?view=game"; $("game-back").setAttribute("aria-label", "Back to Quick round home"); $("game-back").onclick = e => { e.preventDefault(); home(); };
+    paintWords();
+  }
+  $("game-queue-open").onclick = learningQueue;
   // Your words (owner, 4 Dec): the list, newest first, each with its reading, meaning and how far it has come.
   function paintWords() {
     const list = studyList(readGame());

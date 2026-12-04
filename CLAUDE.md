@@ -1077,7 +1077,13 @@ Before considering the change complete:
   sentence and a reading card (`mw:`/`mr:`, no target, so no recall record).
   They take the first `MINE_PLACES` (3) places, ahead of the boss's misses, until
   answered right `MINE_DONE` (3) times; they stay listed as known. Settings →
-  Learning queue lists them with a remove button; the ? confirms "✓ Added to your learning queue". Built without a board.
+  the Learning queue screen (Home → Menu) lists them with a remove button; the ? confirms "✓ Added to your learning queue". Built without a board.
+- **Home has one Menu (owner, 4 Dec, v363).** `#game-menu-open` (覧 Menu) beside
+  Play opens a ruled list under it, `#game-menu`: 設 Settings, 音 Radio, 試 Exam
+  day, 習 Learning queue (with the count still to learn). A tap elsewhere or any
+  screen change closes it. The Learning queue is its own screen (`#game-queue`,
+  mode `queue`), no longer in Settings. This replaces "Home is Play, Radio,
+  Settings" above. Built without a board.
 - Bump `CACHE` in `sw.js` (and the `styles.css?v=` query) with any shipped
   change to precached files; `test/pwa.test.js` follows the current name.
 
