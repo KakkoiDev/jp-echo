@@ -8,7 +8,7 @@ export const COACH = Object.freeze({
   V1: "Readings: the traps are one sound off: voiced or not (か/が), long vowel or not (こう/こ), small っ or not. Check those three.",
   V2: "Spelling: the wrong kanji share a part or a sound with the right one. Picture what each kanji means, not how it looks.",
   V3: "Word parts: say the whole word with each part (無責任, 非常識, 未経験). The one you have heard before is the answer.",
-  V4: "Gap words: read the words right around the gap. What goes with them decides, not the whole sentence.",
+  V4: "Gap words: only the words right next to the gap decide. Look for the set phrase (〜を果たす, 〜が生じる).",
   V5: "Same meaning: put each choice in place of the underlined word. Drop any that changes the tense, the negation or the feeling.",
   V6: "Usage: the wrong sentences use the word where a look-alike belongs (破る a promise, 担う a duty). Ask what the word does, then find the sentence where it does that.",
   G7: "Grammar form: read what comes after the gap first. What it joins (a ない-stem, a noun, a plain form) rules out choices before meaning does.",
@@ -20,10 +20,10 @@ export const COACH = Object.freeze({
   R13: "The writer's opinion is near the end, often after でも or しかし, or in ～のではないだろうか.",
   R14: "Information search: read the question's conditions first, then scan the table. The trap hides in a ※ note or an exception.",
   L1: "What to do: the answer is what happens first or next. A change of plan (やっぱり, じゃあ, それより) overrides what came before.",
-  L2: "Key point: you hear the question first, so hold its key word. The reason comes after 実は or でも, not in the first sentence.",
+  L2: "Key point: you hear the question first, so hold its key word, and use the time to see what differs between the options. The reason comes after 実は or でも, not first.",
   L3: "Summary: no question first. Catch the speaker's position: it usually comes at the end.",
   L4: "Quick reply: a choice that repeats a word you just heard is often the trap. Judge the intention: a request, an apology, an offer?",
-  L5: "Comparing options: note the options as they come, then which one each person chooses.",
+  L5: "Comparing options: notes in a grid (options × people), then mark what each person picks. The first option mentioned is often rejected.",
 });
 
 // Which 問題 a card stands for. Paper and boss cards carry `mondai` (and `heard` for listening); round cards by kind.
@@ -82,10 +82,39 @@ export function roundPace(timeouts = 0) {
 }
 
 // The exam-day sheet: the same habits, short, to reread on the morning of the exam.
+// The full advice of 5 Dec (owner: "update the advice page with all the advices you just gave me"): the rules for the
+// whole paper, then one tip per 問題, its number first.
 export const EXAM_DAY = Object.freeze([
-  {ja: "時間", title: "Time", tips: ["Written: 105 min. Vocabulary and grammar in about 25, reading in about 80.", "40 s at most on a vocabulary question: guess, mark it, move on.", "Never leave a blank: a guess costs nothing.", "Each section needs 19 of 60 on its own."]},
-  {ja: "語彙", title: "Vocabulary", tips: ["Readings: voiced, long vowel, small っ: the traps are one sound off.", "Usage (問題6): the wrong sentences use a look-alike's meaning.", "Same meaning: try each choice in place; drop any that flips tense or negation."]},
-  {ja: "文法", title: "Grammar", tips: ["Read what follows the gap first: what it joins rules out choices.", "★ can be on any blank: build the whole line from both ends, then count to ★.", "Connectives: name the relation (turn, add, cause, restate) before the choices."]},
-  {ja: "読解", title: "Reading", tips: ["Question first, then its line.", "A choice that copies the passage is often the trap.", "Answers follow the passage's order.", "A and B: each writer's position on the asked point.", "Opinion: near the end, after でも or しかし.", "Information search: conditions first; the trap is in ※."]},
-  {ja: "聴解", title: "Listening", tips: ["What to do: first or next; やっぱり and じゃあ change the plan.", "Key point: hold the question's word; the reason comes after 実は or でも.", "Summary: the position comes at the end.", "Quick reply: a repeated word is the sound trap.", "Comparing options: note each option, then who picks which."]},
+  {ja: "時間", title: "Time and rules", tips: [
+    "Never leave a blank: a wrong answer costs nothing, so guess on every question you cannot solve.",
+    "Fill in the answer sheet as you go, never all at the end.",
+    "Written paper, 105 min: vocabulary and grammar in about 25–30, the rest for reading. A hard grammar question: guess, mark it, move on.",
+    "Listening has no going back: miss one, let it go, be ready for the next.",
+    "Each section needs 19 of 60 on its own, and 90 of 180 in all."]},
+  {ja: "語彙", title: "Vocabulary", tips: [
+    "問題1 Kanji reading: the wrong options are one sound off: voiced or not (か/が), long vowel or not (こう/こ), small っ or not. Check those three first.",
+    "問題2 Writing in kanji: the wrong kanji share a part or a sound with the right one. Think of what each kanji means, not how it looks.",
+    "問題3 Word parts: say the whole word with each option (未経験, 非常識, 無責任). The one you have heard before wins.",
+    "問題4 Fill the gap: only the words right next to the gap decide. Look for the set phrase (〜を果たす, 〜が生じる).",
+    "問題5 Closest meaning: put each option in place of the underlined word. Drop any that changes the tense, the negation or the feeling.",
+    "問題6 Usage: the wrong sentences use the word where a look-alike belongs. Read all four before picking: the odd one out often sounds nearly right."]},
+  {ja: "文法", title: "Grammar", tips: [
+    "問題7 Grammar form: read what comes after the gap first. What it attaches to (noun, ない-stem, plain form) often removes two options before meaning does.",
+    "問題8 ★ order: ★ can be on any blank. Fix the ends first (the tile after the text before, the tile that joins the text after), fit the middle, then count to ★.",
+    "問題8: a grammar pattern split across tiles (〜わけには + いかない) usually stays together.",
+    "問題9 Grammar in a passage: before the options, name how the sentences around the gap relate: a turn (しかし), an addition (また), a cause (そのため), a restatement (つまり). Pick the word with that job."]},
+  {ja: "読解", title: "Reading", tips: [
+    "All reading: question first, then hunt for its line. The right option says that line in other words; one that copies the passage word for word is often the trap.",
+    "Absolute words (必ず, すべて, まったく) in an option are usually wrong.",
+    "問題10 Short passages: the answer is usually in one sentence. Find it and stop.",
+    "問題11 Medium passages: answers come in the passage's order: question 2's comes after question 1's.",
+    "問題12 A and B: read only for each writer's position on the point asked. An option true of only one writer is the trap when the question asks what both say.",
+    "問題13 Long opinion text: the writer's view is near the end, after でも or しかし, or in 〜のではないだろうか or 〜べきだ.",
+    "問題14 Information search: the question's conditions first (who, when, how much), then scan the table. The trap hides in a ※ note or an exception. Fast points: do it early if time is short."]},
+  {ja: "聴解", title: "Listening", tips: [
+    "問題1 What to do: the answer is what happens first or next, not everything mentioned. A change of plan (やっぱり, じゃあ, それより) cancels what came before.",
+    "問題2 Key point: use the time to read the options and see what differs between them. The real reason comes after 実は or でも, not first.",
+    "問題3 Summary: no question first. Listen for the speaker's position: it usually comes at the end.",
+    "問題4 Quick reply: the fastest points. An option that repeats a word you just heard is usually the trap. Judge what the speaker is doing: asking, apologising, offering, complaining in a roundabout way. Decide at once, clear your head.",
+    "問題5 Comparing options: notes in a grid (options × people), then mark what each person picks. The first option mentioned is often rejected."]},
 ]);

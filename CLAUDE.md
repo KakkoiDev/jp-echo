@@ -1091,6 +1091,9 @@ Before considering the change complete:
   fixes both ends, builds the line and counts to ★ (`orderTrick`), and the coach's
   G8 tip and the exam-day sheet say the same. This replaces v316's "always the
   third slot" and `ORDER_STAR`.
+  The exam-day sheet (Home → Menu → Exam day, `EXAM_DAY`) holds the full advice
+  of 5 Dec: the rules for the paper, then one tip per 問題 (vocabulary 1–6,
+  grammar 7–9, reading 10–14, listening 1–5), its label in bold.
 - Bump `CACHE` in `sw.js` (and the `styles.css?v=` query) with any shipped
   change to precached files; `test/pwa.test.js` follows the current name.
 

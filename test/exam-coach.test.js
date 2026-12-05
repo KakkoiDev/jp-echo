@@ -40,7 +40,11 @@ test("pacing: a quarter of the written clock for vocabulary and grammar, and adv
 
 test("the exam-day sheet covers time and the four sections", () => {
   assert.deepEqual(EXAM_DAY.map(g => g.ja), ["時間", "語彙", "文法", "読解", "聴解"]);
-  assert.ok(EXAM_DAY.every(g => g.tips.length >= 3 && g.tips.every(t => t.length <= 90)));
+  assert.ok(EXAM_DAY.every(g => g.tips.length >= 3 && g.tips.every(t => t.length <= 240)));
+  // Owner, 5 Dec: the full advice, one tip per 問題: vocabulary 1–6, grammar 7–9, reading 10–14, listening 1–5.
+  const has = (ja, n) => EXAM_DAY.find(g => g.ja === ja).tips.some(t => t.startsWith("問題" + n + " "));
+  for (const [ja, ns] of [["語彙", [1, 2, 3, 4, 5, 6]], ["文法", [7, 8, 9]], ["読解", [10, 11, 12, 13, 14]], ["聴解", [1, 2, 3, 4, 5]]]) for (const n of ns) assert.ok(has(ja, n), ja + " 問題" + n);
+  assert.ok(!JSON.stringify(EXAM_DAY).match(/third of four|always (the )?third/), "★ is on any blank");
 });
 
 test("the screens: coach after a miss only, the round-end pace, the intro pace, the results advice, the nudge, the sheet", () => {

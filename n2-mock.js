@@ -1396,7 +1396,8 @@ async function game() {
     mode("examday"); $("game-title").textContent = "Exam day";
     $("game-back").href = "?view=game"; $("game-back").setAttribute("aria-label", "Back to Quick round home"); $("game-back").onclick = e => { e.preventDefault(); home(); };
     $("game-examday-list").replaceChildren(...EXAM_DAY.flatMap(g => [el("div", {class: "qr-gl qr-lbl"}, el("span", {lang: "ja", text: g.ja}), " · " + g.title),
-      el("div", {class: "qr-grp qr-grp-tight"}, ...g.tips.map(tip => el("div", {class: "qr-it"}, el("span", {class: "qr-tx", lang: "en", text: tip}))))]));
+      el("div", {class: "qr-grp qr-grp-tight"}, ...g.tips.map(tip => { const head = tip.match(/^(問題\d+[^:]*:|All reading:)\s*/);
+        return el("div", {class: "qr-it"}, el("span", {class: "qr-tx", lang: "en"}, ...(head ? [el("b", {text: head[1] + " "}), tip.slice(head[0].length)] : [tip]))); }))]));
   }
   $("game-examday-open").onclick = examDay;
   // Board 11 · C: Radio, pushed from Home; D: the night screen, black in both themes.
