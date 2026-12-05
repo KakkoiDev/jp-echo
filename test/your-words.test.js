@@ -81,7 +81,7 @@ test("Home has one Menu: Settings, Radio, Exam day and the Learning queue, the q
   const html = src("../n2-mock.html"), js = src("../n2-mock.js");
   assert.match(html, /id="game-menu-open" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="game-menu">/);
   const menu = html.slice(html.indexOf('id="game-menu"'), html.indexOf("</div>", html.indexOf('id="game-menu"')));
-  assert.deepEqual([...menu.matchAll(/id="(game-[a-z]+-open)"/g)].map(m => m[1]), ["game-settings-open", "game-radio-open", "game-examday-open", "game-queue-open"]);
+  assert.deepEqual([...menu.matchAll(/id="(game-[a-z]+-open)"/g)].map(m => m[1]), ["game-settings-open", "game-radio-open", "game-examday-open", "game-deck-open", "game-queue-open"]);
   const dock = html.slice(html.indexOf('class="qr-pair"'), html.indexOf('id="game-menu"'));
   assert.ok(!/game-(settings|radio|examday)-open/.test(dock), "the three buttons left Home's dock");
   assert.match(html, /<div id="game-queue" class="qr-panel" hidden>[\s\S]*?id="game-words-list"/);

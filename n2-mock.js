@@ -10,7 +10,7 @@ import {recognitionFactory} from "./speech.js";
 import {speakOnce,speakAndWait,japaneseVoices,RadioPlayer,NoiseBed} from "./speech.js";
 import {RADIO_DEFAULTS,RADIO_PHASE_COPY,clockAt,radioPhase,radioPlan,radioSteps} from "./radio.js";
 import {readNights, nightComparison, comparisonLine, eveningRecall, EVENING_SOURCE, nightPlan, nightRecord, keepNight, NIGHT_KEY} from "./n2-night.js";
-import {addStudy, removeStudy, studyList, mineCards, MINE_DONE, dialogCards, skipBoss, exposedPapers, stepAfter, STEP_LABEL, nextRung, miniPlayed, READING, readingBlock, readingDue, readingDone, MINI, miniDue, miniDone, miniBonus, speedSeconds, bossWritten, kanaCards, kanjiCards, askableKanji, SPRINT, sprintCards, sprintRound, kanjiOrderOf, skillWeights, kindWeights, flagCard, endRest, bossCards, bossQueue, bossReview, partRows, cutUnderline, provedBy, PROVED_MS, heardGap, grammarBlockCard, grammarCoverage, kanjiCoverage, levelCoverage, isCovered, aheadLevel, applyBoss, verdictLine, rankOf, setRank, rankLevels, hasBoss, RANKS, inSlump, itemLevel, levelAfter, ITEM_LEVEL, gamePool, choicesFor, pickRound, nextRound, levelOf, bonusPoints, atBedtime, bossProgress, takeBoss, resting, runTable, runClock, answerSpeech, patternVoice, BOSS_MINUTES, DIFFICULTY, difficultyOf, BOSS_EVERY, scoreAnswer, recallsMiss, rememberAnswer, rememberRound, today as gameToday, lastDays, ranking, bossSet, GAME_KEY, GAME_SOURCE, KIND_LABEL, REVIEW_SECONDS, DAILY_GOAL, PAUSE} from "./n2-game.js";
+import {grammarDeck, addStudy, removeStudy, studyList, mineCards, MINE_DONE, dialogCards, skipBoss, exposedPapers, stepAfter, STEP_LABEL, nextRung, miniPlayed, READING, readingBlock, readingDue, readingDone, MINI, miniDue, miniDone, miniBonus, speedSeconds, bossWritten, kanaCards, kanjiCards, askableKanji, SPRINT, sprintCards, sprintRound, kanjiOrderOf, skillWeights, kindWeights, flagCard, endRest, bossCards, bossQueue, bossReview, partRows, cutUnderline, provedBy, PROVED_MS, heardGap, grammarBlockCard, grammarCoverage, kanjiCoverage, levelCoverage, isCovered, aheadLevel, applyBoss, verdictLine, rankOf, setRank, rankLevels, hasBoss, RANKS, inSlump, itemLevel, levelAfter, ITEM_LEVEL, gamePool, choicesFor, pickRound, nextRound, levelOf, bonusPoints, atBedtime, bossProgress, takeBoss, resting, runTable, runClock, answerSpeech, patternVoice, BOSS_MINUTES, DIFFICULTY, difficultyOf, BOSS_EVERY, scoreAnswer, recallsMiss, rememberAnswer, rememberRound, today as gameToday, lastDays, ranking, bossSet, GAME_KEY, GAME_SOURCE, KIND_LABEL, REVIEW_SECONDS, DAILY_GOAL, PAUSE} from "./n2-game.js";
 import {signposts} from "./n2-connectives.js";
 import {coachFor, roundPace, paceLine, paceAdvice, PACE, EXAM_DAY} from "./exam-coach.js";
 import {createLevels} from "./jlpt-levels.js";
@@ -1205,7 +1205,7 @@ async function game() {
   // says so on the button. home() fills the rest when the pool is ready, and start() takes Play over.
   const playButton = $("game-home-play"), version = servingVersion();
   const settingUp = () => { $("game-play-sub").textContent = "Setting up the cards…"; };
-  if (params.get("panel") !== "radio") { $("game").dataset.mode = "home"; for (const id of ["game-settings", "game-radio", "game-examday", "game-queue", "game-play", "game-review", "game-done"]) $(id).hidden = true; $("game-home").hidden = false; }
+  if (params.get("panel") !== "radio") { $("game").dataset.mode = "home"; for (const id of ["game-settings", "game-radio", "game-examday", "game-queue", "game-deck", "game-play", "game-review", "game-done"]) $(id).hidden = true; $("game-home").hidden = false; }
   playButton.setAttribute("aria-busy", "true"); playButton.onclick = settingUp;
   await materials();
   const data = await report();
@@ -1289,7 +1289,7 @@ async function game() {
   const sound = () => peekGame().sound !== false;
   const difficulty = () => difficultyOf(settings.gameDifficulty);
   let tapped = null; // the word marked for Your words (tapWord), declared before mode() clears it
-  const mode = m => { if (tapped) hideTap(); closeMenu(); root.dataset.mode = m; $("game-rank").hidden = m !== "home"; if (m !== "done") { root.dataset.best = "false"; root.dataset.late = "false"; } if (m !== "review") root.dataset.held = "false"; for (const [id, on] of [["game-home", "home"], ["game-settings", "settings"], ["game-radio", "radio"], ["game-examday", "examday"], ["game-queue", "queue"], ["game-play", "play"], ["game-review", "review"], ["game-done", "done"]]) $(id).hidden = m !== on; };
+  const mode = m => { if (tapped) hideTap(); closeMenu(); root.dataset.mode = m; $("game-rank").hidden = m !== "home"; if (m !== "done") { root.dataset.best = "false"; root.dataset.late = "false"; } if (m !== "review") root.dataset.held = "false"; for (const [id, on] of [["game-home", "home"], ["game-settings", "settings"], ["game-radio", "radio"], ["game-examday", "examday"], ["game-queue", "queue"], ["game-deck", "deck"], ["game-play", "play"], ["game-review", "review"], ["game-done", "done"]]) $(id).hidden = m !== on; };
   // The game's own settings, inside the game (owner, 26 Nov): leaving for
   // Echo's Settings pulled the player out of the app. They write the same
   // keys Echo's Settings does (jp-echo-settings), each on change.
@@ -1310,7 +1310,7 @@ async function game() {
     event.stopPropagation();
     const menu = $("game-menu"), open = menu.hidden;
     menu.hidden = !open; $("game-menu-open").setAttribute("aria-expanded", String(open));
-    if (open) { const n = studyList(readGame()).filter(e => !e.done).length; $("game-queue-count").textContent = n ? String(n) : ""; menu.scrollIntoView({block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}); }
+    if (open) { const n = studyList(readGame()).filter(e => !e.done).length; $("game-queue-count").textContent = n ? String(n) : ""; $("game-deck-where").textContent = deckPlace() ? (deckPlace() + 1) + " / " + inventory.grammar.length : ""; menu.scrollIntoView({block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}); }
   };
   document.addEventListener("click", event => { if (!event.target.closest?.("#game-menu, #game-menu-open")) closeMenu(); });
   function learningQueue() {
@@ -1319,6 +1319,39 @@ async function game() {
     paintWords();
   }
   $("game-queue-open").onclick = learningQueue;
+  // The grammar deck (owner, 5 Dec): every N2 pattern, one after another, to read through fast: its meaning, the
+  // deck's sentence with furigana and its English, the pieces, the look-alikes. Never asked, never scored. Where the
+  // reader stopped is kept on this device (DECK_KEY).
+  const DECK_KEY = "echo-n2-grammar-deck";
+  let deck = null, deckAt = 0;
+  const deckPlace = () => { try { return Math.max(0, Number(localStorage.getItem(DECK_KEY)) || 0); } catch { return 0; } };
+  async function grammarDeckPanel() {
+    mode("deck"); $("game-title").textContent = "Grammar deck";
+    $("game-back").href = "?view=game"; $("game-back").setAttribute("aria-label", "Back to Quick round home"); $("game-back").onclick = e => { e.preventDefault(); home(); };
+    if (!deck) { const [examples, blocks] = await Promise.all([deckExamples(), json("./n2-grammar-blocks.json").catch(() => null)]); deck = grammarDeck({inventory, examples, blocks}); }
+    deckAt = Math.min(deckPlace(), deck.length - 1); paintDeck();
+  }
+  function paintDeck() {
+    const g = deck[deckAt]; if (!g) return;
+    try { localStorage.setItem(DECK_KEY, String(deckAt)); } catch {}
+    $("game-deck-count").textContent = (deckAt + 1) + " / " + deck.length;
+    $("game-deck-fill").style.width = ((deckAt + 1) / deck.length * 100) + "%";
+    $("game-deck-name").textContent = g.name; $("game-deck-meaning").textContent = g.meaning;
+    $("game-deck-ja").replaceChildren(...exampleNodes(g.ja, patternNeedles(g.name))); $("game-deck-en").textContent = g.en;
+    $("game-deck-parts").hidden = !g.pieces.length;
+    $("game-deck-partlist").replaceChildren(...(g.pieces.length ? partList(g.pieces) : []));
+    $("game-deck-literal").textContent = g.literal ? "Literally: " + g.literal : "";
+    $("game-deck-apart").hidden = !g.apart.length;
+    $("game-deck-apart").replaceChildren(...(g.apart.length ? [el("b", {text: "Close in meaning: "}), ...g.apart.flatMap((a, i) => [i ? " · " : "", el("span", {lang: "ja", text: a.name}), " (" + a.meaning + ")"])] : []));
+    $("game-deck-prev").disabled = deckAt === 0; $("game-deck-next").textContent = deckAt === deck.length - 1 ? "Start again" : "Next";
+    window.scrollTo(0, 0);
+  }
+  const deckMove = step => { if (!deck) return; deckAt = step > 0 && deckAt === deck.length - 1 ? 0 : Math.max(0, Math.min(deck.length - 1, deckAt + step)); paintDeck(); };
+  $("game-deck-open").onclick = grammarDeckPanel;
+  $("game-deck-prev").onclick = () => deckMove(-1);
+  $("game-deck-next").onclick = () => deckMove(1);
+  $("game-deck-say").onclick = () => { const g = deck?.[deckAt]; if (g) say(g.ja); };
+  document.addEventListener("keydown", e => { if (root.dataset.mode !== "deck") return; if (e.key === "ArrowRight") deckMove(1); if (e.key === "ArrowLeft") deckMove(-1); });
   // Your words (owner, 4 Dec): the list, newest first, each with its reading, meaning and how far it has come.
   function paintWords() {
     const list = studyList(readGame());

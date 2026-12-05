@@ -9,7 +9,7 @@
 <link rel="icon" href="./favicon.ico" sizes="32x32"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./apple-touch-icon.png"><link rel="manifest" href="./manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="./styles.css?v=233">
+<link rel="stylesheet" href="./styles.css?v=234">
 </head>
 <body class="n2">
 <main id="n2-main">
@@ -186,7 +186,7 @@
       <button data-ui="button" class="qr-btn2" id="game-home-play2" type="button" hidden>Play a round first</button>
       <button data-ui="button" class="qr-btn2" id="game-home-skip" type="button" hidden>Skip it, start a new run</button>
       <div class="qr-pair"><button data-ui="button" class="qr-btn2" id="game-home-play3" type="button" hidden>Play anyway</button><button data-ui="button" class="qr-btn2" id="game-menu-open" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="game-menu"><span class="qr-glyph" lang="ja" aria-hidden="true">覧</span>Menu</button></div>
-      <div class="qr-grp qr-grp-tight qr-menu" id="game-menu" hidden><button data-ui="button" class="qr-it" id="game-settings-open" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">設</span>Settings</button><button data-ui="button" class="qr-it" id="game-radio-open" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">音</span>Radio</button><button data-ui="button" class="qr-it" id="game-examday-open" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">試</span>Exam day</button><button data-ui="button" class="qr-it" id="game-queue-open" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">習</span>Learning queue<span class="qr-vl qr-n" id="game-queue-count"></span></button></div>
+      <div class="qr-grp qr-grp-tight qr-menu" id="game-menu" hidden><button data-ui="button" class="qr-it" id="game-settings-open" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">設</span>Settings</button><button data-ui="button" class="qr-it" id="game-radio-open" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">音</span>Radio</button><button data-ui="button" class="qr-it" id="game-examday-open" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">試</span>Exam day</button><button data-ui="button" class="qr-it" id="game-deck-open" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">文</span>Grammar deck<span class="qr-vl qr-n" id="game-deck-where"></span></button><button data-ui="button" class="qr-it" id="game-queue-open" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">習</span>Learning queue<span class="qr-vl qr-n" id="game-queue-count"></span></button></div>
     </div>
   </div>
 
@@ -209,6 +209,18 @@
 
   <div class="qr-wordtap" id="game-wordtap" hidden aria-hidden="true"></div>
   <button data-ui="button" class="qr-wordask" id="game-wordask" type="button" hidden aria-label="Add this word to your learning queue"><span id="game-wordask-text">?</span></button>
+
+  <div id="game-deck" class="qr-panel" hidden>
+    <div class="qr-deckhead"><span class="qr-tiny qr-n" id="game-deck-count"></span><span class="qr-deckbar"><span id="game-deck-fill"></span></span></div>
+    <div class="qr-hero">
+      <p class="qr-word" id="game-deck-name" lang="ja"></p>
+      <p class="qr-mean" id="game-deck-meaning"></p>
+    </div>
+    <div class="qr-ex"><p class="qr-exs" lang="ja" id="game-deck-ja"></p><p class="qr-exe" id="game-deck-en"></p></div>
+    <div class="qr-ex qr-reviewparts" id="game-deck-parts" hidden><div class="qr-grammar-parts" id="game-deck-partlist"></div><p class="qr-literal" id="game-deck-literal"></p></div>
+    <p class="qr-tiny qr-deckapart" id="game-deck-apart" hidden></p>
+    <div class="qr-pair qr-deckacts"><button data-ui="button" class="qr-btn2" id="game-deck-prev" type="button">Previous</button><button data-ui="button" class="qr-btn2" id="game-deck-say" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">声</span>Hear it</button><button data-ui="button" class="qr-btn2 qr-decknext" id="game-deck-next" type="button">Next</button></div>
+  </div>
 
   <div id="game-queue" class="qr-panel" hidden>
     <p class="qr-tiny qr-words-empty" id="game-words-empty">Tap a word in any question, passage or review, then the ? beside it. It comes into your rounds until you have answered it right three times; remove one here with ×.</p>

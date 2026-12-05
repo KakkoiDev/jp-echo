@@ -135,3 +135,7 @@ Radio, Settings and Exam day left Home's dock for one "覧 Menu" button beside P
 a ruled group under it (qr-grp rows, glyph then label, left-aligned): 設 Settings, 音 Radio, 試 Exam day, 習 Learning
 queue with the number of words still to learn at the right. The Learning queue is now its own screen, pushed like
 Settings. Asked of the designer: the Menu button, the open list and the queue screen.
+
+A 文 Grammar deck row joined the Menu (v365). It opens a pushed panel that reads through all 221 N2 patterns: a count and
+a thin fill bar, the pattern large (qr-word), its meaning, the example card with furigana and English, the parts list
+(partList) and "Close in meaning", then Previous · 声 Hear it · Next. Asked of the designer: the deck card and its controls.

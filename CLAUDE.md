@@ -1094,6 +1094,14 @@ Before considering the change complete:
   The exam-day sheet (Home → Menu → Exam day, `EXAM_DAY`) holds the full advice
   of 5 Dec: the rules for the paper, then one tip per 問題 (vocabulary 1–6,
   grammar 7–9, reading 10–14, listening 1–5), its label in bold.
+- **The grammar deck (owner, 5 Dec, v365: "it only speedruns through all the
+  grammar").** Menu → 文 Grammar deck (`#game-deck`, mode `deck`): every N2
+  pattern of `n2-inventory.json` in its order (`grammarDeck`, n2-game.js), one
+  card each: the pattern, its meaning (`GLOSS_FIX` first), its deck sentence
+  with furigana and English, its parts from n2-grammar-blocks.json where every
+  part has a gloss, and the look-alikes of `GRAMMAR_CONFUSABLE`. Previous / Next
+  (← →), Hear it; the place is kept in localStorage `echo-n2-grammar-deck`. It is
+  reading only: it writes no game state and no recall evidence. Built without a board.
 - Bump `CACHE` in `sw.js` (and the `styles.css?v=` query) with any shipped
   change to precached files; `test/pwa.test.js` follows the current name.
 

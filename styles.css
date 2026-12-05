@@ -2564,6 +2564,14 @@ body[data-view=game] .n2-game{position:fixed;inset:0;box-sizing:border-box;width
 .qr-menu .qr-glyph{font-size:18px;line-height:1;width:22px;text-align:center}
 .qr-menu .qr-vl{margin-left:auto}
 #game-queue .qr-words-empty{padding:4px 0 12px}
+/* The grammar deck (owner, 5 Dec; built without a board): the review card's hero, sentence and parts, read in order. */
+.qr-deckhead{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.qr-deckbar{flex:1;height:6px;border-radius:3px;background:var(--hairline);overflow:hidden}
+.qr-deckbar span{display:block;height:100%;background:var(--sumi);transition:width .2s}
+.qr-deckapart{margin:16px 2px 0;line-height:1.6}
+.qr-deckacts{margin-top:22px}
+.n2-game .qr-decknext{border-color:var(--sumi)}
+.n2-game .qr-deckacts .qr-btn2:disabled{opacity:.4}
 .qr-pair .qr-btn2{flex:1;text-decoration:none}
 .qr-evening{display:flex;align-items:center;gap:10px;margin-top:14px;min-height:48px;padding:0 12px;border-radius:12px;background:var(--right-tint);color:var(--right);text-decoration:none;font-size:14px;font-weight:700}
 .qr-evening span{flex:1}.qr-evening svg{color:var(--right)}

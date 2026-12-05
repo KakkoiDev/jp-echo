@@ -1231,6 +1231,22 @@ function made(e, pool, glosses, random) {
   return out;
 }
 
+// ---- The grammar deck (owner, 5 Dec: "a grammar deck with all the grammars in N2 … it only speedruns through all the
+// grammar with example sentence and English translation and explanation") ----
+// Every N2 pattern in the list's order, never asked, never scored: its name, its meaning (reviewed where GLOSS_FIX
+// has one), the deck's sentence and its English, the pattern piece by piece with the literal reading
+// (n2-grammar-blocks.json), and the look-alikes not to confuse it with (GRAMMAR_CONFUSABLE).
+export function grammarDeck({inventory, examples = new Map(), blocks = null} = {}) {
+  const names = new Map((inventory?.grammar || []).map(([key, name, meaning]) => [key, {name: String(name).replace(/[〜～]/g, "〜"), meaning: GLOSS_FIX["g:" + key] || meaning}]));
+  return (inventory?.grammar || []).map(([key]) => {
+    const {name, meaning} = names.get(key), ex = (examples.get(JSON.stringify(["grammar", key])) || [])[0] || null;
+    const pattern = blocks?.patterns?.[key];
+    const pieces = (pattern?.parts || []).map(p => ({text: p.text, gloss: p.gloss || blocks?.blocks?.[p.block]?.gloss || ""}));
+    const apart = [...new Set(GRAMMAR_CONFUSABLE.filter(g => g.includes(key)).flat().filter(k => k !== key && names.has(k)))].map(k => names.get(k));
+    return {key, name, meaning, ja: ex?.ja || "", en: ex?.en || "", pieces: pieces.length > 1 && pieces.every(p => p.gloss) ? pieces : [], literal: pieces.length > 1 ? pattern?.literal || "" : "", apart};
+  });
+}
+
 // ---- The mix follows the last boss ----
 // A learner's weak section gets more of the round, the strong one less
 // (owner, 27 Nov: for every learner, from the relative result of the last
