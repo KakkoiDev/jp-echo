@@ -1108,6 +1108,12 @@ Before considering the change complete:
   rounds' kanji cards (`kanjiCards` → `kanjiDeck`, n2-game.js) in N2's order
   (`kanjiOrderOf`), then the N2 level's other kanji; each with its meanings,
   readings and the words that carry it in furigana. Hear it says the first word.
+- **The decks, most likely met first (owner, 6 Dec, v367).** The kanji deck is
+  ordered by KANJIDIC's newspaper frequency (`byKanjiFrequency`; no rank: last);
+  the grammar deck by the 19 N2 papers (`grammarFrequency`: each question that
+  tests the pattern `GRAMMAR_TESTED` (10), plus each time its text appears in
+  passages, questions, choices and scripts; a one-character pattern counts only
+  when tested). Short kana patterns (とも, まい) are overcounted by plain matching.
 - Bump `CACHE` in `sw.js` (and the `styles.css?v=` query) with any shipped
   change to precached files; `test/pwa.test.js` follows the current name.
 

@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {grammarDeck, kanjiDeck, kanjiCards, kanjiOrderOf, gamePool} from "../n2-game.js";
+import {grammarDeck, kanjiDeck, kanjiCards, kanjiOrderOf, gamePool, grammarFrequency, byKanjiFrequency, GRAMMAR_TESTED} from "../n2-game.js";
 import {READINGS} from "../kanji-readings.js";
 import {examplesFromDecks} from "../day-radio.js";
 
@@ -39,5 +39,21 @@ test("the kanji deck is the training's kanji cards, in the order N2's rounds tea
   assert.match(deck[0].voice, /【.+】/, "the voice gets the reading");
   const html = src("../n2-mock.html"), js = src("../n2-mock.js");
   assert.match(html, /id="game-kanji-open"/); assert.match(js, /KANJI_DECK_KEY = "echo-n2-kanji-deck"/);
-  assert.match(js, /kanjiDeck\(kanjiCards\(kanjiTable, order/, "built from the rounds' own kanji cards");
+  assert.match(js, /kanjiDeck\(kanjiCards\(kanjiTable, byKanjiFrequency\(order, kanjiTable\)/, "built from the rounds' own kanji cards");
+});
+
+test("both decks put what is most likely met first (owner, 6 Dec)", () => {
+  // Kanji: KANJIDIC's newspaper frequency; a kanji without a rank comes last.
+  const order = byKanjiFrequency("曖人日鬱", READINGS);
+  assert.equal(order.slice(0, 2), "日人"); assert.equal(order.length, 4);
+  // Grammar: tested in the papers weighs GRAMMAR_TESTED, then each time its text appears; one character counts only tested.
+  const inv = {grammar: [["a", "ものの", "although"], ["b", "には", "for"], ["c", "上", "standpoint"]]};
+  const papers = [{questions: [{prompt: "上には上がある。上の話。", target: ["grammar", "a"], choices: ["ものの"]}]}];
+  const f = grammarFrequency({inventory: inv, papers});
+  assert.equal(f.get("a"), GRAMMAR_TESTED + 1); assert.equal(f.get("b"), 1); assert.equal(f.get("c"), 0);
+  assert.deepEqual(grammarDeck({inventory: inv, frequency: f}).map(g => g.key), ["a", "b", "c"]);
+  assert.deepEqual(grammarDeck({inventory: inv}).map(g => g.key), ["a", "b", "c"], "without counts, the list's order");
+  const real = grammarDeck({inventory, examples, frequency: grammarFrequency({inventory, papers: Array.from({length: 19}, (_, i) => read(`../n2-sets/n2-set-${i + 2}.json`))})});
+  assert.equal(real.length, inventory.grammar.length);
+  assert.ok(src("../n2-mock.js").includes("frequency: grammarFrequency({inventory, papers})"));
 });

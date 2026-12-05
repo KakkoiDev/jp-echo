@@ -10,7 +10,7 @@ import {recognitionFactory} from "./speech.js";
 import {speakOnce,speakAndWait,japaneseVoices,RadioPlayer,NoiseBed} from "./speech.js";
 import {RADIO_DEFAULTS,RADIO_PHASE_COPY,clockAt,radioPhase,radioPlan,radioSteps} from "./radio.js";
 import {readNights, nightComparison, comparisonLine, eveningRecall, EVENING_SOURCE, nightPlan, nightRecord, keepNight, NIGHT_KEY} from "./n2-night.js";
-import {grammarDeck, kanjiDeck, addStudy, removeStudy, studyList, mineCards, MINE_DONE, dialogCards, skipBoss, exposedPapers, stepAfter, STEP_LABEL, nextRung, miniPlayed, READING, readingBlock, readingDue, readingDone, MINI, miniDue, miniDone, miniBonus, speedSeconds, bossWritten, kanaCards, kanjiCards, askableKanji, SPRINT, sprintCards, sprintRound, kanjiOrderOf, skillWeights, kindWeights, flagCard, endRest, bossCards, bossQueue, bossReview, partRows, cutUnderline, provedBy, PROVED_MS, heardGap, grammarBlockCard, grammarCoverage, kanjiCoverage, levelCoverage, isCovered, aheadLevel, applyBoss, verdictLine, rankOf, setRank, rankLevels, hasBoss, RANKS, inSlump, itemLevel, levelAfter, ITEM_LEVEL, gamePool, choicesFor, pickRound, nextRound, levelOf, bonusPoints, atBedtime, bossProgress, takeBoss, resting, runTable, runClock, answerSpeech, patternVoice, BOSS_MINUTES, DIFFICULTY, difficultyOf, BOSS_EVERY, scoreAnswer, recallsMiss, rememberAnswer, rememberRound, today as gameToday, lastDays, ranking, bossSet, GAME_KEY, GAME_SOURCE, KIND_LABEL, REVIEW_SECONDS, DAILY_GOAL, PAUSE} from "./n2-game.js";
+import {grammarDeck, kanjiDeck, grammarFrequency, byKanjiFrequency, addStudy, removeStudy, studyList, mineCards, MINE_DONE, dialogCards, skipBoss, exposedPapers, stepAfter, STEP_LABEL, nextRung, miniPlayed, READING, readingBlock, readingDue, readingDone, MINI, miniDue, miniDone, miniBonus, speedSeconds, bossWritten, kanaCards, kanjiCards, askableKanji, SPRINT, sprintCards, sprintRound, kanjiOrderOf, skillWeights, kindWeights, flagCard, endRest, bossCards, bossQueue, bossReview, partRows, cutUnderline, provedBy, PROVED_MS, heardGap, grammarBlockCard, grammarCoverage, kanjiCoverage, levelCoverage, isCovered, aheadLevel, applyBoss, verdictLine, rankOf, setRank, rankLevels, hasBoss, RANKS, inSlump, itemLevel, levelAfter, ITEM_LEVEL, gamePool, choicesFor, pickRound, nextRound, levelOf, bonusPoints, atBedtime, bossProgress, takeBoss, resting, runTable, runClock, answerSpeech, patternVoice, BOSS_MINUTES, DIFFICULTY, difficultyOf, BOSS_EVERY, scoreAnswer, recallsMiss, rememberAnswer, rememberRound, today as gameToday, lastDays, ranking, bossSet, GAME_KEY, GAME_SOURCE, KIND_LABEL, REVIEW_SECONDS, DAILY_GOAL, PAUSE} from "./n2-game.js";
 import {signposts} from "./n2-connectives.js";
 import {coachFor, roundPace, paceLine, paceAdvice, PACE, EXAM_DAY} from "./exam-coach.js";
 import {createLevels} from "./jlpt-levels.js";
@@ -1323,17 +1323,19 @@ async function game() {
   // reader stopped is kept on this device, per deck. One panel (#game-deck) for both.
   // The grammar deck: every N2 pattern, its meaning, the deck's sentence with furigana and its English, the pieces,
   // the look-alikes. The kanji deck (owner, 5 Dec: "the same as the ones shown in the training"): the kanji cards
-  // the rounds show (kanjiCards), in the order N2's rounds teach them (kanjiOrderOf), then the N2 level's other kanji.
+  // the rounds show (kanjiCards), N2's kanji and the N2 level's, most likely met first (owner, 6 Dec): byKanjiFrequency;
+  // the grammar by grammarFrequency.
   const DECK_KEY = "echo-n2-grammar-deck", KANJI_DECK_KEY = "echo-n2-kanji-deck";
   const decks = {
     grammar: {key: DECK_KEY, title: "Grammar deck", items: null, size: () => inventory.grammar.length,
-      build: async () => { const [examples, blocks] = await Promise.all([deckExamples(), json("./n2-grammar-blocks.json").catch(() => null)]); return grammarDeck({inventory, examples, blocks}); }},
+      build: async () => { const [examples, blocks] = await Promise.all([deckExamples(), json("./n2-grammar-blocks.json").catch(() => null)]); const papers = (await Promise.all(Array.from({length: 19}, (_, i) => json("./n2-sets/n2-set-" + (i + 2) + ".json").catch(() => null)))).filter(Boolean);
+        return grammarDeck({inventory, examples, blocks, frequency: grammarFrequency({inventory, papers})}); }},
     kanji: {key: KANJI_DECK_KEY, title: "Kanji deck", items: null, size: () => decks.kanji.items?.length || 0,
       build: async () => {
         const levelKanji = (await gameLevels.ready())?.kanji || {};
         const order = [...new Set(n2KanjiOrder + (levelKanji.N2 || ""))].join("");
         const quoted = n2Pool.filter(q => q.kind === "reading" || q.kind === "meaning").map(q => ({word: String(q.solution?.word || ""), reading: q.solution?.reading || ""})).filter(w => w.word);
-        return kanjiDeck(kanjiCards(kanjiTable, order, [...new Map(quoted.map(w => [w.word, w])).values()]));
+        return kanjiDeck(kanjiCards(kanjiTable, byKanjiFrequency(order, kanjiTable), [...new Map(quoted.map(w => [w.word, w])).values()]));
       }},
   };
   let deck = null, deckAt = 0, deckKind = "grammar";

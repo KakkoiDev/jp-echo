@@ -25,7 +25,7 @@ import {recallItems, localDay} from "./n2-study.js";
 import {HELD_OUT} from "./n2-comprehension.js";
 import {connectiveSites, jobOf, glossOf, JOBS, OVERLAP, CHOICE_FOR_JOB, CONNECTIVES} from "./n2-connectives.js";
 import {ACCEPTED_READINGS, READING_KEY, EXCLUDED, GLOSS_FIX, GRAMMAR_SPANS, REVIEWED_LEVELS, REVIEWED_GRAMMAR_BLOCKS, REVIEWED_AFFIXES, AFFIX_GLOSS, AFFIX_CONFUSABLE, AFFIX_SHOWN, AFFIX_READING, LINK_NOT_WRONG, LINK_SHOWN, LINK_WHY, LINK_PARTS, WORD_PIECES, LIST_LABEL, LEVEL_GLOSS, LEVEL_DROP, LEVEL_READING, NOT_WRONG, SCORE_ALL, GRAMMAR_CONFUSABLE} from "./n2-game-review.js";
-import {exampleSegments} from "./n2-delayed.js";
+import {exampleSegments, patternNeedles} from "./n2-delayed.js";
 import {LEVELS} from "./jlpt-levels.js";
 
 const keyOf = target => JSON.stringify(target);
@@ -1236,9 +1236,31 @@ function made(e, pool, glosses, random) {
 // Every N2 pattern in the list's order, never asked, never scored: its name, its meaning (reviewed where GLOSS_FIX
 // has one), the deck's sentence and its English, the pattern piece by piece with the literal reading
 // (n2-grammar-blocks.json), and the look-alikes not to confuse it with (GRAMMAR_CONFUSABLE).
-export function grammarDeck({inventory, examples = new Map(), blocks = null} = {}) {
+// Most likely met first (owner, 6 Dec). Grammar: how often the 19 N2 papers test a pattern (a grammar question's
+// target, weighted GRAMMAR_TESTED) and how often its text appears in them (passages, questions, choices, scripts).
+// A one-character pattern (上, 気, げ, 強) is counted only when tested: its character is in every other word.
+export const GRAMMAR_TESTED = 10;
+export function grammarFrequency({inventory, papers = []} = {}) {
+  const texts = new Set(), tested = new Map();
+  for (const paper of papers) for (const q of paper?.questions || []) {
+    if (q.target?.[0] === "grammar") tested.set(q.target[1], (tested.get(q.target[1]) || 0) + 1);
+    for (const t of [q.context, q.prompt, q.script, ...(q.choices || [])].flat()) if (typeof t === "string") texts.add(t.replace(/[【】]/g, ""));
+  }
+  const corpus = [...texts].join("\n");
+  const count = needle => { let c = 0; for (let at = corpus.indexOf(needle); at >= 0; at = corpus.indexOf(needle, at + needle.length)) c++; return c; };
+  return new Map((inventory?.grammar || []).map(([key, name]) => [key, (tested.get(key) || 0) * GRAMMAR_TESTED + patternNeedles(name).filter(n => [...n].length > 1).reduce((s, n) => s + count(n), 0)]));
+}
+// Kanji: KANJIDIC's frequency rank (the 2,500 most used in newspapers, 1 the most); a kanji without one comes after,
+// in the order given.
+export function byKanjiFrequency(order = "", readings = KANJI_READINGS) {
+  const list = [...new Set(order)];
+  return list.map((k, i) => [k, readings[k]?.freq || 9999 + i]).sort((a, b) => a[1] - b[1]).map(([k]) => k).join("");
+}
+export function grammarDeck({inventory, examples = new Map(), blocks = null, frequency = null} = {}) {
   const names = new Map((inventory?.grammar || []).map(([key, name, meaning]) => [key, {name: String(name).replace(/[〜～]/g, "〜"), meaning: GLOSS_FIX["g:" + key] || meaning}]));
-  return (inventory?.grammar || []).map(([key]) => {
+  const rows = (inventory?.grammar || []).map((row, i) => [row, i]);
+  if (frequency) rows.sort((a, b) => (frequency.get(b[0][0]) || 0) - (frequency.get(a[0][0]) || 0) || a[1] - b[1]);
+  return rows.map(([[key]]) => {
     const {name, meaning} = names.get(key), ex = (examples.get(JSON.stringify(["grammar", key])) || [])[0] || null;
     const pattern = blocks?.patterns?.[key];
     const pieces = (pattern?.parts || []).map(p => ({text: p.text, gloss: p.gloss || blocks?.blocks?.[p.block]?.gloss || ""}));
