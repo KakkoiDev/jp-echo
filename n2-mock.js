@@ -1328,8 +1328,8 @@ async function game() {
   const DECK_KEY = "echo-n2-grammar-deck", KANJI_DECK_KEY = "echo-n2-kanji-deck";
   const decks = {
     grammar: {key: DECK_KEY, title: "Grammar deck", items: null, size: () => inventory.grammar.length,
-      build: async () => { const [examples, blocks] = await Promise.all([deckExamples(), json("./n2-grammar-blocks.json").catch(() => null)]); const papers = (await Promise.all(Array.from({length: 19}, (_, i) => json("./n2-sets/n2-set-" + (i + 2) + ".json").catch(() => null)))).filter(Boolean);
-        return grammarDeck({inventory, examples, blocks, frequency: grammarFrequency({inventory, papers})}); }},
+      build: async () => { const [examples, blocks] = await Promise.all([deckExamples(), json("./n2-grammar-blocks.json").catch(() => null)]); const [papers, newspaper] = await Promise.all([Promise.all(Array.from({length: 19}, (_, i) => json("./n2-sets/n2-set-" + (i + 2) + ".json").catch(() => null))).then(list => list.filter(Boolean)), json("./n2-grammar-frequency.json").then(f => f.pn).catch(() => ({}))]);
+        return grammarDeck({inventory, examples, blocks, frequency: grammarFrequency({inventory, papers, newspaper})}); }},
     kanji: {key: KANJI_DECK_KEY, title: "Kanji deck", items: null, size: () => decks.kanji.items?.length || 0,
       build: async () => {
         const levelKanji = (await gameLevels.ready())?.kanji || {};

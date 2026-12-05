@@ -55,5 +55,12 @@ test("both decks put what is most likely met first (owner, 6 Dec)", () => {
   assert.deepEqual(grammarDeck({inventory: inv}).map(g => g.key), ["a", "b", "c"], "without counts, the list's order");
   const real = grammarDeck({inventory, examples, frequency: grammarFrequency({inventory, papers: Array.from({length: 19}, (_, i) => read(`../n2-sets/n2-set-${i + 2}.json`))})});
   assert.equal(real.length, inventory.grammar.length);
-  assert.ok(src("../n2-mock.js").includes("frequency: grammarFrequency({inventory, papers})"));
+  assert.ok(src("../n2-mock.js").includes("frequency: grammarFrequency({inventory, papers, newspaper})"));
+  // The newspaper's count where BCCWJ has the pattern; the others scaled from the papers by the median ratio.
+  const g = grammarFrequency({inventory: inv, papers, newspaper: {a: 55}});
+  assert.equal(g.get("a"), 55); assert.equal(g.get("b"), 55 / (GRAMMAR_TESTED + 1));
+  const file = read("../n2-grammar-frequency.json");
+  assert.match(file.source, /BCCWJ/); assert.ok(Object.keys(file.pn).length > 60);
+  for (const key of Object.keys(file.pn)) assert.ok(inventory.grammar.some(([k, name]) => k === key && [...name].length > 1), key);
+  assert.ok(src("../sw.js").includes('"./n2-grammar-frequency.json"'), "precached");
 });

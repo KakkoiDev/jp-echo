@@ -1236,11 +1236,13 @@ function made(e, pool, glosses, random) {
 // Every N2 pattern in the list's order, never asked, never scored: its name, its meaning (reviewed where GLOSS_FIX
 // has one), the deck's sentence and its English, the pattern piece by piece with the literal reading
 // (n2-grammar-blocks.json), and the look-alikes not to confuse it with (GRAMMAR_CONFUSABLE).
-// Most likely met first (owner, 6 Dec). Grammar: how often the 19 N2 papers test a pattern (a grammar question's
-// target, weighted GRAMMAR_TESTED) and how often its text appears in them (passages, questions, choices, scripts).
-// A one-character pattern (上, 気, げ, 強) is counted only when tested: its character is in every other word.
+// Most likely met first (owner, 6 Dec). Grammar: the newspaper frequency where a long unit of NINJAL's BCCWJ is the
+// pattern (n2-grammar-frequency.json, per million words; tools/build-grammar-frequency.mjs), else an estimate from
+// the 19 N2 papers: how often they test the pattern (a grammar question's target, weighted GRAMMAR_TESTED) and how
+// often its text appears in them, scaled by the median ratio of the two where both are known. A one-character
+// pattern (上, 気, げ, 強) counts in the papers only when tested: its character is in every other word.
 export const GRAMMAR_TESTED = 10;
-export function grammarFrequency({inventory, papers = []} = {}) {
+export function grammarFrequency({inventory, papers = [], newspaper = {}} = {}) {
   const texts = new Set(), tested = new Map();
   for (const paper of papers) for (const q of paper?.questions || []) {
     if (q.target?.[0] === "grammar") tested.set(q.target[1], (tested.get(q.target[1]) || 0) + 1);
@@ -1248,7 +1250,11 @@ export function grammarFrequency({inventory, papers = []} = {}) {
   }
   const corpus = [...texts].join("\n");
   const count = needle => { let c = 0; for (let at = corpus.indexOf(needle); at >= 0; at = corpus.indexOf(needle, at + needle.length)) c++; return c; };
-  return new Map((inventory?.grammar || []).map(([key, name]) => [key, (tested.get(key) || 0) * GRAMMAR_TESTED + patternNeedles(name).filter(n => [...n].length > 1).reduce((s, n) => s + count(n), 0)]));
+  const keys = (inventory?.grammar || []).map(([key]) => key);
+  const paper = new Map((inventory?.grammar || []).map(([key, name]) => [key, (tested.get(key) || 0) * GRAMMAR_TESTED + patternNeedles(name).filter(n => [...n].length > 1).reduce((s, n) => s + count(n), 0)]));
+  const ratios = keys.filter(k => newspaper[k] > 0 && paper.get(k) > 0).map(k => newspaper[k] / paper.get(k)).sort((a, b) => a - b);
+  const ratio = ratios.length ? ratios[Math.floor(ratios.length / 2)] : 1;
+  return new Map(keys.map(k => [k, newspaper[k] > 0 ? newspaper[k] : paper.get(k) * ratio]));
 }
 // Kanji: KANJIDIC's frequency rank (the 2,500 most used in newspapers, 1 the most); a kanji without one comes after,
 // in the order given.
