@@ -506,19 +506,22 @@ export const levelOfCard = q => q?.level || "N2";
 //                              that links them; wrong choices from jobs that
 //                              cannot stand in (OVERLAP), as for the excerpts;
 //   order  n2-ordering.json    問題8: four tiles, the one that lands on ★
-//                              (always the third slot).
+//                              (on any of the four blanks: orderStar).
 // Each item reaches the pool only if a blind solver settled it (the files
 // hold what passed). No English on the card: it would give the answer away.
-export const ORDER_STAR = 2;
-// The ★ trick (owner, 1 Dec: "is there a hack to figure out fast the answer?"): ★ is always the third of four, so work
-// back from the end: the fourth tile is the one that joins the tail, and the third is the one that joins the fourth.
-// Two links, and the first two tiles never need deciding. With no tail, the same from the lead. Said with the card's tiles.
-export function orderTrick({lead = "", tiles = [], tail = ""} = {}) {
+// ★ sits on any of the four blanks, as on the real paper (owner, 5 Dec: the advice that ★ is never on the first or
+// second blank "is wrong"; the 19 papers put it third 78 times, first 10, second 5, fourth 2). Each item keeps one
+// position, spread evenly by its id, so the cards never teach a habit about where ★ is.
+export const orderStar = (id = "") => [...String(id)].reduce((h, c) => (h * 31 + c.codePointAt(0)) >>> 0, 7) % 4;
+// The trick (owner, 1 Dec: "is there a hack to figure out fast the answer?"): fix the two ends first, the tile that
+// can follow the lead and the one that can come before the tail, then the middle two; then count to ★. Said with the
+// card's tiles.
+export function orderTrick({lead = "", tiles = [], tail = "", star = 2} = {}) {
   if (tiles.length !== 4) return "";
-  const q = t => "「" + String(t).replace(/[。、]+$/, "") + "」", star = tiles[ORDER_STAR];
-  if (tail) return "Trick: work back from the end. Only " + q(tiles[3]) + " can come right before " + q(tail) + "; only " + q(star) +
-    " right before " + q(tiles[3]) + ". So ★ is " + q(star) + ": the first two need no thought.";
-  return "Trick: work from the start. After " + q(lead) + " comes " + q(tiles[0]) + ", then " + q(tiles[1]) + ", then ★ " + q(star) + ".";
+  const q = t => "「" + String(t).replace(/[。、]+$/, "") + "」", nth = ["first", "second", "third", "fourth"][star];
+  const ends = [lead ? "only " + q(tiles[0]) + " can follow " + q(lead) : "", tail ? "only " + q(tiles[3]) + " can come before " + q(tail) : ""].filter(Boolean);
+  return "Trick: build the whole line, then count to ★. " + (ends.length ? ends.join("; ").replace(/^o/, "O") + "; the middle follows. " : "") +
+    "Order: " + tiles.map(q).join(" ") + ". ★ is the " + nth + " blank: " + q(tiles[star]) + ".";
 }
 // A long card's clock follows what there is to read (owner, 30 Nov: "the reading time is too short": a Same meaning
 // card gave eight seconds for five sentences): `READ_RATE` characters a second, never under the kind's own clock,
@@ -544,11 +547,11 @@ function extraCards({paraphrase = [], pairs = [], ordering = []}) {
       solution: {word: x.answer, meaning: glossOf(x.answer), why: LINK_WHY[x.answer] || JOBS[job], ja: x.a + x.answer + "、" + x.b, en: x.en}});
   }
   for (const x of ordering) {
-    const tiles = x.tiles.map(plain), whole = (x.lead || "") + x.tiles.join("") + (x.tail || "");
-    out.push({id: "or:" + x.id, kind: "order", target: null, dimension: null, prompt: plain(x.lead || "") + "＿＿ ＿＿ ★ ＿＿" + plain(x.tail || ""), sentence: plain(whole),
-      lead: plain(x.lead || ""), tail: plain(x.tail || ""), tiles, needle: tiles[ORDER_STAR],
-      answer: tiles[ORDER_STAR], wrong: tiles.filter((_, i) => i !== ORDER_STAR), seconds: readSeconds([plain(whole), ...tiles], SECONDS.order), say: whole,
-      solution: {word: tiles[ORDER_STAR], meaning: x.en, ja: whole, en: "", why: orderTrick({lead: plain(x.lead || ""), tiles, tail: plain(x.tail || "")})}});
+    const tiles = x.tiles.map(plain), whole = (x.lead || "") + x.tiles.join("") + (x.tail || ""), star = orderStar(x.id);
+    out.push({id: "or:" + x.id, kind: "order", target: null, dimension: null, prompt: plain(x.lead || "") + [0, 1, 2, 3].map(i => i === star ? "★" : "＿＿").join(" ") + plain(x.tail || ""), sentence: plain(whole),
+      lead: plain(x.lead || ""), tail: plain(x.tail || ""), tiles, star, needle: tiles[star],
+      answer: tiles[star], wrong: tiles.filter((_, i) => i !== star), seconds: readSeconds([plain(whole), ...tiles], SECONDS.order), say: whole,
+      solution: {word: tiles[star], meaning: x.en, ja: whole, en: "", why: orderTrick({lead: plain(x.lead || ""), tiles, tail: plain(x.tail || ""), star})}});
   }
   return out;
 }

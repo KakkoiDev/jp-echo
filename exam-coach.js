@@ -12,7 +12,7 @@ export const COACH = Object.freeze({
   V5: "Same meaning: put each choice in place of the underlined word. Drop any that changes the tense, the negation or the feeling.",
   V6: "Usage: the wrong sentences use the word where a look-alike belongs (破る a promise, 担う a duty). Ask what the word does, then find the sentence where it does that.",
   G7: "Grammar form: read what comes after the gap first. What it joins (a ない-stem, a noun, a plain form) rules out choices before meaning does.",
-  G8: "Sentence order: ★ is the third of four. Work back from the end: the tile that joins the tail, then the tile that joins it.",
+  G8: "Sentence order: ★ can be on any of the four blanks. Fix the ends first (the tile that follows the text before, the tile that joins the text after), then the middle; build the whole line, then count to ★.",
   G9: "Connectives: before the choices, name how the sentence before and the one after relate: a turn, an addition, a cause or a restatement. Then pick the word with that job.",
   R10: "Read the question first, then find its line. The right choice says that line in other words; a choice that copies the passage is often the trap.",
   R11: "Questions follow the passage: question 2's answer comes after question 1's. The right choice paraphrases; a copied phrase is often the trap.",
@@ -85,7 +85,7 @@ export function roundPace(timeouts = 0) {
 export const EXAM_DAY = Object.freeze([
   {ja: "時間", title: "Time", tips: ["Written: 105 min. Vocabulary and grammar in about 25, reading in about 80.", "40 s at most on a vocabulary question: guess, mark it, move on.", "Never leave a blank: a guess costs nothing.", "Each section needs 19 of 60 on its own."]},
   {ja: "語彙", title: "Vocabulary", tips: ["Readings: voiced, long vowel, small っ: the traps are one sound off.", "Usage (問題6): the wrong sentences use a look-alike's meaning.", "Same meaning: try each choice in place; drop any that flips tense or negation."]},
-  {ja: "文法", title: "Grammar", tips: ["Read what follows the gap first: what it joins rules out choices.", "★ is third of four: work back from the end, two links.", "Connectives: name the relation (turn, add, cause, restate) before the choices."]},
+  {ja: "文法", title: "Grammar", tips: ["Read what follows the gap first: what it joins rules out choices.", "★ can be on any blank: build the whole line from both ends, then count to ★.", "Connectives: name the relation (turn, add, cause, restate) before the choices."]},
   {ja: "読解", title: "Reading", tips: ["Question first, then its line.", "A choice that copies the passage is often the trap.", "Answers follow the passage's order.", "A and B: each writer's position on the asked point.", "Opinion: near the end, after でも or しかし.", "Information search: conditions first; the trap is in ※."]},
   {ja: "聴解", title: "Listening", tips: ["What to do: first or next; やっぱり and じゃあ change the plan.", "Key point: hold the question's word; the reason comes after 実は or でも.", "Summary: the position comes at the end.", "Quick reply: a repeated word is the sound trap.", "Comparing options: note each option, then who picks which."]},
 ]);

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync, existsSync} from "node:fs";
-import {gamePool, choicesFor, nextRound, rememberAnswer, answerSpeech, SECONDS, KIND_LABEL, KIND_SKILL, ORDER_STAR, LONG_KINDS} from "../n2-game.js";
+import {gamePool, choicesFor, nextRound, rememberAnswer, answerSpeech, SECONDS, KIND_LABEL, KIND_SKILL, orderStar, LONG_KINDS} from "../n2-game.js";
 import {CONNECTIVES, OVERLAP, jobOf} from "../n2-connectives.js";
 import {SET_EDITIONS, SETS_EDITION, editionOf, realisticPaperId} from "../n2-forms.js";
 
@@ -18,18 +18,22 @@ const pool = gamePool({inventory, extras});
 test("sentence order (問題8): four tiles, the one on ★; only items a second reader rebuilt the same way", () => {
   const cards = pool.filter(q => q.kind === "order");
   assert.ok(cards.length >= 100, "the file holds what passed the blind rebuild");
-  assert.equal(ORDER_STAR, 2); assert.equal(SECONDS.order, 8); assert.equal(KIND_LABEL.order, "Sentence order · ★"); assert.equal(KIND_SKILL.order, "grammar");
+  assert.equal(SECONDS.order, 8); assert.equal(KIND_LABEL.order, "Sentence order · ★"); assert.equal(KIND_SKILL.order, "grammar");
   for (const q of cards) {
-    assert.equal(q.tiles.length, 4); assert.equal(q.answer, q.tiles[2]); assert.deepEqual([...q.wrong].sort(), q.tiles.filter((_, i) => i !== 2).sort());
+    assert.equal(q.tiles.length, 4); assert.equal(q.star, orderStar(q.id.slice(3))); assert.equal(q.answer, q.tiles[q.star]); assert.deepEqual([...q.wrong].sort(), q.tiles.filter((_, i) => i !== q.star).sort());
+    assert.equal(q.prompt.split(/＿＿|★/).length, 5); assert.equal([...q.prompt.matchAll(/＿＿|★/g)].findIndex(m => m[0] === "★"), q.star, "the ★ drawn where the answer is");
     assert.equal(q.lead + q.tiles.join("") + q.tail, q.sentence, q.id); assert.equal(q.sentence, plain(q.solution.ja));
     assert.equal(new Set(choicesFor(q, seeded(2), .5).choices).size, 4); assert.ok(!q.practice && q.target === null);
     assert.ok(q.solution.meaning && !/[ぁ-んァ-ヶ一-龯]/.test(q.solution.meaning), q.id + ": its English");
     assert.equal(q.say, q.solution.ja, "the whole sentence is spoken in the review, with its readings");
   }
   assert.ok(!cards.some(q => q.id === "or:or-025"), "an item with a second possible order is not asked");
+  // Owner, 5 Dec: ★ is on any blank on the real paper, so the cards put it on every blank, none much more than another.
+  const at = [0, 1, 2, 3].map(i => cards.filter(q => q.star === i).length);
+  assert.ok(at.every(n => n >= cards.length / 8), "every blank carries ★: " + at);
   const js = src("../n2-mock.js");
   assert.ok(js.includes('if (q.kind === "order") $("game-sentence").replaceChildren(q.lead, ...[0, 1, 2, 3].flatMap(i =>'));
-  assert.ok(js.includes('if (q.kind === "order") $("game-sentence").replaceChildren(q.lead, ...q.tiles.map((t, i) => i === 2 ? el("u", {class: "n2-mark", text: t}) : t), q.tail);'));
+  assert.ok(js.includes('if (q.kind === "order") $("game-sentence").replaceChildren(q.lead, ...q.tiles.map((t, i) => i === (q.star ?? 2) ? el("u", {class: "n2-mark", text: t}) : t), q.tail);'));
 });
 
 test("clause pairs: a gap between two short clauses, wrong choices from jobs that cannot stand in", () => {

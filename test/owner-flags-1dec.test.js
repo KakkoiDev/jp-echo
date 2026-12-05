@@ -43,10 +43,11 @@ test("a passage is plain while asked; the review of a miss coaches with the sign
   assert.ok(css.includes(".qr-signword{") && !js.includes('class: "qr-sign"'));
 });
 
-test("a missed ★ card teaches the trick with its own tiles: back from the end, two links", async () => {
+// Owner, 5 Dec: ★ is not always third, so the trick builds the whole line from both ends and counts to ★.
+test("a missed ★ card teaches the trick with its own tiles: both ends, the whole line, then count to ★", async () => {
   const {orderTrick} = await import("../n2-game.js");
-  const line = orderTrick({lead: "雨が強くなってきたので、", tiles: ["今日の", "試合は", "中止せ", "ざるを得ない"], tail: "だろう。"});
-  assert.equal(line, "Trick: work back from the end. Only 「ざるを得ない」 can come right before 「だろう」; only 「中止せ」 right before 「ざるを得ない」. So ★ is 「中止せ」: the first two need no thought.");
+  const line = orderTrick({lead: "雨が強くなってきたので、", tiles: ["今日の", "試合は", "中止せ", "ざるを得ない"], tail: "だろう。", star: 0});
+  assert.equal(line, "Trick: build the whole line, then count to ★. Only 「今日の」 can follow 「雨が強くなってきたので」; only 「ざるを得ない」 can come before 「だろう」; the middle follows. Order: 「今日の」 「試合は」 「中止せ」 「ざるを得ない」. ★ is the first blank: 「今日の」.");
   const cards = gamePool({inventory, examples, extras: {ordering: read("../n2-ordering.json").items}}).filter(q => q.kind === "order");
   assert.ok(cards.length > 100 && cards.every(q => q.solution.why.startsWith("Trick:") && q.solution.why.includes("「" + q.answer.replace(/[。、]+$/, "") + "」")));
 });

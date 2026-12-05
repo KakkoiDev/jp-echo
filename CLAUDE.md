@@ -1084,6 +1084,13 @@ Before considering the change complete:
   screen change closes it. The Learning queue is its own screen (`#game-queue`,
   mode `queue`), no longer in Settings. This replaces "Home is Play, Radio,
   Settings" above. Built without a board.
+- **★ is on any blank (owner, 5 Dec, v364: the advice that ★ is never on the first
+  or second blank "is wrong").** On the real 問題8, and in our 19 papers (third 78,
+  first 10, second 5, fourth 2), ★ can fall on any blank. Each ★ card keeps one
+  position spread evenly by its id (`orderStar`, `q.star`), the trick after it
+  fixes both ends, builds the line and counts to ★ (`orderTrick`), and the coach's
+  G8 tip and the exam-day sheet say the same. This replaces v316's "always the
+  third slot" and `ORDER_STAR`.
 - Bump `CACHE` in `sw.js` (and the `styles.css?v=` query) with any shipped
   change to precached files; `test/pwa.test.js` follows the current name.
 
