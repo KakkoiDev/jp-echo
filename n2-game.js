@@ -1592,6 +1592,17 @@ export function kanjiCards(readings = {}, order = "", words = []) {
   });
 }
 
+// The kanji deck (owner, 5 Dec): the kanji cards as a deck to read through: the kanji, its meanings, its readings
+// and the words that carry it, each with its reading. The same cards the rounds ask, in the same order.
+export function kanjiDeck(cards = []) {
+  return cards.map(q => {
+    const words = String(q.solution?.why || "").replace(/^In /, "").split(" · ").filter(Boolean).map(w => { const m = w.match(/^(.+?)（(.+)）$/); return m ? {word: m[1], reading: m[2]} : {word: w, reading: ""}; });
+    const first = words.find(w => w.reading);
+    return {key: q.prompt, name: q.prompt, meaning: q.solution?.meaning || q.answer, en: q.solution?.reading || "", words, ja: "",
+      voice: first ? first.word + "【" + first.reading + "】" : q.prompt, pieces: [], literal: "", apart: []};
+  });
+}
+
 // ---- Kana ----
 // Hiragana, then katakana (owner, 28 Nov: "so that the user gets to learn too"): the base sounds row by row, then
 // ゛ and ゜, then the small-kana sounds (きゃ, ひょ). The kana large, its romaji (Hepburn) to pick; wrong choices are

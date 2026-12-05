@@ -139,3 +139,5 @@ Settings. Asked of the designer: the Menu button, the open list and the queue sc
 A 文 Grammar deck row joined the Menu (v365). It opens a pushed panel that reads through all 221 N2 patterns: a count and
 a thin fill bar, the pattern large (qr-word), its meaning, the example card with furigana and English, the parts list
 (partList) and "Close in meaning", then Previous · 声 Hear it · Next. Asked of the designer: the deck card and its controls.
+
+A 字 Kanji deck row joined the Menu (v366), on the grammar deck's panel: the kanji large, its meanings, then the example card with three words in furigana over its readings. Asked of the designer: whether the kanji needs a larger size than qr-word.

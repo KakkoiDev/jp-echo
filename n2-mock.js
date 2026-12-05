@@ -10,7 +10,7 @@ import {recognitionFactory} from "./speech.js";
 import {speakOnce,speakAndWait,japaneseVoices,RadioPlayer,NoiseBed} from "./speech.js";
 import {RADIO_DEFAULTS,RADIO_PHASE_COPY,clockAt,radioPhase,radioPlan,radioSteps} from "./radio.js";
 import {readNights, nightComparison, comparisonLine, eveningRecall, EVENING_SOURCE, nightPlan, nightRecord, keepNight, NIGHT_KEY} from "./n2-night.js";
-import {grammarDeck, addStudy, removeStudy, studyList, mineCards, MINE_DONE, dialogCards, skipBoss, exposedPapers, stepAfter, STEP_LABEL, nextRung, miniPlayed, READING, readingBlock, readingDue, readingDone, MINI, miniDue, miniDone, miniBonus, speedSeconds, bossWritten, kanaCards, kanjiCards, askableKanji, SPRINT, sprintCards, sprintRound, kanjiOrderOf, skillWeights, kindWeights, flagCard, endRest, bossCards, bossQueue, bossReview, partRows, cutUnderline, provedBy, PROVED_MS, heardGap, grammarBlockCard, grammarCoverage, kanjiCoverage, levelCoverage, isCovered, aheadLevel, applyBoss, verdictLine, rankOf, setRank, rankLevels, hasBoss, RANKS, inSlump, itemLevel, levelAfter, ITEM_LEVEL, gamePool, choicesFor, pickRound, nextRound, levelOf, bonusPoints, atBedtime, bossProgress, takeBoss, resting, runTable, runClock, answerSpeech, patternVoice, BOSS_MINUTES, DIFFICULTY, difficultyOf, BOSS_EVERY, scoreAnswer, recallsMiss, rememberAnswer, rememberRound, today as gameToday, lastDays, ranking, bossSet, GAME_KEY, GAME_SOURCE, KIND_LABEL, REVIEW_SECONDS, DAILY_GOAL, PAUSE} from "./n2-game.js";
+import {grammarDeck, kanjiDeck, addStudy, removeStudy, studyList, mineCards, MINE_DONE, dialogCards, skipBoss, exposedPapers, stepAfter, STEP_LABEL, nextRung, miniPlayed, READING, readingBlock, readingDue, readingDone, MINI, miniDue, miniDone, miniBonus, speedSeconds, bossWritten, kanaCards, kanjiCards, askableKanji, SPRINT, sprintCards, sprintRound, kanjiOrderOf, skillWeights, kindWeights, flagCard, endRest, bossCards, bossQueue, bossReview, partRows, cutUnderline, provedBy, PROVED_MS, heardGap, grammarBlockCard, grammarCoverage, kanjiCoverage, levelCoverage, isCovered, aheadLevel, applyBoss, verdictLine, rankOf, setRank, rankLevels, hasBoss, RANKS, inSlump, itemLevel, levelAfter, ITEM_LEVEL, gamePool, choicesFor, pickRound, nextRound, levelOf, bonusPoints, atBedtime, bossProgress, takeBoss, resting, runTable, runClock, answerSpeech, patternVoice, BOSS_MINUTES, DIFFICULTY, difficultyOf, BOSS_EVERY, scoreAnswer, recallsMiss, rememberAnswer, rememberRound, today as gameToday, lastDays, ranking, bossSet, GAME_KEY, GAME_SOURCE, KIND_LABEL, REVIEW_SECONDS, DAILY_GOAL, PAUSE} from "./n2-game.js";
 import {signposts} from "./n2-connectives.js";
 import {coachFor, roundPace, paceLine, paceAdvice, PACE, EXAM_DAY} from "./exam-coach.js";
 import {createLevels} from "./jlpt-levels.js";
@@ -1310,7 +1310,7 @@ async function game() {
     event.stopPropagation();
     const menu = $("game-menu"), open = menu.hidden;
     menu.hidden = !open; $("game-menu-open").setAttribute("aria-expanded", String(open));
-    if (open) { const n = studyList(readGame()).filter(e => !e.done).length; $("game-queue-count").textContent = n ? String(n) : ""; $("game-deck-where").textContent = deckPlace() ? (deckPlace() + 1) + " / " + inventory.grammar.length : ""; menu.scrollIntoView({block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}); }
+    if (open) { const n = studyList(readGame()).filter(e => !e.done).length; $("game-queue-count").textContent = n ? String(n) : ""; $("game-deck-where").textContent = deckPlace("grammar") ? (deckPlace("grammar") + 1) + " / " + inventory.grammar.length : ""; $("game-kanji-where").textContent = deckPlace("kanji") && decks.kanji.items ? (deckPlace("kanji") + 1) + " / " + decks.kanji.items.length : deckPlace("kanji") ? String(deckPlace("kanji") + 1) : ""; menu.scrollIntoView({block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}); }
   };
   document.addEventListener("click", event => { if (!event.target.closest?.("#game-menu, #game-menu-open")) closeMenu(); });
   function learningQueue() {
@@ -1319,25 +1319,43 @@ async function game() {
     paintWords();
   }
   $("game-queue-open").onclick = learningQueue;
-  // The grammar deck (owner, 5 Dec): every N2 pattern, one after another, to read through fast: its meaning, the
-  // deck's sentence with furigana and its English, the pieces, the look-alikes. Never asked, never scored. Where the
-  // reader stopped is kept on this device (DECK_KEY).
-  const DECK_KEY = "echo-n2-grammar-deck";
-  let deck = null, deckAt = 0;
-  const deckPlace = () => { try { return Math.max(0, Number(localStorage.getItem(DECK_KEY)) || 0); } catch { return 0; } };
-  async function grammarDeckPanel() {
-    mode("deck"); $("game-title").textContent = "Grammar deck";
+  // The decks (owner, 5 Dec): read straight through, one card after another, never asked, never scored. Where the
+  // reader stopped is kept on this device, per deck. One panel (#game-deck) for both.
+  // The grammar deck: every N2 pattern, its meaning, the deck's sentence with furigana and its English, the pieces,
+  // the look-alikes. The kanji deck (owner, 5 Dec: "the same as the ones shown in the training"): the kanji cards
+  // the rounds show (kanjiCards), in the order N2's rounds teach them (kanjiOrderOf), then the N2 level's other kanji.
+  const DECK_KEY = "echo-n2-grammar-deck", KANJI_DECK_KEY = "echo-n2-kanji-deck";
+  const decks = {
+    grammar: {key: DECK_KEY, title: "Grammar deck", items: null, size: () => inventory.grammar.length,
+      build: async () => { const [examples, blocks] = await Promise.all([deckExamples(), json("./n2-grammar-blocks.json").catch(() => null)]); return grammarDeck({inventory, examples, blocks}); }},
+    kanji: {key: KANJI_DECK_KEY, title: "Kanji deck", items: null, size: () => decks.kanji.items?.length || 0,
+      build: async () => {
+        const levelKanji = (await gameLevels.ready())?.kanji || {};
+        const order = [...new Set(n2KanjiOrder + (levelKanji.N2 || ""))].join("");
+        const quoted = n2Pool.filter(q => q.kind === "reading" || q.kind === "meaning").map(q => ({word: String(q.solution?.word || ""), reading: q.solution?.reading || ""})).filter(w => w.word);
+        return kanjiDeck(kanjiCards(kanjiTable, order, [...new Map(quoted.map(w => [w.word, w])).values()]));
+      }},
+  };
+  let deck = null, deckAt = 0, deckKind = "grammar";
+  const deckPlace = kind => { try { return Math.max(0, Number(localStorage.getItem(decks[kind].key)) || 0); } catch { return 0; } };
+  async function deckPanel(kind) {
+    const d = decks[deckKind = kind];
+    mode("deck"); $("game-title").textContent = d.title; $("game-deck").dataset.kind = kind;
     $("game-back").href = "?view=game"; $("game-back").setAttribute("aria-label", "Back to Quick round home"); $("game-back").onclick = e => { e.preventDefault(); home(); };
-    if (!deck) { const [examples, blocks] = await Promise.all([deckExamples(), json("./n2-grammar-blocks.json").catch(() => null)]); deck = grammarDeck({inventory, examples, blocks}); }
-    deckAt = Math.min(deckPlace(), deck.length - 1); paintDeck();
+    if (!d.items) d.items = await d.build();
+    deck = d.items; deckAt = Math.min(deckPlace(kind), deck.length - 1); paintDeck();
   }
+  const grammarDeckPanel = () => deckPanel("grammar");
   function paintDeck() {
     const g = deck[deckAt]; if (!g) return;
-    try { localStorage.setItem(DECK_KEY, String(deckAt)); } catch {}
+    try { localStorage.setItem(decks[deckKind].key, String(deckAt)); } catch {}
     $("game-deck-count").textContent = (deckAt + 1) + " / " + deck.length;
     $("game-deck-fill").style.width = ((deckAt + 1) / deck.length * 100) + "%";
     $("game-deck-name").textContent = g.name; $("game-deck-meaning").textContent = g.meaning;
-    $("game-deck-ja").replaceChildren(...exampleNodes(g.ja, patternNeedles(g.name))); $("game-deck-en").textContent = g.en;
+    if (deckKind === "kanji") $("game-deck-ja").replaceChildren(...g.words.flatMap((w, i) => [i ? " · " : "", w.reading ? el("ruby", {}, w.word, el("rt", {text: w.reading})) : w.word]));
+    else $("game-deck-ja").replaceChildren(...exampleNodes(g.ja, patternNeedles(g.name)));
+    $("game-deck-en").textContent = g.en;
+    $("game-deck-ja").parentElement.hidden = !g.en && !$("game-deck-ja").textContent;
     $("game-deck-parts").hidden = !g.pieces.length;
     $("game-deck-partlist").replaceChildren(...(g.pieces.length ? partList(g.pieces) : []));
     $("game-deck-literal").textContent = g.literal ? "Literally: " + g.literal : "";
@@ -1348,9 +1366,10 @@ async function game() {
   }
   const deckMove = step => { if (!deck) return; deckAt = step > 0 && deckAt === deck.length - 1 ? 0 : Math.max(0, Math.min(deck.length - 1, deckAt + step)); paintDeck(); };
   $("game-deck-open").onclick = grammarDeckPanel;
+  $("game-kanji-open").onclick = () => deckPanel("kanji");
   $("game-deck-prev").onclick = () => deckMove(-1);
   $("game-deck-next").onclick = () => deckMove(1);
-  $("game-deck-say").onclick = () => { const g = deck?.[deckAt]; if (g) say(g.ja); };
+  $("game-deck-say").onclick = () => { const g = deck?.[deckAt]; if (g) say(g.voice || g.ja); };
   document.addEventListener("keydown", e => { if (root.dataset.mode !== "deck") return; if (e.key === "ArrowRight") deckMove(1); if (e.key === "ArrowLeft") deckMove(-1); });
   // Your words (owner, 4 Dec): the list, newest first, each with its reading, meaning and how far it has come.
   function paintWords() {
