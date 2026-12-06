@@ -103,9 +103,14 @@ items, choices of unrelated patterns).
 
 Sets 21–25 met every length floor and every key held (104–105 of 105 agreed
 blind), yet each solver called 30–45 questions easy for the wrong reason. The
-same five faults in every paper, so writers now check them before handing in:
-1. 漢字読み and 表記 choices that are not real readings or words (a learner
-   rejects them on sight). Use only real readings and real words.
+same faults in every paper, so writers now check them before handing in:
+1. 漢字読み and 表記 traps that are random. Invented readings and spellings are
+   allowed (the official samples use them: 流域 against りゅうえき), but each
+   must be a real confusion: voicing, length, small っ, the kanji's other
+   reading, a look-alike kanji, a same-sound kanji.
+6. The key as the longest choice: 66–73% of reading and listening keys in every
+   paper so far, sets 2–20 included, against 25% by chance. Wrong choices are
+   as long and as specific as the key; `n2-hardness.mjs` caps it at 30%.
 2. 用法 wrong sentences that are ungrammatical or absurd. Each must look
    natural and fail on the word's collocation or nuance alone.
 3. 問題7 and 問題9 wrong forms that do not fit grammatically. Use forms of the
