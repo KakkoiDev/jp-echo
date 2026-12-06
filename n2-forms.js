@@ -125,8 +125,11 @@ export const topics = [
   ["水族館","観察記録の講座","生き物の変化に気づけるようにする","見る時間帯によって行動が違う","観察記録","飼育員"],
   ["文化センター","字幕制作の講座","話し言葉を読みやすい字幕にする","言葉を省くと発言の意図まで変わることがある","字幕の見本","翻訳者"]
 ];
-export const bookIds = ["echo-2026-11", ...topics.map((_,i) => "n2-set-" + (i+2))];
-export const bookName = id => id === bookIds[0] ? "01 · November mock" : bookIds.includes(id) ? String(bookIds.indexOf(id)+1).padStart(2,"0")+" · "+topics[bookIds.indexOf(id)-1][1] : id && id !== "undefined" ? "Official workbook · "+id : "Unknown paper";
+// Sets 21–25 (6 Dec): the first papers written harder than the real N2 (docs/N2-PAPER-GENERATION.md). They have no
+// legacy topic: they exist only as authored papers in n2-sets/.
+export const HARDER_IDS = Object.freeze([21, 22, 23, 24, 25].map(n => "n2-set-" + n));
+export const bookIds = ["echo-2026-11", ...topics.map((_,i) => "n2-set-" + (i+2)), ...HARDER_IDS];
+export const bookName = id => id === bookIds[0] ? "01 · November mock" : HARDER_IDS.includes(id) ? String(bookIds.indexOf(id)+1).padStart(2,"0")+" · Harder paper" : bookIds.includes(id) ? String(bookIds.indexOf(id)+1).padStart(2,"0")+" · "+topics[bookIds.indexOf(id)-1][1] : id && id !== "undefined" ? "Official workbook · "+id : "Unknown paper";
 function shuffled(list, seed) {
   const result = list.slice();
   for (let i=result.length-1; i>0; i--) {

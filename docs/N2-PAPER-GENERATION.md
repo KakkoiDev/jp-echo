@@ -112,7 +112,10 @@ same faults in every paper, so writers now check them before handing in:
    paper so far, sets 2–20 included, against 25% by chance. Wrong choices are
    as long and as specific as the key; `n2-hardness.mjs` caps it at 30%, and caps any one place of
    the key in length order (longest, second, third, shortest) at 40%: the first
-   fix made the key the second longest in 54–68%.
+   fix made the key the second longest in 54–68%. It also caps `keyCopy` at 30%:
+   the key sharing more of the text's three-character runs than any wrong
+   choice (25% by chance; 17–49% in sets 21–25 before the cap, 22–59% in sets
+   2–20).
 2. 用法 wrong sentences that are ungrammatical or absurd. Each must look
    natural and fail on the word's collocation or nuance alone.
 3. 問題7 and 問題9 wrong forms that do not fit grammatically. Use forms of the
@@ -121,6 +124,26 @@ same faults in every paper, so writers now check them before handing in:
    wrong choices reuse the text's words.
 5. 即時応答 wrong replies that are absurd. Each wrong reply misreads one thing
    (who acts, tense, giving and receiving, an indirect refusal).
+7. Listening keys flagged in the script (second solves, 6 Dec): a speaker says
+   「一番の目的は…」 or 「結局…にします」 right before the answer, so it is found by
+   keyword. Speakers weigh options and change their minds; the answer is
+   inferred, never announced.
+8. A 問題14 notice must state every condition the key depends on: a solver
+   reached set 23's key only by elimination.
+
+**The control (6 Dec).** The same solver brief run on the official 2018 sample
+(問題7–14, 43 questions) answered 34 sure, flagged 13 (30%) as easy for a wrong
+reason, found the key the longest choice in 7 of 21 reading questions, and
+called the official paper "a little easier than a real N2". So a solver's
+verdict of "easier" is its bias, not a measurement: a paper is done when its
+blind solve finds **no defect** (no second answer, nothing broken or unnatural)
+and flags **no more than about 30%** of its questions, the official sample's
+rate, with every number in `n2-hardness.mjs` met.
+
+The second solves (after the length fix) still agreed with 104–105 keys, and
+every solver still called the paper easier than the real N2 until 1–8 were
+fixed question by question: each paper takes two edit passes after its first
+solve, not one.
 
 Blind copies: `node tools/paper-pipeline/n2-blind.mjs <N>` (from
 `.papers/n2/n2-set-<N>.json` to `.papers/n2/blind/`), answers to

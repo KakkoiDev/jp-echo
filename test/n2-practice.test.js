@@ -1,14 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {bookIds,form} from "../n2-forms.js";
+import {bookIds as allIds,form,HARDER_IDS} from "../n2-forms.js";
+// Sets 21–25 are authored papers only, with no generated form.
+const bookIds = allIds.filter(id => !HARDER_IDS.includes(id));
 import {scored} from "../n2-progress.js";
 
 const json=p=>JSON.parse(readFileSync(new URL(p,import.meta.url),"utf8"));
 const inventory=json("../n2-inventory.json"),base=json("../n2-echo-bank.json");
 
 test("all twenty four-skill forms have usable keys and the themed vocabulary targets are disjoint",()=>{
-  assert.equal(bookIds.length,20);
+  assert.equal(bookIds.length,20); assert.deepEqual(allIds.slice(20),HARDER_IDS);
   const words=new Set(), passages=new Set();
   for(const id of bookIds){
     const questions=form(id,inventory,base);

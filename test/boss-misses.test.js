@@ -469,7 +469,8 @@ test("grammar and word parts are also asked the exam's way: a gap in the sentenc
 });
 
 test("all nineteen papers have their deciding lines: checked, solved blind, and only then used", () => {
-  const ids = Object.keys(read("../n2-sets/index.json")), keys = read("../n2-sets/keys.json").keys;
+  // Sets 21–25 (6 Dec) have no deciding lines yet: their cues are in cues.json, not in keys.json.
+  const ids = Object.keys(read("../n2-sets/index.json")).filter(id => +id.split("-").pop() <= 20), keys = read("../n2-sets/keys.json").keys;
   assert.equal(ids.length, 19);
   let withLines = 0, skipped = 0, unsolved = 0;
   for (const id of ids) {

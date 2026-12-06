@@ -1167,6 +1167,19 @@ Before considering the change complete:
   questions on one script, no target reused from sets 2–20). Official
   samples are measured, never copied (`docs/N2-OFFICIAL-CALIBRATION.md`; the
   files in `.papers/official/`, ignored by git).
+- **Sets 21–25 are the first papers written harder than the real N2 (6 Dec,
+  v369).** `HARDER_IDS` (n2-forms.js) appends them to `bookIds`: authored
+  papers only (no legacy topic, no generated form), sat from the exam list as
+  21–25 and drawn on by the game like sets 2–20. Each passed
+  `docs/N2-PAPER-GENERATION.md`: the layout check, the floors of
+  `tools/n2-hardness.mjs` (lengths, dialogue, keigo, voice, and caps on the key
+  being the longest choice, at one place in length order, or copying the text),
+  and blind solves until one agreed with all 105 keys with no defect left. A
+  solver's "easier than N2" is not a measure: the same brief says it of the
+  official sample (the control in that doc). Their tags and cues are the
+  writers', merged by `tools/n2-merge-paper-extras.mjs`, unreviewed; they have
+  no deciding lines in keys.json yet. Batches of ten wait for the owner's
+  judgement of these five.
 - Bump `CACHE` in `sw.js` (and the `styles.css?v=` query) with any shipped
   change to precached files; `test/pwa.test.js` follows the current name.
 
