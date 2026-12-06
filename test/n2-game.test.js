@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {stepKey, LADDER_PLACES, ladderGate, fairMisses, CALM_REST, kanaCards, kanaPick, KANA_LEARNED, KANA_PLACES, kanjiCards, readFirst, payoutCap, sameSense, answerSpeech, runClock, RUN_CLOCK, DIFFICULTY, difficultyOf, pace, WAVE, HOOK, STRETCH, bossProgress, takeBoss, resting, runTable, BOSS_EVERY, EXAM_POINT, atBedtime, BEDTIME, FLOW, BONUS, flowStep, flowMix, flowSeconds, levelOf, bonusPoints, SECONDS, PAUSE, REVIEW_SECONDS, inSlump, nextRound, WARM_UP, gamePool, choicesFor, pickRound, scoreAnswer, recallsMiss, rememberAnswer, rememberRound, nearMisses, gloss, today, lastDays, ranking, bossSet,
-  ROUND_SIZE, DAILY_GOAL, RANKS, DEFAULT_RANK, REVIEW_SHARE, rankOf, setRank, rankLevels, hasBoss, levelOfCard,
+import {stepKey, LADDER_PLACES, ladderGate, fairMisses, CALM_REST, kanaCards, kanaPick, KANA_LEARNED, KANA_PLACES, kanjiCards, readFirst, payoutCap, sameSense, answerSpeech, runClock, RUN_CLOCK, DIFFICULTY, difficultyOf, pace, WAVE, HOOK, STRETCH, bossProgress, takeBoss, resting, runTable, BOSS_AT, EXAM_POINT, atBedtime, BEDTIME, FLOW, BONUS, flowStep, flowMix, flowSeconds, levelOf, bonusPoints, SECONDS, PAUSE, REVIEW_SECONDS, inSlump, nextRound, WARM_UP, gamePool, choicesFor, pickRound, scoreAnswer, recallsMiss, rememberAnswer, rememberRound, nearMisses, gloss, today, lastDays, ranking, bossSet,
+  ROUND_SIZE, DAILY_ROUNDS, RANKS, DEFAULT_RANK, REVIEW_SHARE, rankOf, setRank, rankLevels, hasBoss, levelOfCard,
   itemRecord, itemLevel, ITEM_LEVEL, levelCoverage, KNOWN_LEVEL, COVERED, isCovered, aheadLevel, EXAM_PASS, RANK_RULES, bossVerdict, applyBoss, verdictLine,
   heardGap, piecesNeedle, KANJI_KNOWN, KANJI_MIX, newWord, kanjiAfter, kanjiStates, kanjiCoverage, kanjiPick} from "../n2-game.js";
 const ITEM_GAP = ITEM_LEVEL.gapMs;
@@ -95,7 +95,8 @@ test("the day counts toward 1,000, the ranking and chart follow, and the boss op
   assert.deepEqual(state.comeback, [], "proved");
   state = rememberRound(state, {score: 400, questions: Array(10).fill(q), misses: 1, now: now.getTime()});
   state = rememberRound(state, {score: 900, questions: Array(10).fill(q), misses: 0, now: now.getTime()});
-  assert.equal(today(state, now).answered, 4); assert.equal(today(state, now).left, DAILY_GOAL - 4);
+  assert.equal(today(state, now).answered, 4); assert.equal(today(state, now).left, DAILY_ROUNDS - 2, "the day's goal is rounds");
+  assert.equal(lastDays(state, 14, now).at(-1).rounds, 2);
   assert.equal(lastDays(state, 14, now).at(-1).answered, 4); assert.equal(lastDays(state, 14, now).length, 14);
   const rank = ranking(state);
   assert.deepEqual(rank.top.map(r => r.score), [900, 400]); assert.equal(rank.place, 1);
@@ -240,15 +241,17 @@ test("bedtime: from the learner's hour until 5 am the round's end points to slee
   assert.match(index, /id="settings-game-bedtime" type="time" value="23:30"/);
 });
 
-test("the boss comes every 1,000 questions, closes a run, and after it the game says rest", () => {
-  let st = {answered: 999, total: 250000};
-  assert.deepEqual(bossProgress(st), {done: 999, left: 1, open: false});
-  st = {...st, answered: 1000};
+test("the boss opens at the top of the league bar, closes a run, and after it the game says rest (v371: one meter)", () => {
+  const league = (div, lp) => ({league: {mode: "auto", tier: "N2", focus: "N2", div, lp, shield: 0, passed: {}, t: 1}});
+  let st = {answered: 999, total: 250000, rank: "N2", ...league(3, 99)};
+  assert.deepEqual(bossProgress(st), {done: 399, of: BOSS_AT, left: 1, open: false});
+  assert.equal(bossProgress({...st, answered: 5000}).open, false, "questions no longer open it");
+  st = {...st, ...league(3, 100)};
   assert.equal(bossProgress(st).open, true);
   const now = new Date("2026-11-27T20:00:00");
   st = takeBoss(st, {set: "n2-set-6", now: now.getTime()});
-  assert.deepEqual(bossProgress(st), {done: 0, left: 1000, open: false}, "the count starts again");
-  assert.deepEqual(st.runs.at(-1), {set: "n2-set-6", at: now.toISOString(), attemptId: null, start: now.toISOString(), gamePoints: 250000, rank: "N2", questions: 1000});
+  assert.deepEqual(bossProgress(st), {done: 200, of: BOSS_AT, left: 200, open: false}, "taking it spends the bar: it cannot open again before its verdict");
+  assert.deepEqual(st.runs.at(-1), {set: "n2-set-6", at: now.toISOString(), attemptId: null, start: now.toISOString(), gamePoints: 250000, rank: "N2", questions: 999});
   const finished = [{book: "n2-set-6", boss: true, phase: "results", startedAt: now.toISOString(), completedAt: new Date(now.getTime() + 5400000).toISOString()}];
   assert.equal(resting(st, finished, new Date("2026-11-27T22:00:00")), true);
   assert.equal(resting(st, [], new Date("2026-11-27T22:00:00")), false, "not before the boss is finished");
@@ -274,9 +277,10 @@ test("pacing: a hook after time away, waves of tension and release, and a final 
   const now = Date.parse("2026-11-27T20:00:00Z");
   assert.equal(pace({}, now).name, "hook", "first ever round");
   assert.equal(pace({seen: {a: now - HOOK.awayMs - 1}, answered: 30}, now).name, "hook", "back after a break");
-  const at = done => pace({seen: {a: now - 1000}, answered: done}, now).name;
-  assert.deepEqual([0, 10, 20, 30, 40, 50].map(at), ["breather", "easy", "steady", "hard", "peak", "breather"]);
-  assert.equal(at(960), "stretch");
+  const at = rounds => pace({seen: {a: now - 1000}, rounds, answered: 30}, now).name;
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map(at), ["breather", "easy", "steady", "hard", "peak", "breather"]);
+  const near = lp => pace({seen: {a: now - 1000}, answered: 30, rank: "N2", league: {tier: "N2", div: 3, lp}}, now).name;
+  assert.equal(near(60), "stretch", "the last STRETCH.left LP"); assert.notEqual(near(40), "stretch"); assert.notEqual(near(100), "stretch", "open: the boss, not the stretch");
   assert.ok(WAVE.at(-1).bonus === 2 && STRETCH.bonus === 2, "peaks pay more surprises");
   assert.ok(WAVE[0].offset < 0 && WAVE.at(-1).offset > 0, "release, then tension");
 });
@@ -515,7 +519,7 @@ test("Radio stays inside the game: Day Radio and Evening recall come back, the N
   assert.match(mock, /keepNight\(readNights\(\), nightRecord\(tonight\)\)/, "the night is recorded for the comparison");
   assert.match(mock, /if \(FROM_GAME\) \{ \$\("day-back"\)\.href = "\?view=game&panel=radio";/);
   assert.match(mock, /\$\("check-done-go"\)\.href = evening \? \(fromGame \? "\?view=game&panel=radio" : "\.\/radio"\)/);
-  assert.match(mock, /if \(params\.get\("panel"\) === "radio"\) radioPanel\(\); else home\(\);/);
+  assert.match(mock, /if \(params\.get\("panel"\) === "radio"\) radioPanel\(\); else if/);
   assert.match(mock, /\["game-radio", "radio"\]/, "the screen switcher shows it");
 });
 
@@ -773,9 +777,8 @@ test("no level has been reviewed, and its cards are scored all the same; an unpa
   const q = {...levelPool("N3")[0], practice: true, record: true}, before = {answered: 5, total: 900, level: .5, days: {}, bossFrom: 0};
   const miss = rememberAnswer(before, {q, outcome: "wrong", points: -200, now: 1000});
   for (const k of ["total", "level", "bossFrom"]) assert.deepEqual(miss[k], before[k], k + " is untouched: no points, and the hidden level stays");
-  // It is an answer all the same: it counts toward the day and the 1,000 that open the boss.
+  // It is an answer all the same: it counts toward the day.
   assert.equal(miss.answered, 6); assert.equal(Object.values(miss.days)[0].answered, 1); assert.ok(miss.runStart);
-  assert.equal(bossProgress({...miss, answered: 1000}).open, true);
   assert.equal(miss.seen[q.id], 1000); assert.equal(miss.practiced, 1);
   assert.deepEqual([miss.tried[q.id], miss.missed[q.id]], [1, 1]);
   assert.deepEqual(miss.comeback, [q.id], "a miss comes back next round");
@@ -829,12 +832,13 @@ test("the boss moves the rank: up on a pass with margin, down on the second fail
   assert.equal(rankOf(skip), "N3"); assert.equal(skip.bossReady, true, "far above the line: the next boss opens at once");
   let st = applyBoss({answered: 1000}, {key: "a", rank: "N2", total: 70, now: 1});
   assert.equal(st.bossLog[0].verdict, "fail"); assert.equal(rankOf(st), "N2", "one fail moves nothing");
-  // Since the league (6 Dec): a fail costs LP; at 0 LP in Division IV each loss uses one of three protections, the next drops a level.
-  for (const k of ["b", "c"]) st = applyBoss(st, {key: k, rank: "N2", total: 60, now: 2});
-  assert.equal(rankOf(st), "N2", "protected three times"); assert.equal(st.league.shield, 3);
-  st = applyBoss(st, {key: "e", rank: "N2", total: 60, now: 3});
-  assert.equal(rankOf(st), "N3", "then down one level"); assert.equal(st.bossLog.at(-1).to, "N3"); assert.equal(st.bossLog.at(-1).league, "demoted");
-  assert.deepEqual([st.league.tier, st.league.div, st.league.lp], ["N3", 3, 50], "halfway into the level below's top division");
+  // Since v371 a fail empties the league bar (the whole of it to climb before the next boss); the rank drops only
+  // through rounds lost at 0 LP (n2-league.js: shield), never through a boss.
+  assert.deepEqual([st.league.div, st.league.lp, st.bossLog[0].league], [0, 0, "fail"]);
+  for (const k of ["b", "c", "e"]) st = applyBoss(st, {key: k, rank: "N2", total: 60, now: 2});
+  assert.equal(rankOf(st), "N2", "bosses never drop the rank");
+  const hold = applyBoss({answered: 1000, rank: "N2"}, {key: "h", rank: "N2", total: 93, now: 1});
+  assert.deepEqual([hold.league.div, hold.league.lp, hold.bossLog[0].league], [2, 0, "hold"], "a hold leaves half the bar");
   const broken = applyBoss(applyBoss(applyBoss({answered: 1000}, {key: "a", rank: "N2", total: 70, now: 1}), {key: "b", rank: "N2", total: 95, now: 2}), {key: "c", rank: "N2", total: 70, now: 3});
   assert.equal(rankOf(broken), "N2", "a pass in between ends the streak");
   assert.equal(rankOf(applyBoss(setRank({}, "N1", 1), {key: "top", rank: "N1", total: 170, now: 2})), "N1", "nothing above N1 yet");
@@ -851,7 +855,7 @@ test("where both levels have a boss the rank moves, and a skip opens the next bo
   const src_ = src("../n2-game.js");
   assert.match(src_, /leagueBoss\(before, verdict, \{open: levels\.filter\(hasBoss\), now\}\)/);
   assert.match(src_, /if \(verdict === "skip" && event === "promoted"\) next\.bossReady = true;/);
-  assert.deepEqual(bossProgress({bossReady: true, answered: 3}), {done: BOSS_EVERY, left: 0, open: true});
+  assert.deepEqual(bossProgress({bossReady: true, answered: 3}), {done: BOSS_AT, of: BOSS_AT, left: 0, open: true});
   const taken = takeBoss({bossReady: true, rank: "N2", answered: 3, total: 10}, {set: "n2-set-6", now: Date.parse("2026-11-27T11:00:00Z")});
   assert.equal(taken.bossReady, false); assert.equal(taken.runs[0].rank, "N2", "a run names the rank its boss was sat at");
   assert.equal(bossProgress(taken).open, false);
@@ -862,8 +866,8 @@ test("the last verdict reads in words on Home", () => {
   assert.equal(verdictLine({rank: "N2", total: 120, verdict: "up", waits: "N1"}), "Last boss 120 of 180: N2 passed: N1 opens when its exams exist");
   assert.equal(verdictLine({rank: "N3", total: 120, verdict: "up", to: "N2"}), "Last boss 120 of 180: N3 passed: now N2");
   assert.equal(verdictLine({rank: "N2", total: 93, verdict: "hold"}), "Last boss 93 of 180: passed, 100 moves the rank up");
-  assert.equal(verdictLine({rank: "N2", total: 70, verdict: "fail"}), "Last boss 70 of 180, under the N2 line: one more like it moves the rank down");
-  assert.equal(verdictLine({rank: "N2", total: 70, verdict: "fail", to: "N3"}), "Last boss 70 of 180, under the N2 line: now N3");
+  assert.equal(verdictLine({rank: "N2", total: 70, verdict: "fail"}), "Last boss 70 of 180, under the N2 line (90): the bar starts again");
+  assert.equal(verdictLine({rank: "N2", total: 70, verdict: "fail", to: "N3"}), "Last boss 70 of 180, under the N2 line (90): now N3");
 });
 
 test("the item record and the boss verdicts sync: counts take the larger, a verdict is kept once, in time order", async () => {
@@ -1222,9 +1226,8 @@ test("the rank waits when the next level has no papers on the device", () => {
   assert.equal(rankOf(passed), "N2");
   assert.deepEqual([passed.bossLog[0].verdict, passed.bossLog[0].waits, passed.bossLog[0].to], ["up", "N1", undefined]);
   assert.equal(verdictLine(passed.bossLog[0]), "Last boss 130 of 180: N2 passed: N1 opens when its exams exist");
-  let down = {answered: 1000};
-  for (const key of ["a", "b", "c", "d"]) down = applyBoss(down, {key, rank: "N2", total: 60, now: 1, levels: ["N3", "N2"]});
-  assert.equal(rankOf(down), "N3", "a level with papers is reachable");
+  const down = applyBoss({answered: 1000}, {key: "a", rank: "N2", total: 60, now: 1, levels: ["N3", "N2"]});
+  assert.equal(rankOf(down), "N2", "a fail costs the bar, not the level");
   assert.equal(rankOf(applyBoss({answered: 1000}, {key: "r1", rank: "N2", total: 130, now: 5})), "N1", "with every level's papers there, it moves");
   const js = src("../n2-mock.js");
   assert.match(js, /sectionsOk: exam\.sections\.every\(x => x\.ok\), levels: bossLevels\}\)/);

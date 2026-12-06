@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {leagueOf, leagueLevel, leagueName, leagueLine, leagueNext, roundLp, addLp, leagueBoss, setLeagueMode, LEAGUE} from "../n2-league.js";
+import {leagueOf, leagueLevel, leagueName, leagueLine, leagueNext, roundLp, addLp, leagueBoss, setLeagueMode, LEAGUE, leagueProgress, bossOpen, leagueSpend} from "../n2-league.js";
 import {mergeGame} from "../sync.js";
 
 const src = p => readFileSync(new URL(p, import.meta.url), "utf8");
@@ -33,7 +33,13 @@ test("the boss: a pass promotes in auto (onto a level with papers), marks the le
   assert.equal(leagueBoss(at("N3"), "skip", {now: 5}).league.lp, LEAGUE.boss.skip);
   r = leagueBoss(at("N2"), "up", {open: ["N3", "N2"], now: 5}); assert.deepEqual([r.league.tier, r.event], ["N2", "passed"], "no N1 papers: stays");
   r = leagueBoss(setLeagueMode(at("N3"), "focus", "N1", 1), "up", {now: 5}); assert.deepEqual([leagueLevel(r.league), r.event], ["N1", "passed"]);
-  assert.equal(leagueBoss(at("N3", 1, 70), "fail", {now: 5}).league.lp, 30); assert.equal(leagueBoss(at("N3", 1, 70), "hold", {now: 5}).league.div, 2);
+  // v371: the boss opens at the top of the bar and sitting it spends the bar: a hold or a pass in focus leaves half, a
+  // fail the whole of it.
+  const sat = (verdict, l = at("N3", 3, 100)) => { const x = leagueBoss(l, verdict, {now: 5}); return [leagueProgress(x.league), x.event]; };
+  assert.deepEqual(sat("fail"), [0, "fail"]); assert.deepEqual(sat("hold"), [200, "hold"]);
+  assert.deepEqual(sat("up", setLeagueMode(at("N3", 3, 100), "focus", "N3", 1)), [200, "passed"]);
+  assert.ok(bossOpen(at("N3", 3, 100)) && !bossOpen(at("N3", 3, 99)));
+  assert.equal(leagueProgress(leagueSpend(at("N3", 3, 100), 5)), 200, "taking the boss spends the bar");
 });
 
 test("focus keeps the climb aside and auto resumes it: focusing on N1 never lifts the climb", () => {

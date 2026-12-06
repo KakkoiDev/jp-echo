@@ -36,7 +36,7 @@ test("Home shows at once with a spinner on Play; a tap says the cards are being 
   const boot = mock.slice(mock.indexOf("async function game() {"), mock.indexOf("await materials();", mock.indexOf("async function game() {")));
   assert.ok(boot.includes('playButton.setAttribute("aria-busy", "true"); playButton.onclick = settingUp;'), "before anything is loaded");
   assert.ok(mock.includes('const settingUp = () => { $("game-play-sub").textContent = "Setting up the cards…"; };'));
-  assert.ok(mock.includes('playButton.removeAttribute("aria-busy");\n  if (params.get("panel") === "radio") radioPanel(); else home();'));
+  assert.ok(mock.includes('playButton.removeAttribute("aria-busy");\n  if (params.get("panel") === "radio") radioPanel(); else if'));
   assert.ok(mock.indexOf('$("game-home-play").onclick = start;') < mock.indexOf('playButton.removeAttribute("aria-busy");'), "start takes Play over before the spinner goes");
   assert.match(css, /\.qr-play\[aria-busy=true\] b::before\{content:"";[^}]*animation:qr-spin/);
 });

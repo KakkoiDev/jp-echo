@@ -28,7 +28,7 @@ import {ACCEPTED_READINGS, READING_KEY, EXCLUDED, GLOSS_FIX, GRAMMAR_SPANS, REVI
 import {exampleSegments, patternNeedles} from "./n2-delayed.js";
 import {LEVELS} from "./jlpt-levels.js";
 import {BLUEPRINT, listeningShape, listeningScript} from "./n2-forms.js";
-import {leagueOf, leagueBoss, leagueLevel} from "./n2-league.js";
+import {leagueOf, leagueBoss, leagueLevel, leagueProgress, leagueSpend, LEAGUE_SPAN} from "./n2-league.js";
 
 const keyOf = target => JSON.stringify(target);
 export const GAME_KEY = "echo-n2-game";
@@ -36,7 +36,9 @@ export const GAME_SOURCE = "game";
 // Rounds are short so a few spare seconds are enough; every answer is saved
 // as it is given, so closing the page mid-round loses nothing.
 // Blitz chess, not shogi (owner, 26 Nov): seconds, not minutes, per question.
-export const ROUND_SIZE = 10, REVIEW_SECONDS = 5, DAILY_GOAL = 1000, RECENT_MS = 4 * 3600_000;
+// The day's goal is rounds, not questions or points (v371): points swing with skill and go below zero, and the old
+// 1,000 questions were a hundred rounds. DAILY_ROUNDS rounds of ten are about a quarter of an hour.
+export const ROUND_SIZE = 10, REVIEW_SECONDS = 5, DAILY_ROUNDS = 10, RECENT_MS = 4 * 3600_000;
 export const SECONDS = Object.freeze({kana: 3, kanji: 3, reading: 3, meaning: 3, meaningInSentence: 4, definition: 4, listen: 5, homophone: 5, grammar: 6, affix: 5, gap: 8, partgap: 6, link: 3, linkBuilt: 5, para: 8, pair: 6, order: 8, connective: 7, exam: {1: 4, 2: 5, 3: 5, 4: 7, 5: 6, 7: 8}});
 // The pause after an answer before the next question, in milliseconds.
 export const PAUSE = Object.freeze({right: 250, miss: 800});
@@ -731,12 +733,12 @@ export const readingDone = (state = {}, day = "") => ({...state, readDay: day});
 // Sprint is due. The round end leads with it; it can be skipped, but it stays due until played. It pays MINI.points
 // times the points, and its answers count toward the day and the 1,000 before the boss like any round's.
 // More rewarding (owner, 28 Nov): ×2 points, and a clear (MINI.clear of ten right) pays MINI.bonus more.
-// credit: a finished mini-boss counts MINI.credit more answers toward the boss (owner, 28 Nov: "it takes so long").
-export const MINI = Object.freeze({every: 10, points: 2, clear: 7, bonus: 1000, credit: 10});
+// A finished mini-boss moves the boss closer through the league (LEAGUE.mini: LP won or lost), since v371.
+export const MINI = Object.freeze({every: 10, points: 2, clear: 7, bonus: 1000});
 export const miniDue = (state = {}) => (state.rounds || 0) - (state.miniAt || 0) >= MINI.every;
 export const miniDone = (state = {}) => ({...state, miniAt: state.rounds || 0});
-// Played: its count restarts and its credit moves the boss closer. Skipped: it waits for the next interval.
-export const miniPlayed = (state = {}) => ({...miniDone(state), bossFrom: (state.bossFrom || 0) - MINI.credit});
+// Played or skipped: its count restarts; its LP is paid at the round end (LEAGUE.mini).
+export const miniPlayed = (state = {}) => miniDone(state);
 // A cleared mini-boss: its bonus joins the total and the day's points.
 // Cleared: MINI.clear of ten, or since the mini full exam (6 Dec) MINI_EXAM.clear of the cards scored.
 export function miniBonus(state = {}, {right = 0, of = 10, now = Date.now()} = {}) {
@@ -1168,12 +1170,12 @@ export function rememberRound(state = {}, {score, questions = [], misses, scored
 // Today's count against the daily goal, and the last `n` days for the chart.
 export function today(state = {}, now = new Date()) {
   const d = state.days?.[localDay(now)] || {answered: 0, right: 0, points: 0, rounds: 0, best: 0};
-  return {...d, goal: DAILY_GOAL, left: Math.max(0, DAILY_GOAL - d.answered)};
+  return {...d, goal: DAILY_ROUNDS, left: Math.max(0, DAILY_ROUNDS - (d.rounds || 0))};
 }
 export function lastDays(state = {}, n = 14, now = new Date()) {
   return Array.from({length: n}, (_, i) => {
     const day = localDay(new Date(now.getTime() - (n - 1 - i) * 86_400_000));
-    return {day, answered: state.days?.[day]?.answered || 0};
+    return {day, answered: state.days?.[day]?.answered || 0, rounds: state.days?.[day]?.rounds || 0};
   });
 }
 // The ranking: your best rounds, with where the latest one stands.
@@ -1268,6 +1270,23 @@ export function miniQueue({state = {}, pool = []}) {
   const back = new Set(state.miniBack || []);
   return back.size ? pool.filter(q => back.has(q.id)).map(q => ({...q, mini: true})) : [];
 }
+
+// ---- To fix (v371) ----
+// One visible pile for what a miss leaves behind. A round's misses (comeback), the Sprint's (sprintBack), the
+// mini-boss's and Today's reading's (miniBack) and the last boss's (bossQueue) were four hidden queues: a miss just
+// disappeared. The pile is them together, one card an item, each until it is answered right; Home shows it.
+// boss: bossQueue's cards for the latest boss (they live outside the state). Returns the cards, round misses first.
+export function toFix({state = {}, pool = [], boss = []} = {}) {
+  const byId = new Map(pool.map(q => [q.id, q])), once = new Set(), out = [];
+  const add = (q, from) => { if (!q || once.has(cardItem(q))) return; once.add(cardItem(q)); out.push({...q, from}); };
+  for (const id of [...(state.comeback || [])].reverse()) add(byId.get(id), "round");
+  for (const id of [...(state.sprintBack || [])].reverse()) add(byId.get(id), "sprint");
+  for (const id of [...(state.miniBack || [])].reverse()) add(byId.get(id), "mini");
+  for (const q of boss) add(q, "boss");
+  return out;
+}
+// The word a pile row shows: the card's word or pattern, never a whole sentence.
+export const fixWord = q => String(q.solution?.word || (q.kind === "kanji" || q.kind === "kana" || q.kind === "link" ? q.prompt : q.answer) || q.prompt || "").slice(0, 24);
 
 // ---- Your words (owner, 4 Dec: "tap any word and have a little ? appear next to it, to add it to the list of words
 // to study … all the words that prevent my progression in texts and sentences") ----
@@ -1610,6 +1629,26 @@ export function kanjiStates(state = {}) {
     out.set(k, {met: e.met + met, right: e.right + right, transfer: e.transfer + transfer, at: Math.max(e.at, at), weak: e.weak || !!weak});
   }
   return out;
+}
+// ---- What you know, by kanji (v371) ----
+// The answer to "what have I learned?" (UX review of the card-collection design, 6 Dec): the rank's kanji met so far,
+// in the level's order, each with the words that carry it and how far each word has climbed its ladder (LADDERS.word:
+// meaning, reading, listen, which word, which kanji). Known: the kanji (KANJI_KNOWN) or the word (KNOWN_LEVEL).
+// pool: the rank's cards (and any others whose words should count as examples). Returns met kanji only.
+export function kanjiFamilies({order = "", pool = [], state = {}} = {}) {
+  const states = kanjiStates(state), words = new Map(), rungs = LADDERS.word.length;
+  for (const q of pool) {
+    if (!LADDERS.word.includes(q.kind) || !q.kanji?.length) continue;
+    const item = cardItem(q), w = words.get(item) || {word: q.solution?.word || q.prompt, reading: q.solution?.reading || "", kanji: new Set(q.kanji.map(k => [...k][0])), seen: false, level: 0};
+    w.seen = w.seen || !!state.seen?.[q.id]; w.level = Math.max(w.level, itemLevel(state, q.id));
+    words.set(item, w);
+  }
+  const byKanji = new Map();
+  for (const [item, w] of words) if (w.seen) for (const k of w.kanji) byKanji.set(k, [...(byKanji.get(k) || []), {word: w.word, reading: w.reading, step: Math.min(rungs, state.step?.[item] || 0), of: rungs, known: w.level >= KNOWN_LEVEL}]);
+  // The level's order first, then any other kanji its words carry (N2's words use N4's 森 too), in the order met.
+  const rest = [...byKanji.keys()].filter(k => !order.includes(k)).sort((a, b) => (states.get(a)?.at || 0) - (states.get(b)?.at || 0));
+  return [...new Set([...order, ...rest])].filter(k => states.get(k)?.met).map(k => ({kanji: k, known: knows(states.get(k)), weak: !!states.get(k).weak,
+    words: (byKanji.get(k) || []).sort((a, b) => b.step - a.step || a.word.localeCompare(b.word))}));
 }
 // order: a level's kanji (levels/manifest.json `kanji`), as a string.
 export function kanjiCoverage(order = "", state = {}) {
@@ -1970,7 +2009,7 @@ export const isCovered = c => c.items > 0 && c.seen / c.items >= COVERED;
 //          fail in a row at a rank moves it down one level;
 //   hold   passed, without the margin: the rank stays.
 // The boss is judged as it is sat, written part at half time (owner, 26 Nov).
-// A ladder, not Elo: bosses are too rare (one per 1,000 questions) for a
+// A ladder, not Elo: bosses are too rare (one per league bar) for a
 // rating to mean anything. A rank only moves to a level that has a boss
 // (hasBoss): otherwise there would be no gate back, so the verdict is kept
 // (`waits`) and the rank stays until that level's exams exist.
@@ -2010,7 +2049,8 @@ export function applyBoss(state = {}, {key, rank = rankOf(state), total, section
 export function verdictLine(entry) {
   if (!entry) return "";
   const score = entry.total + " of 180", moved = entry.to ? ": now " + entry.to : entry.waits ? ": " + entry.waits + " opens when its exams exist" : "";
-  return entry.verdict === "fail" ? "Last boss " + score + ", under the " + entry.rank + " line" + (entry.to ? ": now " + entry.to : entry.waits ? "" : ": one more like it moves the rank down")
+  // Since v371 a fail costs the bar (n2-league.js: LEAGUE.boss.after), not the rank.
+  return entry.verdict === "fail" ? "Last boss " + score + ", under the " + entry.rank + " line (" + EXAM_PASS[entry.rank] + ")" + (entry.to ? ": now " + entry.to : ": the bar starts again")
     : entry.verdict === "hold" ? "Last boss " + score + ": passed, " + (EXAM_PASS[entry.rank] + RANK_RULES.margin) + " moves the rank up"
     : "Last boss " + score + ": " + entry.rank + " passed" + moved;
 }
@@ -2036,13 +2076,14 @@ export const WAVE = Object.freeze([
   {name: "peak", offset: .2, bonus: 2, line: "Peak round: bonuses doubled"},
 ]);
 export const HOOK = Object.freeze({awayMs: 30 * 60_000, offset: -.3, line: "Warm-up: an easy start"});
-export const STRETCH = Object.freeze({from: 950, offset: .25, bonus: 2, line: "Final stretch to the boss"});
+// The stretch is the last STRETCH.left LP of the bar.
+export const STRETCH = Object.freeze({left: 50, offset: .25, bonus: 2, line: "Final stretch to the boss"});
 export function pace(state = {}, now = Date.now()) {
   const last = Math.max(0, ...Object.values(state.seen || {}));
   if (!last || now - last > HOOK.awayMs) return {name: "hook", offset: HOOK.offset, bonus: 1, line: HOOK.line};
-  const done = bossProgress(state).done;
-  if (done >= STRETCH.from && done < BOSS_EVERY) return {name: "stretch", offset: STRETCH.offset, bonus: STRETCH.bonus, line: STRETCH.line};
-  return WAVE[Math.floor(done / ROUND_SIZE) % WAVE.length];
+  const b = bossProgress(state);
+  if (!b.open && b.left <= STRETCH.left) return {name: "stretch", offset: STRETCH.offset, bonus: STRETCH.bonus, line: STRETCH.line};
+  return WAVE[(state.rounds || 0) % WAVE.length];
 }
 
 // ---- The zone ----
@@ -2114,31 +2155,33 @@ export function atBedtime(now = new Date(), bedtime = BEDTIME) {
   return bed < end ? minutes >= bed && minutes < end : minutes >= bed || minutes < end;
 }
 
-// ---- The boss, every 1,000 questions ----
-// Every 1,000 questions answered since the last boss, the boss opens: a full
-// mock (bossSet). Taking it restarts the count; once it is finished, the game
-// says rest for the rest of that day (Play stays one tap away).
-export const BOSS_EVERY = 1000;
+// ---- The boss, at the top of the league bar ----
+// One meter (owner, 6 Dec: "do all recommendations"; v371): the boss opens when the league bar is full, LEAGUE_SPAN
+// LP (n2-league.js). It used to open every 1,000 questions while Home also showed LP "to the boss": two meters, and
+// the LP one did not open anything. `done`/`of`/`left` are LP; a boss passed far above the line opens the next one
+// at once (bossReady). The run (takeBoss, runTable) is still everything played between two bosses.
+export const BOSS_AT = LEAGUE_SPAN;
 // The boss sitting: the written section at half time (105 → 53 min), the
 // listening at its own length, since its audio cannot be shortened.
 export const BOSS_MINUTES = Object.freeze({written: 53, listening: 50});
 export function bossProgress(state = {}) {
-  const done = Math.max(0, (state.answered || 0) - (state.bossFrom || 0));
-  // bossReady: a boss passed far above the line opens the next one at once (applyBoss).
-  return state.bossReady ? {done: BOSS_EVERY, left: 0, open: true} : {done: Math.min(done, BOSS_EVERY), left: Math.max(0, BOSS_EVERY - done), open: done >= BOSS_EVERY};
+  const done = Math.min(BOSS_AT, leagueProgress(leagueOf(state, rankOf(state))));
+  return state.bossReady ? {done: BOSS_AT, of: BOSS_AT, left: 0, open: true} : {done, of: BOSS_AT, left: BOSS_AT - done, open: done >= BOSS_AT};
 }
 export function takeBoss(state = {}, {set, attemptId = null, now = Date.now()}) {
   const at = new Date(now).toISOString();
-  // A run: the 1,000 questions' points, closed when the boss is taken; its
+  // A run: the points played since the last boss, closed when the boss is taken; its
   // exam score joins it once the boss is finished (runTable).
   const run = {set, at, attemptId, rank: rankOf(state), start: state.runStart || at, gamePoints: (state.total || 0) - (state.runFrom || 0), questions: (state.answered || 0) - (state.bossFrom || 0)};
-  return {...state, bossFrom: state.answered || 0, runFrom: state.total || 0, runStart: null, bossReady: false, bossTaken: {set, at}, runs: [...(state.runs || []), run].slice(-200)};
+  // Taking it spends the league bar (leagueSpend), so the boss does not open again before its verdict.
+  return {...state, bossFrom: state.answered || 0, runFrom: state.total || 0, runStart: null, bossReady: false, bossTaken: {set, at}, league: leagueSpend(leagueOf(state, rankOf(state)), now), runs: [...(state.runs || []), run].slice(-200)};
 }
 // A boss begun and then skipped from Home (owner, 29 Nov: "resume an ongoing boss or skip it and start a new run"):
 // its run is marked, never judged; the new run has been counting since the boss was taken.
 export function skipBoss(state = {}, {attemptId, now = Date.now()}) {
   const runs = (state.runs || []).map(r => r.attemptId && r.attemptId === attemptId ? {...r, skipped: new Date(now).toISOString()} : r);
-  return {...state, runs, runStart: state.runStart || null};
+  // A skipped boss leaves the bar where taking it put it (leagueSpend): half of it to climb again.
+  return {...state, runs, runStart: state.runStart || null, bossReady: false, league: leagueSpend(leagueOf(state, rankOf(state)), now)};
 }
 // Runs, ranked by the merged score, each keeping its two parts for the
 // in-depth view. examOf(run) gives the finished boss sitting's estimate

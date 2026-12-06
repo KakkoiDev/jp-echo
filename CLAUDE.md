@@ -1191,6 +1191,24 @@ Before considering the change complete:
   round never drops a level) but never names them: the rank chip and the card
   say the level, with one bar of `LEAGUE_SPAN` (400) LP toward its boss
   (`leagueProgress`).
+- **One meter, a pile, what you know (owner, 6 Dec, v371: the card-collection design
+  reviewed, "do all recommendations"; `test/one-meter.test.js`).** The boss opens at the
+  top of the league bar, `BOSS_AT` = `LEAGUE_SPAN` (400 LP), never on questions:
+  `bossProgress` reads the league, `BOSS_EVERY` and the mini-boss's answer credit are gone
+  (a mini-boss moves the boss through `LEAGUE.mini`). Taking the boss spends the bar to 200
+  LP (`leagueSpend`), so it cannot reopen before its verdict; a skip leaves it there, a hold
+  or a pass in focus keeps it there, a fail empties it (`LEAGUE.boss.after`), and only rounds
+  lost at 0 LP drop a level. The stretch is the last `STRETCH.left` (50) LP; waves follow
+  `state.rounds`. Home has one bar (the run card, in LP); the league card keeps mode, levels
+  and `leagueNext(l, {lp: false})`; the round end's league strip shows every round and the
+  boss strip is gone. **To fix** (`toFix`, `fixWord`): comebacks, Sprint, mini-boss/reading
+  and last-boss misses as one pile, one card an item, on Home (`#game-fix`) and its own
+  screen (`?view=game&panel=fix`); where a card comes from is still never said. **What you
+  know** (`kanjiFamilies`, Menu 知): the rank's kanji met, the level's order first, each with
+  its words seen and their ladder rungs. The day's goal is `DAILY_ROUNDS` (10) rounds, never
+  questions or points. A failed boss's rest line gives its score, how many of its misses are
+  in the rounds and that the run's points stay; `verdictLine` says "the bar starts again".
+  The Mekuri reskin, the pack screen and the push reminder were dropped (UX over UI).
 - Bump `CACHE` in `sw.js` (and the `styles.css?v=` query) with any shipped
   change to precached files; `test/pwa.test.js` follows the current name.
 

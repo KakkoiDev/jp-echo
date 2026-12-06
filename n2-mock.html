@@ -9,7 +9,7 @@
 <link rel="icon" href="./favicon.ico" sizes="32x32"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./apple-touch-icon.png"><link rel="manifest" href="./manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="./styles.css?v=238">
+<link rel="stylesheet" href="./styles.css?v=239">
 </head>
 <body class="n2">
 <main id="n2-main">
@@ -174,7 +174,8 @@
       <p class="qr-small" id="game-boss-points"></p>
       <p class="qr-runline" id="game-boss-note"></p>
     </div>
-    <div class="qr-sect qr-league" id="game-league"><div class="qr-row qr-tiny"><span class="qr-lbl">League</span><span id="game-league-mode"></span></div><div class="qr-known qr-leaguebar"><span class="qr-knownname" id="game-league-name"></span><span class="qr-knownbar"><i id="game-league-fill"></i></span><span class="qr-n" id="game-league-lp"></span></div><div class="qr-ladder" id="game-ladder" aria-label="Levels N5 to N1"></div><p class="qr-tiny qr-level" id="game-league-next"></p></div>
+    <div class="qr-sect qr-league" id="game-league"><div class="qr-row qr-tiny"><span class="qr-lbl">League</span><span id="game-league-mode"></span></div><div class="qr-ladder" id="game-ladder" aria-label="Levels N5 to N1"></div><p class="qr-tiny qr-level" id="game-league-next"></p></div>
+    <a class="qr-known qr-fixrow" id="game-fix" href="?view=game&amp;panel=fix" hidden><span class="qr-lbl">To fix</span><span class="qr-knownname" id="game-fix-line"></span><span class="qr-n" id="game-fix-count"></span></a>
     <div class="qr-known" id="game-known" hidden><span class="qr-lbl">Known</span><span class="qr-knownname">Grammar pieces</span><span class="qr-knownbar"><i id="game-known-fill"></i></span><span class="qr-n" id="game-known-count"></span></div>
     <div class="qr-sect" id="game-runs-wrap" hidden><div class="qr-row qr-runshead"><span class="qr-lbl">Best runs</span><span class="qr-tiny" id="game-runs-note">questions + boss, × run clock</span></div><div id="game-runs"></div></div>
     <div class="qr-sect qr-sect-days" id="game-days-wrap"><div class="qr-row qr-tiny"><span id="game-days-label">Last 14 days · questions</span><span class="qr-n" id="game-today"></span></div><div class="qr-days" id="game-days"></div></div>
@@ -187,7 +188,7 @@
       <button data-ui="button" class="qr-btn2" id="game-home-play2" type="button" hidden>Play a round first</button>
       <button data-ui="button" class="qr-btn2" id="game-home-skip" type="button" hidden>Skip it, start a new run</button>
       <div class="qr-pair"><button data-ui="button" class="qr-btn2" id="game-home-play3" type="button" hidden>Play anyway</button><button data-ui="button" class="qr-btn2" id="game-menu-open" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="game-menu"><span class="qr-glyph" lang="ja" aria-hidden="true">覧</span>Menu</button></div>
-      <div class="qr-grp qr-grp-tight qr-menu" id="game-menu" hidden><button data-ui="button" class="qr-it" id="game-settings-open" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">設</span>Settings</button><button data-ui="button" class="qr-it" id="game-radio-open" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">音</span>Radio</button><button data-ui="button" class="qr-it" id="game-examday-open" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">試</span>Exam day</button><button data-ui="button" class="qr-it" id="game-deck-open" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">文</span>Grammar deck<span class="qr-vl qr-n" id="game-deck-where"></span></button><button data-ui="button" class="qr-it" id="game-kanji-open" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">字</span>Kanji deck<span class="qr-vl qr-n" id="game-kanji-where"></span></button><button data-ui="button" class="qr-it" id="game-queue-open" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">習</span>Learning queue<span class="qr-vl qr-n" id="game-queue-count"></span></button></div>
+      <div class="qr-grp qr-grp-tight qr-menu" id="game-menu" hidden><button data-ui="button" class="qr-it" id="game-settings-open" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">設</span>Settings</button><button data-ui="button" class="qr-it" id="game-radio-open" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">音</span>Radio</button><button data-ui="button" class="qr-it" id="game-examday-open" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">試</span>Exam day</button><button data-ui="button" class="qr-it" id="game-deck-open" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">文</span>Grammar deck<span class="qr-vl qr-n" id="game-deck-where"></span></button><button data-ui="button" class="qr-it" id="game-kanji-open" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">字</span>Kanji deck<span class="qr-vl qr-n" id="game-kanji-where"></span></button><button data-ui="button" class="qr-it" id="game-album-open" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">知</span>What you know<span class="qr-vl qr-n" id="game-album-count"></span></button><button data-ui="button" class="qr-it" id="game-queue-open" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">習</span>Learning queue<span class="qr-vl qr-n" id="game-queue-count"></span></button></div>
     </div>
   </div>
 
@@ -230,6 +231,16 @@
   <div id="game-queue" class="qr-panel" hidden>
     <p class="qr-tiny qr-words-empty" id="game-words-empty">Tap a word in any question, passage or review, then the ? beside it. It comes into your rounds until you have answered it right three times; remove one here with ×.</p>
     <div class="qr-grp qr-grp-tight" id="game-words"><div id="game-words-list"></div></div>
+  </div>
+
+  <div id="game-fixes" class="qr-panel" hidden>
+    <p class="qr-tiny qr-words-empty" id="game-fixes-lead"></p>
+    <div class="qr-grp qr-grp-tight"><div id="game-fixes-list"></div></div>
+  </div>
+
+  <div id="game-album" class="qr-panel" hidden>
+    <p class="qr-tiny qr-words-empty" id="game-album-lead"></p>
+    <div class="qr-grp qr-grp-tight"><div id="game-album-list"></div></div>
   </div>
 
   <div id="game-examday" class="qr-panel" hidden>
@@ -304,12 +315,11 @@
     </div>
     <div class="qr-mood" id="game-bedtime" hidden><span lang="ja" aria-hidden="true">夜</span><strong>The night keeps today’s work.</strong><p id="game-bedtime-line">Recall it once, then the Night Radio plays it while you sleep.</p></div>
     <div class="qr-strips">
-      <div class="qr-strip" id="game-league-strip" hidden><span class="qr-chip" data-tone="seal" id="game-league-delta"></span><span class="qr-leagueline" id="game-league-line"></span><div class="qr-meter qr-meter-thin"><i id="game-league-roundfill"></i></div></div>
+      <div class="qr-strip" id="game-league-strip" hidden><span class="qr-chip" data-tone="seal" id="game-league-delta"></span><span class="qr-leagueline" id="game-league-line"></span><div class="qr-meter qr-meter-thin"><i id="game-league-roundfill"></i></div><span class="qr-oni" lang="ja" aria-hidden="true">城</span><span class="qr-chip" data-tone="seal" id="game-boss-clock" hidden></span></div>
       <div class="qr-strip qr-flagwhy" id="game-flagwhy" hidden><span class="qr-chip">Flagged</span><span class="qr-flagword" id="game-flagwhy-word" lang="ja"></span><span class="qr-flagchips" id="game-flagwhy-chips"></span></div>
       <div class="qr-strip" id="game-lvstrip" hidden><span class="qr-chip" data-tone="right">Lv up</span><span class="qr-lvups" id="game-lvups"></span></div>
       <div class="qr-strip qr-warm" id="game-warm" hidden><span lang="ja" aria-hidden="true">復</span><span id="game-warm-line"></span></div>
       <a class="qr-strip qr-bossopen" id="game-boss" href="#" hidden><span class="qr-oni" lang="ja" aria-hidden="true">城</span><span id="game-boss-line"></span></a>
-      <div class="qr-strip" id="game-boss-strip"><span class="qr-oni" lang="ja" aria-hidden="true">城</span><div class="qr-meter qr-meter-thin"><i id="game-boss-fill"></i></div><span class="qr-n" id="game-boss-progress"></span><span class="qr-chip" data-tone="seal" id="game-boss-clock"></span></div>
     </div>
     <div class="qr-donedock">
       <a class="tp-start" id="game-sleep" href="?view=evening&amp;from=game" data-tp data-tp-glyph="play" hidden><span class="tp-disc" aria-hidden="true"></span><span class="tp-label"><span id="game-sleep-label">Evening recall, then sleep</span><small id="game-sleep-sub"></small></span></a>

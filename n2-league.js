@@ -16,7 +16,10 @@ export const LEAGUE = Object.freeze({
   // pays, under it costs; ten of ten pays `max`. A recovery round counts half.
   round: Object.freeze({even: .8, max: 25, min: -20}),
   mini: Object.freeze({won: 35, lost: -15}),
-  boss: Object.freeze({hold: 50, fail: -40, skip: 50, passed: 50}),
+  // The boss opens at the top of the bar (LEAGUE_SPAN, owner 6 Dec: one meter, LP). Sitting it spends the bar unless it
+  // promotes: a pass without the margin (hold), a pass in focus (passed) or a boss skipped from Home leaves half the bar
+  // to climb again; a fail, the whole bar, as the 1,000 questions of a run used to. A skip verdict lands 50 LP up.
+  boss: Object.freeze({skip: 50, after: Object.freeze({hold: 200, passed: 200, skipped: 200, fail: 0})}),
   // Losses at 0 LP in Division IV before the tier drops; where the drop lands in the tier below.
   shield: 3, landing: 50, dropTo: 75,
 });
@@ -62,19 +65,28 @@ export function addLp(l, delta, now = Date.now()) {
   }
   return {league: {...l, tier, div, lp, shield, t: now}, event, delta};
 }
+// The bar set to `progress` LP (0 to LEAGUE_SPAN) within the tier.
+export function atProgress(l, progress, now = Date.now()) {
+  const p = Math.max(0, Math.min(LEAGUE_SPAN, progress)), div = Math.min(DIVISIONS.length - 1, Math.floor(p / LEAGUE.lp));
+  return {...l, div, lp: p - div * LEAGUE.lp, shield: 0, t: now};
+}
+// The boss is open at the top of the bar.
+export const bossOpen = l => leagueProgress(l) >= LEAGUE_SPAN;
+// Taking the boss spends the bar at once (to LEAGUE.boss.after.skipped), so it cannot open again before its verdict,
+// and a boss begun then skipped from Home leaves it there; the verdict then promotes, keeps it (hold, passed) or
+// empties it (fail).
+export const leagueSpend = (l, now = Date.now()) => atProgress(l, LEAGUE.boss.after.skipped, now);
 // A boss verdict (bossVerdict: "up", "skip", "hold", "fail"). In auto a pass promotes to the next tier's Division IV
 // (with LP on a skip); in focus it marks the level passed and pays LP. `open`: the levels whose boss exists on this
 // device, so nobody is promoted onto a level with no paper.
 export function leagueBoss(l, verdict, {open = TIERS, now = Date.now()} = {}) {
-  if (verdict === "fail") return addLp(l, LEAGUE.boss.fail, now);
-  if (verdict === "hold") return addLp(l, LEAGUE.boss.hold, now);
+  if (verdict === "fail" || verdict === "hold") return {league: atProgress(l, LEAGUE.boss.after[verdict], now), event: verdict, delta: 0};
   if (verdict !== "up" && verdict !== "skip") return {league: l, event: "", delta: 0};
   const level = leagueLevel(l), passed = {...l.passed, [level]: new Date(now).toISOString()};
   const next = TIERS[TIERS.indexOf(l.tier) + 1];
   if (l.mode === "auto" && next && open.includes(next))
     return {league: {...l, passed, tier: next, div: 0, lp: verdict === "skip" ? LEAGUE.boss.skip : 0, shield: 0, t: now}, event: "promoted", delta: 0};
-  const paid = addLp({...l, passed}, LEAGUE.boss.passed, now);
-  return {...paid, event: "passed"};
+  return {league: atProgress({...l, passed}, LEAGUE.boss.after.passed, now), event: "passed", delta: 0};
 }
 // Settings: the mode and the focused level. Focus keeps the climb aside (`climb`: tier, division, LP) and plays the
 // chosen level from its own place (its division if the climb stood there, else Division IV); back to auto, the climb
@@ -92,26 +104,27 @@ export function setLeagueMode(l, mode, focus = l.focus, now = Date.now()) {
   return {...rest, mode, tier: climb.tier, div: climb.div, lp: climb.lp, shield: 0, t: now};
 }
 // What comes next, for Home: the next division, and what the boss does in this mode.
-export function leagueNext(l) {
+// lp: false leaves out the LP left (Home's run card already shows the bar: one meter, v371).
+export function leagueNext(l, {lp = true} = {}) {
   const level = leagueLevel(l), up = TIERS[TIERS.indexOf(l.tier) + 1], down = TIERS[TIERS.indexOf(l.tier) - 1], left = LEAGUE_SPAN - leagueProgress(l);
-  const parts = [left > 0 ? left + " LP to the " + level + " boss" : "The " + level + " boss is the way on",
+  const parts = [!lp ? "" : left > 0 ? left + " LP to the " + level + " boss" : "The " + level + " boss is the way on",
     l.mode === "auto" ? (up ? "pass it with a margin to reach " + up : "N1 is the top level") : "the boss marks " + level + " passed; the level stays"];
   // A league not yet moved says how it moves (UX audit, 6 Dec: "0 LP" was unexplained).
   if (!l.div && !l.lp && !l.shield) parts.unshift("rounds above 80% right add LP, under it cost LP");
   if (l.mode === "auto" && l.shield && down) parts.push((LEAGUE.shield - l.shield) + " protected " + (LEAGUE.shield - l.shield === 1 ? "loss" : "losses") + " left before " + down);
-  return parts.map(p => p[0].toUpperCase() + p.slice(1)).join(" · ");
+  return parts.filter(Boolean).map(p => p[0].toUpperCase() + p.slice(1)).join(" · ");
 }
 // The rules in one paragraph, for Settings.
 export function leagueHint(l) {
   return l.mode === "focus"
     ? "Focus on " + l.focus + ": every round and boss is " + l.focus + ". Your LP still moves with your rounds; the level never changes. Back to Auto, your climb resumes where you left it."
-    : "Auto: you climb from N5 to N1. A round above 80% right pays LP, under it costs LP; " + LEAGUE_SPAN + " LP opens the level's boss, and the boss is the way up. Losing at 0 LP three times drops you a level, halfway into the one below.";
+    : "Auto: you climb from N5 to N1. A round above 80% right pays LP, under it costs LP; a cleared mini-boss pays " + LEAGUE.mini.won + ". " + LEAGUE_SPAN + " LP opens the level's boss, and the boss is the way up: passed without the margin, half the bar again; failed, the whole bar. Losing at 0 LP three times drops you a level, halfway into the one below.";
 }
 // One line for Home and the round end.
 export function leagueLine(l, event = "", delta = 0) {
   const name = leagueName(l), lp = leagueProgress(l) + " of " + LEAGUE_SPAN + " LP";
   const moved = {promoted: "Promoted to " + name, demoted: "Down to " + name,
     shield: "Protected · " + (LEAGUE.shield - l.shield) + " left before " + (TIERS[TIERS.indexOf(l.tier) - 1] || ""), top: name + " · " + LEAGUE_SPAN + " LP: the boss takes you up",
-    passed: leagueLevel(l) + " passed"}[event];
+    passed: leagueLevel(l) + " passed", hold: "Boss passed · " + (LEAGUE_SPAN - leagueProgress(l)) + " LP to the next", fail: "Boss missed · " + LEAGUE_SPAN + " LP to the next"}[event];
   return [delta ? (delta > 0 ? "+" : "−") + Math.abs(delta) + " LP" : "", moved || name + " · " + lp].filter(Boolean).join(" · ");
 }

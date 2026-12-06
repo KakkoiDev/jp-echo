@@ -11,7 +11,7 @@ import {speakOnce,speakAndWait,japaneseVoices,RadioPlayer,NoiseBed,voiceForSpeak
 import {RADIO_DEFAULTS,RADIO_PHASE_COPY,clockAt,radioPhase,radioPlan,radioSteps} from "./radio.js";
 import {readNights, nightComparison, comparisonLine, eveningRecall, EVENING_SOURCE, nightPlan, nightRecord, keepNight, NIGHT_KEY} from "./n2-night.js";
 import {leagueOf, leagueLevel, leagueName, leagueLine, leagueNext, leagueHint, roundLp, addLp, setLeagueMode, LEAGUE, TIERS, LEAGUE_SPAN, leagueProgress} from "./n2-league.js";
-import {grammarDeck, kanjiDeck, grammarFrequency, byKanjiFrequency, addStudy, removeStudy, studyList, mineCards, MINE_DONE, dialogCards, miniExam, skipBoss, exposedPapers, stepAfter, STEP_LABEL, nextRung, miniPlayed, READING, readingBlock, readingDue, readingDone, MINI, miniDue, miniDone, miniBonus, speedSeconds, bossWritten, kanaCards, kanjiCards, askableKanji, SPRINT, sprintCards, sprintRound, kanjiOrderOf, skillWeights, kindWeights, flagCard, endRest, bossCards, bossQueue, miniTransfers, addMiniBack, miniQueue, bossReview, partRows, cutUnderline, provedBy, PROVED_MS, heardGap, grammarBlockCard, grammarCoverage, kanjiCoverage, levelCoverage, isCovered, aheadLevel, applyBoss, verdictLine, rankOf, setRank, rankLevels, hasBoss, RANKS, inSlump, itemLevel, levelAfter, ITEM_LEVEL, gamePool, choicesFor, pickRound, nextRound, levelOf, bonusPoints, atBedtime, bossProgress, takeBoss, resting, runTable, runClock, answerSpeech, patternVoice, BOSS_MINUTES, DIFFICULTY, difficultyOf, BOSS_EVERY, scoreAnswer, recallsMiss, rememberAnswer, rememberRound, today as gameToday, lastDays, ranking, bossSet, GAME_KEY, GAME_SOURCE, KIND_LABEL, REVIEW_SECONDS, DAILY_GOAL, PAUSE} from "./n2-game.js";
+import {grammarDeck, kanjiDeck, grammarFrequency, byKanjiFrequency, addStudy, removeStudy, studyList, mineCards, MINE_DONE, dialogCards, miniExam, skipBoss, exposedPapers, stepAfter, STEP_LABEL, nextRung, miniPlayed, READING, readingBlock, readingDue, readingDone, MINI, miniDue, miniDone, miniBonus, speedSeconds, bossWritten, kanaCards, kanjiCards, askableKanji, SPRINT, sprintCards, sprintRound, kanjiOrderOf, skillWeights, kindWeights, flagCard, endRest, bossCards, bossQueue, miniTransfers, addMiniBack, miniQueue, bossReview, partRows, cutUnderline, provedBy, PROVED_MS, heardGap, grammarBlockCard, grammarCoverage, kanjiCoverage, levelCoverage, isCovered, aheadLevel, applyBoss, verdictLine, rankOf, setRank, rankLevels, hasBoss, RANKS, inSlump, itemLevel, levelAfter, ITEM_LEVEL, gamePool, choicesFor, pickRound, nextRound, levelOf, bonusPoints, atBedtime, bossProgress, BOSS_AT, STRETCH, toFix, fixWord, kanjiFamilies, takeBoss, resting, runTable, runClock, answerSpeech, patternVoice, BOSS_MINUTES, DIFFICULTY, difficultyOf, scoreAnswer, recallsMiss, rememberAnswer, rememberRound, today as gameToday, lastDays, ranking, bossSet, GAME_KEY, GAME_SOURCE, KIND_LABEL, REVIEW_SECONDS, DAILY_ROUNDS, PAUSE} from "./n2-game.js";
 import {signposts} from "./n2-connectives.js";
 import {coachFor, roundPace, paceLine, paceAdvice, PACE, EXAM_DAY} from "./exam-coach.js";
 import {createLevels} from "./jlpt-levels.js";
@@ -1207,7 +1207,7 @@ async function game() {
   // says so on the button. home() fills the rest when the pool is ready, and start() takes Play over.
   const playButton = $("game-home-play"), version = servingVersion();
   const settingUp = () => { $("game-play-sub").textContent = "Setting up the cards…"; };
-  if (params.get("panel") !== "radio") { $("game").dataset.mode = "home"; for (const id of ["game-settings", "game-radio", "game-examday", "game-queue", "game-deck", "game-play", "game-review", "game-done"]) $(id).hidden = true; $("game-home").hidden = false; }
+  if (params.get("panel") !== "radio") { $("game").dataset.mode = "home"; for (const id of ["game-settings", "game-radio", "game-examday", "game-queue", "game-fixes", "game-album", "game-deck", "game-play", "game-review", "game-done"]) $(id).hidden = true; $("game-home").hidden = false; }
   playButton.setAttribute("aria-busy", "true"); playButton.onclick = settingUp;
   await materials();
   const data = await report();
@@ -1308,7 +1308,7 @@ async function game() {
     else if (m === "home" && pushedScreen) { pushedScreen = false; quietPop = true; history.back(); }
     // Each screen opens at its top (UX audit: Exam day opened scrolled past its back button after the Menu).
     root.scrollTop = 0; document.scrollingElement && (document.scrollingElement.scrollTop = 0);
-    if (tapped) hideTap(); closeMenu(); root.dataset.mode = m; $("game-rank").hidden = m !== "home"; if (m !== "done") { root.dataset.best = "false"; root.dataset.late = "false"; } if (m !== "review") root.dataset.held = "false"; for (const [id, on] of [["game-home", "home"], ["game-settings", "settings"], ["game-radio", "radio"], ["game-examday", "examday"], ["game-queue", "queue"], ["game-deck", "deck"], ["game-play", "play"], ["game-review", "review"], ["game-done", "done"]]) $(id).hidden = m !== on; };
+    if (tapped) hideTap(); closeMenu(); root.dataset.mode = m; $("game-rank").hidden = m !== "home"; if (m !== "done") { root.dataset.best = "false"; root.dataset.late = "false"; } if (m !== "review") root.dataset.held = "false"; for (const [id, on] of [["game-home", "home"], ["game-settings", "settings"], ["game-radio", "radio"], ["game-examday", "examday"], ["game-queue", "queue"], ["game-fixes", "fixes"], ["game-album", "album"], ["game-deck", "deck"], ["game-play", "play"], ["game-review", "review"], ["game-done", "done"]]) $(id).hidden = m !== on; };
   // The game's own settings, inside the game (owner, 26 Nov): leaving for
   // Echo's Settings pulled the player out of the app. They write the same
   // keys Echo's Settings does (jp-echo-settings), each on change.
@@ -1316,11 +1316,10 @@ async function game() {
   const setSwitch = (id, on) => $(id).setAttribute("aria-pressed", String(!!on));
   const setSeg = (id, value) => { for (const b of $(id).querySelectorAll("button")) b.setAttribute("aria-checked", String(b.dataset.value === String(value))); };
   function paintLeague(lg) {
-    $("game-league-name").textContent = leagueLevel(lg);
-    $("game-league-fill").style.width = leagueProgress(lg) / LEAGUE_SPAN * 100 + "%"; $("game-league-lp").textContent = leagueProgress(lg) + " / " + LEAGUE_SPAN + " LP";
+    // One meter (v371): the LP bar is the run card's; the league card keeps the mode, the levels and what comes next.
     $("game-league-mode").textContent = lg.mode === "focus" ? "Focus · " + lg.focus : "Auto · N5 → N1";
     $("game-ladder").replaceChildren(...TIERS.map(t => el("span", {class: "qr-chip", ...(t === leagueLevel(lg) ? {"data-tone": "seal"} : lg.passed[t] ? {"data-tone": "right"} : {}), text: (lg.passed[t] && t !== leagueLevel(lg) ? "✓ " : "") + t})));
-    $("game-league-next").textContent = leagueNext(lg);
+    $("game-league-next").textContent = leagueNext(lg, {lp: false});
   }
   // Settings → Progression: Auto climbs N5 → N1; Focus holds one level (setLeagueMode keeps the climb aside).
   function changeLeague(mode, focus) {
@@ -1350,9 +1349,38 @@ async function game() {
     event.stopPropagation();
     const menu = $("game-menu"), open = menu.hidden;
     menu.hidden = !open; $("game-menu-open").setAttribute("aria-expanded", String(open));
-    if (open) { const n = studyList(readGame()).filter(e => !e.done).length; $("game-queue-count").textContent = n ? String(n) : ""; $("game-deck-where").textContent = deckPlace("grammar") ? (deckPlace("grammar") + 1) + " / " + inventory.grammar.length : ""; $("game-kanji-where").textContent = deckPlace("kanji") && decks.kanji.items ? (deckPlace("kanji") + 1) + " / " + decks.kanji.items.length : deckPlace("kanji") ? String(deckPlace("kanji") + 1) : ""; menu.scrollIntoView({block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}); }
+    if (open) { try { $("game-album-count").textContent = String(kanjiFamilies({order: albumOrder(), pool: albumCards(), state: readGame()}).length || ""); } catch { $("game-album-count").textContent = ""; }
+      const n = studyList(readGame()).filter(e => !e.done).length; $("game-queue-count").textContent = n ? String(n) : ""; $("game-deck-where").textContent = deckPlace("grammar") ? (deckPlace("grammar") + 1) + " / " + inventory.grammar.length : ""; $("game-kanji-where").textContent = deckPlace("kanji") && decks.kanji.items ? (deckPlace("kanji") + 1) + " / " + decks.kanji.items.length : deckPlace("kanji") ? String(deckPlace("kanji") + 1) : ""; menu.scrollIntoView({block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}); }
   };
   document.addEventListener("click", event => { if (!event.target.closest?.("#game-menu, #game-menu-open")) closeMenu(); });
+  // The pile (toFix): every card a miss left waiting, looked up among all the cards a round can ask.
+  const fixPile = st => toFix({state: st, pool: [...pool, ...lower, ...glyphs, ...kana, ...(kanjiFirst?.examples || []), ...(pool === n2Pool ? [] : n2Pool)],
+    boss: pool === n2Pool ? bossQueue({cards: bossAll, state: st, key: lastBoss?.id || ""}) : []});
+  // Where a card comes from is never said (v303: a boss's misses come back with no word about it); the pile lists them.
+  function fixesPanel() {
+    mode("fixes"); $("game-title").textContent = "To fix";
+    $("game-back").href = "?view=game"; $("game-back").setAttribute("aria-label", "Back to Quick round home"); $("game-back").onclick = e => { e.preventDefault(); home(); };
+    const pile = fixPile(readGame());
+    $("game-fixes-lead").textContent = pile.length ? "Each miss waits here until you answer it right. They come back by themselves in your next rounds: just play." : "Nothing to fix. A miss waits here until you answer it right.";
+    $("game-fixes-list").replaceChildren(...pile.map(q => el("div", {class: "qr-it qr-word-row"}, el("span", {class: "qr-tx"}, el("span", {lang: "ja", text: fixWord(q)}),
+      el("small", {text: [q.solution?.reading && q.solution.reading !== fixWord(q) ? q.solution.reading : "", q.solution?.meaning || "", KIND_LABEL[q.kind] || ""].filter(Boolean).join(" · ")})))));
+  }
+  $("game-fix").onclick = e => { e.preventDefault(); fixesPanel(); };
+  // What you know (kanjiFamilies): the rank's kanji met, each with its words and how far each word has climbed.
+  const albumOrder = () => rankKanji || (pool === n2Pool ? n2KanjiOrder : kanjiOrderOf(pool));
+  const albumCards = () => [...pool, ...(kanjiFirst?.examples || [])];
+  function albumPanel() {
+    mode("album"); $("game-title").textContent = "What you know";
+    $("game-back").href = "?view=game"; $("game-back").setAttribute("aria-label", "Back to Quick round home"); $("game-back").onclick = e => { e.preventDefault(); home(); };
+    const st = readGame(), order = albumOrder(), families = kanjiFamilies({order, pool: albumCards(), state: st}), known = families.filter(f => f.known).length;
+    $("game-album-lead").textContent = families.length ? rankOf(st) + " kanji: " + families.length + " met, " + known + " known. Under each, the words you have met and their rungs: meaning, reading, hearing it, which word, which kanji."
+      : "Nothing yet. Each " + rankOf(st) + " kanji you meet in a round lands here, with its words.";
+    const rungs = w => "●".repeat(w.step) + "○".repeat(w.of - w.step);
+    $("game-album-list").replaceChildren(...families.map(f => el("div", {class: "qr-it qr-word-row qr-album-row"}, el("span", {class: "qr-glyph", lang: "ja", text: f.kanji}),
+      el("span", {class: "qr-tx"}, el("span", {class: "qr-album-words"}, ...(f.words.length ? f.words.map(w => el("span", {class: "qr-album-word"}, el("span", {lang: "ja", text: w.word}), el("small", {class: "qr-n", "aria-label": w.step + " of " + w.of + " rungs", text: " " + rungs(w)}))) : [el("span", {text: "met as itself"})])),
+        el("small", {text: f.known ? "known" : f.weak ? "missed last time" : "met, not known yet"})))));
+  }
+  $("game-album-open").onclick = albumPanel;
   function learningQueue() {
     mode("queue"); $("game-title").textContent = "Learning queue";
     $("game-back").href = "?view=game"; $("game-back").setAttribute("aria-label", "Back to Quick round home"); $("game-back").onclick = e => { e.preventDefault(); home(); };
@@ -1569,9 +1597,9 @@ async function game() {
   const floatPoints = (points, kind) => floatText(points > 0 ? "+" + points.toLocaleString() : points < 0 ? num(points) : "±0", kind);
   const ribbon = (key, title, sub) => { const r = $("game-ribbon"), b = BEATS[key]; r.hidden = !b; if (!b) return; r.dataset.key = key; r.dataset.tone = b[3]; $("game-ribbon-glyph").textContent = b[0]; $("game-ribbon-title").textContent = title || b[1]; $("game-ribbon-sub").textContent = sub ?? b[2]; };
   // The last 50 before the boss: a countdown joins the head (board 4).
-  const stretchStrip = () => { const left = bossProgress(readGame()).left, on = left > 0 && left <= 50; $("game-stretch").hidden = !on; if (on) { $("game-stretch-fill").style.width = (50 - left) / 50 * 100 + "%"; $("game-stretch-left").textContent = "in " + left; } };
+  const stretchStrip = () => { const left = bossProgress(readGame()).left, on = left > 0 && left <= STRETCH.left; $("game-stretch").hidden = !on; if (on) { $("game-stretch-fill").style.width = (STRETCH.left - left) / STRETCH.left * 100 + "%"; $("game-stretch-left").textContent = left + " LP"; } };
   const toast = (text, note = "") => { const t = $("game-toast"); $("game-toast-text").textContent = text; $("game-toast-note").textContent = note; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 1400); };
-  // The boss: every 1,000 questions, a full mock on a set not sat yet.
+  // The boss: at the top of the league bar (BOSS_AT LP), a full mock on a set not sat yet.
   // The boss is a mock of the rank's level; only N2 has sets today (hasBoss).
   const bossRank = () => rankOf(readGame());
   const bossNow = () => hasBoss(bossRank()) && bossIds.length ? bossSet({sets: bossIds, attempts: data.attempts, exposed: exposedPapers(readGame().seen || {}), ...(bossRank() === "N2" ? {} : {held: heldOut(bossRank()), prefix: bossRank().toLowerCase() + "-set-"})}) : null;
@@ -1636,29 +1664,29 @@ async function game() {
     const liveBoss = data.attempts.find(a => a.boss && unfinished(a) && bossIds.includes(a.book));
     const b = bossProgress(st), boss = liveBoss ? {id: liveBoss.book} : bossNow(), rest = !liveBoss && resting(st, data.attempts), open = !!liveBoss || b.open && !!boss;
     const all = st.runs || [], runNo = all.length + 1, clock = runClock(st.runStart);
-    const stretch = b.done >= 950 && !open && !rest, first = !all.length && !clock.started && !b.done;
+    const stretch = b.left <= STRETCH.left && !open && !rest, first = !all.length && !clock.started && !b.done;
     // A rank with no boss yet: the run card shows how much of the level is known.
     // The count is kanji, not words (owner, 26 Nov); words only if the kanji list could not be had.
     const byKanji = !boss && !missing.includes(rankOf(st)) && rankKanji ? kanjiCoverage(rankKanji, st) : null;
     const cover = byKanji ? {...byKanji, seen: byKanji.met, unit: "kanji"} : !boss && !missing.includes(rankOf(st)) ? {...levelCoverage(pool, st), unit: "words"} : null;
-    homeView = {open, rest, stretch, first, left: BOSS_EVERY - b.done, cover: !!cover};
+    homeView = {open, rest, stretch, first, left: b.left, cover: !!cover};
     const showCount = countShown(clock, homeView), mockNo = boss ? mockName(boss) : "", clocks = bossClock();
     // Run card (board 1 · Home A/D), the boss card (B) or the rest above a quiet card (C).
     $("game-runcard").hidden = open; $("game-bosscard").hidden = !open; $("game-rest").hidden = !rest; $("game-runcard").dataset.rest = String(rest); $("game-runcard").dataset.first = String(first);
     $("game-run-name").textContent = "Run " + runNo + (stretch ? " · final stretch" : "");
     $("game-run-big").textContent = b.done.toLocaleString();
-    $("game-run-of").textContent = stretch ? "of " + BOSS_EVERY.toLocaleString() : "of " + BOSS_EVERY.toLocaleString() + " to the boss";
-    $("game-run-fill").style.width = b.done / BOSS_EVERY * 100 + "%";
+    $("game-run-of").textContent = stretch ? "of " + b.of + " LP" : "of " + b.of + " LP to the boss";
+    $("game-run-fill").style.width = b.done / b.of * 100 + "%";
     $("game-run-fill").parentElement.classList.toggle("qr-meter-seal", stretch);
     const points = (st.total || 0) - (st.runFrom || 0);
     $("game-run-row").hidden = !rest && (stretch || showCount || first);
-    $("game-run-points").textContent = rest ? b.done.toLocaleString() + " of " + BOSS_EVERY.toLocaleString() : num(points) + " points so far";
+    $("game-run-points").textContent = rest ? b.done + " of " + b.of + " LP" : num(points) + " points so far";
     $("game-run-points").dataset.neg = String(!rest && points < 0);
     $("game-run-waits").textContent = boss && !rest ? mockNo + " waits" : "";
     // The run clock, live, in the last hours of a bonus (board 1 · D).
     $("game-countdown").hidden = !showCount;
-    $("game-run-line").textContent = stretch ? "About " + Math.ceil((BOSS_EVERY - b.done) / 10) + " rounds, then a " + (clocks.written + clocks.listening) + "-minute boss." + (st.runStart ? " Run " + runNo + " began " + began(st.runStart) + "." : "")
-      : first && boss ? "At " + BOSS_EVERY.toLocaleString() + " the boss opens: " + mockNo + ", written at half time." : "";
+    $("game-run-line").textContent = stretch ? b.left + " LP more, then a " + (clocks.written + clocks.listening) + "-minute boss." + (st.runStart ? " Run " + runNo + " began " + began(st.runStart) + "." : "")
+      : first && boss ? "At " + b.of + " LP the boss opens: " + mockNo + ", written at half time. Rounds above 80% right add LP, under it cost LP; a cleared mini-boss adds " + LEAGUE.mini.won + "." : "";
     root.querySelector("#game-runcard .qr-oni").hidden = !!cover;
     if (cover) {
       $("game-run-name").textContent = rankOf(st) + " " + cover.unit; $("game-run-clock").textContent = "practice · not scored"; $("game-run-clock").dataset.tone = "";
@@ -1672,11 +1700,16 @@ async function game() {
     $("game-known").hidden = !grammar.known;
     $("game-known-fill").style.width = grammar.items ? grammar.known / grammar.items * 100 + "%" : "0";
     $("game-known-count").replaceChildren(String(grammar.known), el("span", {text: " / " + grammar.items}));
+    // To fix (v371): every miss waiting to come back, from rounds, the Sprint, the mini-boss and the boss, in one pile.
+    const pile = fixPile(st), fromBoss = pile.filter(q => q.from === "boss").length;
+    $("game-fix").hidden = !pile.length || open;
+    $("game-fix-count").textContent = String(pile.length);
+    $("game-fix-line").textContent = pile.length === 1 ? "it comes back in your rounds" : "they come back in your rounds";
     if (open) {
       $("game-boss-name").textContent = liveBoss ? "Boss in progress" : "Run " + runNo + " · boss open";
       $("game-boss-title").textContent = mockNo + " at half time";
       $("game-boss-mins").textContent = clocks.written + " min written · " + clocks.listening + " min listening";
-      $("game-boss-points").textContent = BOSS_EVERY.toLocaleString() + " / " + BOSS_EVERY.toLocaleString() + " · " + num(points) + " points";
+      $("game-boss-points").textContent = b.of + " / " + b.of + " LP · " + num(points) + " points";
       if (liveBoss) $("game-boss-points").textContent = (liveBoss.pausedAt ? "Paused" : "Begun") + " · your answers are kept";
       $("game-boss-note").textContent = liveBoss ? "" : clock.times > 1 ? "Beat it before the clock runs out and the whole run counts ×" + clock.times + "." : "";
     }
@@ -1684,7 +1717,10 @@ async function game() {
     const runs = runTable(st, examOf), latest = all.at(-1);
     // Board 1 · C: the run that just closed, its time, score and place.
     const closed = rest && latest ? runs.findIndex(r => r.at === latest.at) : -1, closedRun = runs[closed];
-    $("game-rest-line").textContent = closedRun?.exam ? "Run " + all.length + " closed at " + clockAt(Date.parse(closedRun.exam.completedAt || closedRun.at)) + ": " + num(closedRun.total) + (["", ", second best", ", third best"][closed] ?? "") + ". The night keeps today’s work."
+    // A failed boss leaves something behind (v371): its score, its run on the board, and its misses in the rounds.
+    const closedVerdict = closedRun && (st.bossLog || []).find(e => e.key === closedRun.at);
+    $("game-rest-line").textContent = closedVerdict?.verdict === "fail" ? "Run " + all.length + " closed: " + closedVerdict.total + " of 180, under the " + closedVerdict.rank + " line this time. " + (fromBoss ? fromBoss + " things it caught you on are in your rounds now. " : "") + "The run’s " + num(closedRun.total) + " points stay on the board, and the night keeps today’s work."
+      : closedRun?.exam ? "Run " + all.length + " closed at " + clockAt(Date.parse(closedRun.exam.completedAt || closedRun.at)) + ": " + num(closedRun.total) + (["", ", second best", ", third best"][closed] ?? "") + ". The night keeps today’s work."
       : "The boss is down. The night keeps today’s work.";
     // Boards 1 · D has the run card alone; B and C keep two runs and no chart.
     const focus = showCount || stretch;
@@ -1704,13 +1740,15 @@ async function game() {
       return row; })
       : [el("div", {class: "qr-rkempty", text: "Your first run lands here once its boss falls."})]));
     // The last 14 days, as bars against the 1,000 line; dashed outlines before the first day (board 12 · D).
-    const days = lastDays(st, 14), top = Math.max(DAILY_GOAL * 1.2, ...days.map(d => d.answered)), none = days.every(d => !d.answered);
+    // The day's goal is rounds (DAILY_ROUNDS, v371), never points: points swing with skill and go below zero.
+    const days = lastDays(st, 14), top = Math.max(DAILY_ROUNDS * 1.2, ...days.map(d => d.rounds)), none = days.every(d => !d.rounds);
     $("game-days-wrap").hidden = focus || open || rest; $("game-days-wrap").dataset.empty = String(none);
-    $("game-days-label").textContent = none ? "Last 14 days · goal " + DAILY_GOAL.toLocaleString() + " a day" : "Last 14 days · questions";
-    $("game-today").textContent = none ? "starts today" : "today " + (days.at(-1)?.answered || 0).toLocaleString();
+    $("game-days-label").textContent = "Last 14 days · rounds, goal " + DAILY_ROUNDS + " a day";
+    const roundsToday = days.at(-1)?.rounds || 0;
+    $("game-today").textContent = none ? "starts today" : roundsToday >= DAILY_ROUNDS ? "today " + roundsToday + " ✓" : "today " + roundsToday + " of " + DAILY_ROUNDS;
     $("game-days").replaceChildren(...(none ? days.map((d, i) => el("i", {class: i === days.length - 1 ? "today" : ""}))
-      : [el("u", {style: "bottom:" + Math.round(DAILY_GOAL / top * 36) + "px"}),
-        ...days.map(d => el("i", {class: d.answered >= DAILY_GOAL ? "full" : "", style: "height:" + Math.max(2, Math.round(d.answered / top * 36)) + "px", title: d.day + ": " + d.answered}))]));
+      : [el("u", {style: "bottom:" + Math.round(DAILY_ROUNDS / top * 36) + "px"}),
+        ...days.map(d => el("i", {class: d.rounds >= DAILY_ROUNDS ? "full" : "", style: "height:" + Math.max(2, Math.round(d.rounds / top * 36)) + "px", title: d.day + ": " + d.rounds + " rounds"}))]));
     // The rank, then what it means today, then the difficulty when it isn't Normal.
     const rank = rankOf(st), own = !missing.includes(rank);
     // The rank is a seal chip beside the title; the line under the chart keeps the notes.
@@ -1723,7 +1761,7 @@ async function game() {
     const lastRun = [...(st.runs || [])].reverse().map(run => examOf(run)).find(e => e?.complete);
     $("game-home-sections").hidden = !lastRun;
     if (lastRun) $("game-home-sections").textContent = "Last boss · " + lastRun.sections.map(s => (s.short || s.ja || s.label || s.name) + " " + s.scaled + "/" + (s.max ?? SECTION_MAX) + (s.ok === false ? " (under " + (s.min ?? SECTION_MIN) + ")" : "")).join(" · ");
-    $("game-home-level").textContent = [!own ? rank + " needs a connection once: playing N2" : pool.every(q => q.practice) ? "practice, not scored yet" : "", verdictLine((st.bossLog || []).at(-1)),
+    $("game-home-level").textContent = [!own ? rank + " needs a connection once: playing N2" : pool.every(q => q.practice) ? "practice, not scored yet" : "", verdictLine((st.bossLog || []).at(-1)) + ((st.bossLog || []).at(-1)?.verdict === "fail" && fromBoss ? " · " + fromBoss + " of its misses are in your rounds" : ""),
       difficulty() === "normal" ? "" : DIFFICULTY[difficulty()].label].filter(Boolean).join(" · ") + (difficulty() === "normal" ? "" : " · change in Settings");
     // The dock: one big button, then the pair (boards 1 · A–D).
     $("game-home-boss").hidden = !open; $("game-home-radio").hidden = !rest || open; $("game-home-play").hidden = open || rest;
@@ -1897,7 +1935,7 @@ async function game() {
     if (index !== 0) ribbon(null);
     else if (warmUp) ribbon("warm");
     else if (beat?.name === "hook") ribbon(state.rounds ? "hook" : "first");
-    else if (beat?.name === "stretch") ribbon("stretch", "Final stretch · " + left + " to the boss");
+    else if (beat?.name === "stretch") ribbon("stretch", "Final stretch · " + left + " LP to the boss");
     else ribbon(beat?.name);
     $("game-pips").dataset.peak = String(beat?.name === "peak" && !warmUp);
     $("game-jackpot").hidden = true; root.dataset.jackpot = "false"; $("game-play").dataset.locked = "false"; $("game-play").dataset.flagged = "false";
@@ -2259,7 +2297,8 @@ async function game() {
     $("game-done-title").dataset.late = String(late); root.dataset.late = String(late); root.dataset.best = String(crown);
     $("game-done-best").hidden = !crown; $("game-done-was").hidden = !(crown && before > 0); $("game-done-was").textContent = "was " + num(before) + " · +" + (score - before).toLocaleString();
     pips($("game-done-pips"));
-    $("game-league-strip").hidden = late || !lpDelta && !league.event;
+    // One meter (v371): the league strip is the way to the boss, so it shows after every round but a bedtime one.
+    $("game-league-strip").hidden = late || bossProgress(state).open;
     $("game-league-delta").textContent = (lpDelta > 0 ? "+" : lpDelta < 0 ? "−" : "") + Math.abs(lpDelta) + " LP";
     $("game-league-delta").dataset.tone = lpDelta >= 0 ? "right" : "seal";
     $("game-league-line").textContent = leagueLine(league.league, league.event);
@@ -2267,11 +2306,9 @@ async function game() {
     $("game-done-pace").hidden = !pace || late; $("game-done-paceline").textContent = pace;
     const back = Math.max(0, round.length - rights - flagged - practiced);
     $("game-done-line").textContent = cleared ? "Mini-boss cleared · " + rights + " of " + round.length + " · +" + cleared.toLocaleString() + " bonus" : late ? rights + " of " + round.length + (back ? " · " + back + " saved for tonight" : "")
-      : rights + " of " + round.length + (warm ? " · part of the game" : (bestCombo > 1 ? " · best combo " + bestCombo : "") + (back ? " · " + back + " come back next" : "")) + (flagged ? " · " + flagged + " flagged" : "");
+      : rights + " of " + round.length + (warm ? " · part of the game" : (bestCombo > 1 ? " · best combo " + bestCombo : "") + (back ? " · " + back + " come back next" : "")) + (flagged ? " · " + flagged + " flagged" : "") + ((n => n > back ? " · " + n + " to fix in all" : "")(fixPile(state).length));
     const b = bossProgress(state), boss = bossNow();
-    $("game-boss-strip").hidden = !boss || b.open || late || warm; $("game-boss").hidden = !(boss && b.open);
-    $("game-boss-fill").style.width = Math.round(b.done / BOSS_EVERY * 100) + "%";
-    $("game-boss-progress").textContent = b.done.toLocaleString() + " / " + BOSS_EVERY.toLocaleString();
+    $("game-boss").hidden = !(boss && b.open) || late;
     const c = runClock(state.runStart); $("game-boss-clock").textContent = c.started && c.times > 1 ? "×" + c.times : ""; $("game-boss-clock").hidden = !(c.started && c.times > 1);
     if (boss && b.open) { $("game-boss").href = "?book=" + boss.id + "&boss=1"; $("game-boss-line").textContent = "The boss is open: " + mockName(boss) + ", " + bossClock().written + " + " + bossClock().listening + " min"; $("game-boss").onclick = e => fightBoss(e, boss); }
     // Bedtime (board 6 · B) and the warm-up after a bad round (C).
@@ -2434,7 +2471,7 @@ async function game() {
     return current && !$("game-play").hidden ? cardOf(current) : null;
   };
   playButton.removeAttribute("aria-busy");
-  if (params.get("panel") === "radio") radioPanel(); else home();
+  if (params.get("panel") === "radio") radioPanel(); else if (params.get("panel") === "fix") { home(); fixesPanel(); } else home();
 }
 
 // Yesterday's misses and uncertain answers, one session, print and audio. A
