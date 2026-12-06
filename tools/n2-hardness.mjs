@@ -27,11 +27,13 @@ export function measure(set, {used = new Set()} = {}) {
     reused: qs.filter(q => q.target && used.has(JSON.stringify(q.target))).map(q => q.target[1]),
   };
   const five = of("Listening", 5);
+  [m.l5a, m.l5b, m.l5c] = [0, 1, 2].map(i => len(five[i]?.context));
   m.five = five.length === 4 && five[2].context === five[3].context && five[0].context !== five[1].context && five[1].context !== five[2].context
     && speakers(five[0].context) >= 2 && speakers(five[1].context) >= 3 ? "1番 2番 3番(2)" : "not 1番 / 2番 (three speakers) / 3番 (two questions on one script)";
   return m;
 }
-export const FLOORS = Object.freeze({dialogue: 4, keigo: 2, voice: 2, stem7: 38, stem8: 30, passage9: 500, r10: 200, r11: 450, r12: 300, r13: 1100, r14: 600, l1: 250, l2: 250, l3: 300});
+// Raised to the official 2018 sample's measurements or above (docs/N2-OFFICIAL-CALIBRATION.md, 6 Dec): harder, never easier.
+export const FLOORS = Object.freeze({dialogue: 4, keigo: 2, voice: 4, stem7: 52, stem8: 42, passage9: 650, r10: 230, r11: 560, r12: 320, r13: 1100, r14: 720, l1: 450, l2: 400, l3: 320, l5a: 620, l5b: 660, l5c: 660});
 export function problemsOf(m) {
   const out = Object.entries(FLOORS).filter(([k, floor]) => !(m[k] >= floor)).map(([k, floor]) => `${k}: ${m[k]} (floor ${floor})`);
   if (m.reused.length) out.push(`targets already tested in sets 2–20: ${m.reused.join("、")}`);

@@ -1,5 +1,5 @@
 import {dateKey, parseGoalDate, firstPassEnd, goalKey, readGoal, writeGoal, shortDate, longDate} from "./jlpt-goal.js";
-import {bookIds,bookName,EDITION,SETS_EDITION,editionOf,form,realisticRows,realisticPaperId,setFile,instructionFor,solutionOf,whyReadings,listeningShape,listeningScript} from "./n2-forms.js";
+import {bookIds,bookName,EDITION,SETS_EDITION,editionOf,form,realisticRows,realisticPaperId,setFile,instructionFor,instructionEn,solutionOf,whyReadings,listeningShape,listeningScript} from "./n2-forms.js";
 import {access,currentAttempts,download,prefix,report,scored,n2Adapter} from "./n2-progress.js";
 import {startAutoSync,markDirty,gistSettings} from "./sync.js";
 import {LEVEL_EXAM,examOf as examRules,SKILLS,SKILL_JA,SECTIONS,PASS_TOTAL,SECTION_MIN,SECTION_MAX,estimate,sprintCheckpoint,nextExamDate,daysUntil,recallQueue,recallRecord,recallId,dailyGoal,coverage,localDay,todayPlan,measuredPace,capMinutes,DAY_MINUTES,EXAM_CHECKLIST,goalDates,formatMinutes,shortenPlan,maintenancePlan,resultsMonth,doneToday,markDone,scoreSeries,scoreCaption,examHeadLine,nextKicker,checkpointLine,mockTileState,historyKind,answering,resultPractice} from "./n2-study.js";
@@ -1291,7 +1291,24 @@ async function game() {
   const sound = () => peekGame().sound !== false;
   const difficulty = () => difficultyOf(settings.gameDifficulty);
   let tapped = null; // the word marked for Your words (tapWord), declared before mode() clears it
-  const mode = m => { if (tapped) hideTap(); closeMenu(); root.dataset.mode = m; $("game-rank").hidden = m !== "home"; if (m !== "done") { root.dataset.best = "false"; root.dataset.late = "false"; } if (m !== "review") root.dataset.held = "false"; for (const [id, on] of [["game-home", "home"], ["game-settings", "settings"], ["game-radio", "radio"], ["game-examday", "examday"], ["game-queue", "queue"], ["game-deck", "deck"], ["game-play", "play"], ["game-review", "review"], ["game-done", "done"]]) $(id).hidden = m !== on; };
+  // Browser Back steps back one screen inside the game (UX audit, 6 Dec: Back from any screen left the game). The first
+  // screen past Home pushes one history entry; Back pops it and does what the screen's own back button does; going
+  // Home by a button pops it quietly, so Back from Home still leaves the game.
+  let pushedScreen = false, quietPop = false;
+  addEventListener("popstate", () => {
+    if (quietPop) { quietPop = false; return; }
+    if (!pushedScreen || $("game").hidden) return;
+    pushedScreen = false;
+    // Back in a round's review skips to the round's end, which records the round; leaving from there goes Home.
+    if (!$("game-review").hidden) { if (paperReview) $("game-review-back").click(); else review(misses.length); }
+    else $("game-back").click();
+  });
+  const mode = m => {
+    if (m !== "home" && !pushedScreen) { history.pushState({gameScreen: m}, "", location.href); pushedScreen = true; }
+    else if (m === "home" && pushedScreen) { pushedScreen = false; quietPop = true; history.back(); }
+    // Each screen opens at its top (UX audit: Exam day opened scrolled past its back button after the Menu).
+    root.scrollTop = 0; document.scrollingElement && (document.scrollingElement.scrollTop = 0);
+    if (tapped) hideTap(); closeMenu(); root.dataset.mode = m; $("game-rank").hidden = m !== "home"; if (m !== "done") { root.dataset.best = "false"; root.dataset.late = "false"; } if (m !== "review") root.dataset.held = "false"; for (const [id, on] of [["game-home", "home"], ["game-settings", "settings"], ["game-radio", "radio"], ["game-examday", "examday"], ["game-queue", "queue"], ["game-deck", "deck"], ["game-play", "play"], ["game-review", "review"], ["game-done", "done"]]) $(id).hidden = m !== on; };
   // The game's own settings, inside the game (owner, 26 Nov): leaving for
   // Echo's Settings pulled the player out of the app. They write the same
   // keys Echo's Settings does (jp-echo-settings), each on change.
@@ -1811,6 +1828,7 @@ async function game() {
     const kept = readRound();
     if (kept) {
       ({round, index, score, streak, bestCombo, marks, rights, flagged, practiced, roundLevel, warmUp, beat, misses, ups} = kept);
+      miniRound = !!kept.miniRound; readingRound = !!kept.readingRound; recoveryRound = !!kept.recoveryRound;
       mode("play"); ask(); return;
     }
     // Listen cards leave the mix when nothing can be heard: the sound is off, the
@@ -1833,14 +1851,17 @@ async function game() {
   // doesn't lose it. Dropped after 30 minutes, at the round's end, or if a
   // question has left the pool.
   const ROUND_KEY = "echo-n2-round", ROUND_KEEP_MS = 30 * 60_000;
-  const saveRound = () => { try { localStorage.setItem(ROUND_KEY, JSON.stringify({at: Date.now(), index, score, streak, bestCombo, marks, rights, flagged, practiced, roundLevel, warmUp, beat, ups,
-    items: round.map(q => ({id: q.id, bonus: !!q.bonus, comeback: !!q.comeback, seconds: q.seconds, ...(q.boss ? {boss: q.boss} : {})})), misses: misses.map(m => ({id: m.q.id, picked: m.picked, from: m.from, to: m.to}))})); } catch {} };
+  const saveRound = () => { try { localStorage.setItem(ROUND_KEY, JSON.stringify({at: Date.now(), index, score, streak, bestCombo, marks, rights, flagged, practiced, roundLevel, warmUp, beat, ups, miniRound, readingRound, recoveryRound,
+    // The whole card, not its id (UX audit, 6 Dec: a reload lost the round when a card was not in the pools Home had
+    // built yet: kana, kanji cards, your words, a mini-boss's or Today's reading's questions).
+    items: round.map(q => ({...q, bonus: !!q.bonus, comeback: !!q.comeback})), misses: misses.map(m => ({id: m.q.id, picked: m.picked, from: m.from, to: m.to}))})); } catch {} };
   const clearRound = () => { try { localStorage.removeItem(ROUND_KEY); } catch {} };
   const readRound = () => {
     try {
       const s = JSON.parse(localStorage.getItem(ROUND_KEY) || "null");
       if (!s || Date.now() - s.at > ROUND_KEEP_MS || !(s.index >= 1 && s.index < s.items.length)) { if (s) clearRound(); return null; }
-      const byId = new Map([...bossAll, ...n2Cards, ...lower, ...pool].map(q => [q.id, q])), items = s.items.map(it => byId.has(it.id) ? {...byId.get(it.id), ...it} : null);
+      // A card saved whole stands on its own; an older save (ids only) needs its card in a pool.
+      const byId = new Map([...bossAll, ...n2Cards, ...lower, ...pool, ...glyphs, ...kana].map(q => [q.id, q])), items = s.items.map(it => it.kind && it.answer !== undefined ? it : byId.has(it.id) ? {...byId.get(it.id), ...it} : null);
       if (items.includes(null)) { clearRound(); return null; }
       return {...s, round: items, ups: s.ups || [], misses: (s.misses || []).map(m => ({q: items.find(q => q.id === m.id), picked: m.picked, from: m.from, to: m.to})).filter(m => m.q)};
     } catch { return null; }
@@ -2023,6 +2044,10 @@ async function game() {
     else if (outcome === "dontknow") line.textContent = "Fine. Keep going.";
     // Pieces are taught after a miss only (owner, 1 Dec: "the breakdown only if I made a mistake"); a right answer keeps its line.
     const teach = outcome !== "right";
+    // A miss says what the answer is, read and meant (UX audit, 6 Dec: "after an answer there is no why"): the word with
+    // its reading and meaning where the card has them; the pieces below still take the slot where a card has those.
+    const sol = q.solution || {}, said = teach && [sol.word || "", sol.reading && sol.reading !== sol.word ? "【" + sol.reading + "】" : ""].join("") , meant = teach && sol.meaning && sol.meaning !== q.answer ? sol.meaning : "";
+    if (teach && (said || meant) && q.kind !== "kana") { line.replaceChildren(...[said ? el("span", {lang: "ja", text: said}) : "", said && meant ? " · " : "", meant || ""].filter(Boolean)); line.className = "qr-line"; }
     // Board 13 · D–E: after a missed build card, the parts read together, in the line's slot.
     if (teach && q.kind === "build" && q.literal) { line.replaceChildren(el("small", {text: "piece by piece"}), q.literal); line.className = "qr-line literal"; line.dataset.tone = outcome === "right" ? "right" : ""; }
     // A reading is taken apart, kanji by kanji, with the sound change named: がく + かい → がっかい: く → っ before か.
@@ -2106,6 +2131,7 @@ async function game() {
     review(0);
     return true;
   }
+  $("game-review-skip").onclick = () => { clearTimeout(timer); clearInterval(ticker); stopScript(); review(misses.length); };
   function review(n) {
     clearTimeout(timer);
     reviewAt = n;
@@ -2119,7 +2145,9 @@ async function game() {
     if (!paperReview) clearRound();
     root.dataset.paper = String(!!paperReview);
     $("game-review-back").hidden = !paperReview;
-    $("game-sub").textContent = (paperReview ? "Boss review · " : "Review · ") + (n + 1) + " of " + misses.length + (paperReview ? "" : " · back next round");
+    // Said plainly (UX audit, 6 Dec: "Review · 1 of 9 · back next round" was cryptic); a round's review can be skipped.
+    $("game-sub").textContent = paperReview ? "Boss review · " + (n + 1) + " of " + misses.length : "Missed · " + (n + 1) + " of " + misses.length + " · these come back next round";
+    $("game-review-skip").hidden = !!paperReview;
     $("game-sub-right").replaceChildren(...(misses[n].from > misses[n].to ? [el("span", {class: "qr-chip", "data-tone": "seal", text: "Lv " + misses[n].from + " → " + misses[n].to})] : []));
     $("game-review-kind").textContent = KIND_LABEL[q.kind];
     const word = sol.word || q.answer;
@@ -2815,6 +2843,8 @@ async function exam() {
     document.body.classList.toggle("n2-is-paused", on);
     $("exam-paused").hidden = !on; $("exam-pause").hidden = !active() || archivedView;
     if (on) $("clock").textContent = "Paused";
+    // A way out while paused (UX audit, 6 Dec: only Resume was offered): where the head's leave link goes.
+    if (on) $("exam-paused-leave").href = document.querySelector("#exam .n2-exam-head a.icon-button")?.getAttribute("href") || "./n2-mock.html#exams";
   }
   function pause() {
     if (!active() || state.pausedAt || tick()) return;
@@ -2892,6 +2922,7 @@ async function exam() {
     $("progress").style.width = answered / (end - first) * 100 + "%";
     $("prompt").textContent = q.label;
     $("instruction").textContent = native ? instructionFor({...q, skill: SKILLS[q.skill]}) : (q.instruction || "");
+    const en = native && !levelSet ? instructionEn({...q, skill: SKILLS[q.skill] || q.skill}) : ""; $("instruction-en").textContent = en; $("instruction-en").hidden = !en;
     const listening = q.skill === 3;
     if (native) {
       $("booklet").hidden = true;

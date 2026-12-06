@@ -2045,7 +2045,7 @@
    ],
    "type": "verb",
    "level": "N5",
-   "gloss": "takes or treats something as",
+   "gloss": "supposes; takes it as",
    "example": {
     "ja": "雨【あめ】だとしたら、どうする？",
     "en": "Suppose it rains. What will you do?"
@@ -8395,7 +8395,7 @@
     {
      "text": "して",
      "block": "suru-assume",
-     "gloss": "takes or treats something as"
+     "gloss": "supposes; takes it as"
     },
     {
      "text": "も",
@@ -9003,7 +9003,7 @@
     {
      "text": "お",
      "block": "o-polite",
-     "gloss": "marks respectful phrasing"
+     "gloss": "respectful, before a verb stem"
     },
     {
      "text": "願う",

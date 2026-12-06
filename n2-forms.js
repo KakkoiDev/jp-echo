@@ -28,6 +28,20 @@ export const BLUEPRINT = [
   {skill:"Listening",mondai:4,kind:"即時応答",count:12,options:3,needsContext:true,instruction:"文を聞いて、その返事を聞いて、最もよいものを一つ選んでください。"},
   {skill:"Listening",mondai:5,kind:"統合理解",count:4,options:4,needsContext:true,instruction:"長めの話を聞きます。質問と選択肢を聞いて、最もよいものを一つ選んでください。"},
 ];
+// One line of English per 問題 (UX audit, 6 Dec: the exam screen was Japanese only). What to do, not the answer.
+export const INSTRUCTION_EN = Object.freeze({
+  "Vocabulary 1": "Pick the reading of the underlined word.", "Vocabulary 2": "Pick how the underlined word is written in kanji.",
+  "Vocabulary 3": "Pick the part that completes the word in the gap.", "Vocabulary 4": "Pick the word that fits the gap.",
+  "Vocabulary 5": "Pick the closest meaning to the underlined words.", "Vocabulary 6": "Pick the sentence that uses the word correctly.",
+  "Grammar 7": "Pick the form that fits the gap.", "Grammar 8": "Put the four pieces in order; answer with the one on ★.",
+  "Grammar 9": "Read the passage; pick what fits each numbered gap.", "Reading 10": "Read the short text and answer.",
+  "Reading 11": "Read the text and answer.", "Reading 12": "Read texts A and B and answer.", "Reading 13": "Read the long text and answer.",
+  "Reading 14": "Find the information in the notice and answer.",
+  "Listening 1": "Hear the question first, then the talk: what does the person do next?", "Listening 2": "Hear the question, read the choices, then the talk.",
+  "Listening 3": "No question before the talk: hear it, then the question and the choices.", "Listening 4": "Hear one line, then three replies: pick the best reply.",
+  "Listening 5": "A longer talk: hear it, then the question and the choices.",
+});
+export const instructionEn = q => INSTRUCTION_EN[q.skill + " " + q.mondai] || "";
 export const blueprintFor = q => BLUEPRINT.find(b => b.skill === q.skill && b.mondai === q.mondai);
 // How a listening question is presented, as on the real paper (owner, 6 Dec, after the exam: "the way the questions
 // are put in the audio section were not good at all"). The booklet never prints a question; it prints the choices of

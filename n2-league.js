@@ -91,6 +91,8 @@ export function leagueNext(l) {
   const level = leagueLevel(l), up = TIERS[TIERS.indexOf(l.tier) + 1], down = TIERS[TIERS.indexOf(l.tier) - 1];
   const parts = [l.div < DIVISIONS.length - 1 ? "Division " + DIVISIONS[l.div + 1] + " at 100 LP" : l.lp >= LEAGUE.lp ? "Division I is full" : "Top division of " + level,
     l.mode === "auto" ? (up ? "pass the boss with a margin to reach " + up : "N1 is the top level") : "the boss marks " + level + " passed; the level stays"];
+  // A league not yet moved says how it moves (UX audit, 6 Dec: "Division IV · 0 LP" was unexplained).
+  if (!l.div && !l.lp && !l.shield) parts.unshift("rounds above 80% right add LP, under it cost LP");
   if (l.mode === "auto" && l.shield && down) parts.push((LEAGUE.shield - l.shield) + " protected " + (LEAGUE.shield - l.shield === 1 ? "loss" : "losses") + " left before " + down);
   return parts.map(p => p[0].toUpperCase() + p.slice(1)).join(" · ");
 }

@@ -290,6 +290,7 @@
     <div class="qr-ex qr-map" id="game-review-map" hidden><p class="qr-lbl"><span lang="ja">道標</span> · Signposts</p><p class="qr-maphint" id="game-review-maphint">Read the marked lines; skim the rest. The point comes after a turn and at the end.</p><ol class="qr-maplist" id="game-review-maplist"></ol></div>
     <p class="qr-tiny qr-center qr-reviewsay"><b lang="ja" aria-hidden="true">声</b> Say it with the voice</p>
     <div class="qr-acts"><button data-ui="button" class="qr-ib qr-q qr-ib52" id="game-review-flag" type="button" aria-label="Flag this answer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21V4h11l-2 4 2 4H6"/></svg></button><button data-ui="button" class="qr-ib qr-ib52" id="game-hold" type="button" aria-pressed="false" aria-label="Hold"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg></button><button data-ui="button" class="qr-next" id="game-next" type="button">Next</button></div>
+    <button data-ui="button" class="qr-lnk" id="game-review-skip" type="button" hidden>Skip to the round’s end</button>
   </div>
 
   <div id="game-done" class="qr-panel" hidden>
@@ -392,10 +393,10 @@
   <div class="n2-exam-line"><span class="drill-title n2-exam-section" id="material" lang="ja"></span><span class="overline" id="count"></span></div>
   <div class="drill-bar"><span id="progress"></span></div>
   </div>
-  <div class="n2-paused" id="exam-paused" hidden><p class="overline" lang="ja">一時停止</p><h2 class="drill-title">Paused</h2><p class="hint">The timer has stopped and the question is hidden. Your answers are saved; resume when you are back. The real exam has no pause, so the results note the time paused.</p><button data-ui="button" class="primary" id="exam-unpause" type="button">Resume</button></div>
+  <div class="n2-paused" id="exam-paused" hidden><p class="overline" lang="ja">一時停止</p><h2 class="drill-title">Paused</h2><p class="hint">The timer has stopped and the question is hidden. Your answers are saved; resume when you are back. The real exam has no pause, so the results note the time paused.</p><button data-ui="button" class="primary" id="exam-unpause" type="button">Resume</button><a class="button outline" id="exam-paused-leave" href="./n2-mock.html#exams">Leave · your answers are saved</a></div>
   <article class="n2-question">
     <p class="overline n2-mondai-label"><span id="prompt" lang="ja"></span><span class="status-chip below" id="unsure-chip" hidden>Unsure</span></p>
-    <p class="hint n2-instruction" id="instruction" lang="ja"></p>
+    <p class="hint n2-instruction" id="instruction" lang="ja"></p><p class="hint n2-instruction-en" id="instruction-en" lang="en" hidden></p>
     <div class="n2-passage" id="passage" lang="ja"></div>
     <div class="n2-listen" id="listen-box" hidden><button data-ui="button" class="drill-sound" id="speak" type="button" aria-label="Play the Japanese audio"><svg width="34" height="30" viewBox="0 0 18 16" fill="none" aria-hidden="true"><path d="M2 5.5h3l4-3.5v12l-4-3.5H2z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><path d="M12 5a4 4 0 0 1 0 6M14.5 2.5a7.5 7.5 0 0 1 0 11" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg></button><span class="hint" id="plays"></span></div>
     <h2 class="n2-stem" id="stem" lang="ja"></h2>

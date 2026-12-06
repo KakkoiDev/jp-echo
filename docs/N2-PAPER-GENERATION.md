@@ -42,6 +42,13 @@ judged the difficulty.
 
 ## Harder than the real paper: the floors
 
+**Raised on 6 Dec to the official samples' measurements** (`docs/N2-OFFICIAL-CALIBRATION.md`):
+the numbers in `FLOORS` (tools/n2-hardness.mjs) are the ones that count, and
+they override the lengths written below where higher: 問題7 stems 52 on average
+with 4 voice items, 問題8 42, 問題9 650, 問題10 230, 問題11 560, 問題12 320 a text,
+問題14 720, listening 問題1 450, 問題2 400, 問題3 320, 問題5 1番 620, 2番 660,
+3番 660.
+
 Measured by `tools/n2-hardness.mjs`; the numbers come from what the owner met on
 6 Dec and from the gap found in sets 2–20 (228 問題7 questions: stems of 27
 characters on average, no dialogue, 3 honorific and 11 causative or passive

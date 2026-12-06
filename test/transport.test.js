@@ -60,7 +60,7 @@ test("the map's passes: signs, one voice line, 24-hour times, no Echo panel in t
   assert.match(css, /\.qr-sign\{width:40px;height:40px;flex:none;border-radius:10px;border:1px solid var\(--hairline\)/);
   assert.match(html, /id="game-settings-open" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">設<\/span>Settings/);
   assert.match(mock, /const SAY_ALOUD = "Say it out loud";/); assert.match(html, /声<\/b> Say it with the voice<\/p>/);
-  assert.match(mock, / \+ \(paperReview \? "" : " · back next round"\);/);
+  assert.match(mock, /"Missed · " \+ \(n \+ 1\) \+ " of " \+ misses\.length \+ " · these come back next round"/, "said plainly (UX audit, 6 Dec)");
   assert.match(src("../radio.js"), /String\(d\.getHours\(\)\)\.padStart\(2, "0"\)/);
   assert.match(html, /id="game-set-bedtime-shown" aria-hidden="true">23:30<\/span><input class="qr-timefield" id="game-set-bedtime" type="time"/);
   assert.match(mock, /skinned = params\.get\("from"\) === "game" \|\| params\.get\("boss"\) === "1";/);
