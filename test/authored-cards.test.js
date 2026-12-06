@@ -186,8 +186,8 @@ test("the reading sprint: short passages from papers not sat, ninety seconds, ne
   assert.notEqual(later[0].id, first);
   const js = src("../n2-mock.js"), html = src("../n2-mock.html");
   assert.ok(!html.includes('id="game-sprint"') && html.includes('id="game-mini"') && js.includes('$("game-mini").onclick = async () => {'), "the Sprint is the mini-boss, not a Home button");
-  assert.ok(js.includes("const passages = sprintCards({sets: loaded, sat, keys: bossKeys, seen: readGame().seen || {}, avoid: bossNow()?.id || null, flags: readGame().flags || {}}).slice(0, SPRINT.size);"));
-  assert.ok(js.includes("const cards = sprintRound({passages, dialogs, pool: n2Pool, state: readGame(), recall: data.recall}).map(q => ({...q, seconds: speedSeconds(q.seconds, difficulty())}));"));
+  // Since 6 Dec the mini-boss is a mini full exam (test/mini-exam.test.js); its passages still come from papers not sat.
+  assert.ok(js.includes("const cards = miniExam({sets: loaded, sat, keys: bossKeys, seen: g.seen || {}, avoid: bossNow()?.id || null, flags: g.flags || {}, hears: hears(), pool: n2Pool, state: g, recall: data.recall})"));
   assert.equal(KIND_LABEL.sprint, "Reading sprint"); assert.equal(KIND_SKILL.sprint, "reading");
 });
 
@@ -337,7 +337,7 @@ test("the mini-boss: due every ten rounds, skipped until the next interval, ×2 
   const js = src("../n2-mock.js"), html = src("../n2-mock.html");
   assert.ok(html.includes('class="qr-btn" id="game-mini" type="button" hidden>'), "the seal start: something scored");
   assert.ok(js.includes("mini = !late && !reading && miniDue(state);") && js.includes('$("game-again").className = late || mini || reading ? "qr-lnk" : "qr-btn";'), "Next round becomes the link under it");
-  assert.ok(js.includes("if (miniRound) { const won = miniBonus(miniPlayed(state), {right: rights}); state = won.state; cleared = won.bonus; score += cleared; miniRound = false; }"));
+  assert.ok(js.includes("if (miniRound) { const won = miniBonus(miniPlayed(state), {right: rights, of: scoredN}); state = won.state; cleared = won.bonus; score += cleared; miniRound = false; }"));
   const {miniPlayed, bossProgress} = await import("../n2-game.js");
   const before = {answered: 500, bossFrom: 0, rounds: 30}, after = miniPlayed({...before, answered: 510});
   assert.equal(bossProgress(after).done - bossProgress(before).done, 20, "ten answers and ten more of credit");

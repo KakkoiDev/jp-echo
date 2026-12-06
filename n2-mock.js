@@ -10,7 +10,8 @@ import {recognitionFactory} from "./speech.js";
 import {speakOnce,speakAndWait,japaneseVoices,RadioPlayer,NoiseBed,voiceForSpeaker,spokenChunks} from "./speech.js";
 import {RADIO_DEFAULTS,RADIO_PHASE_COPY,clockAt,radioPhase,radioPlan,radioSteps} from "./radio.js";
 import {readNights, nightComparison, comparisonLine, eveningRecall, EVENING_SOURCE, nightPlan, nightRecord, keepNight, NIGHT_KEY} from "./n2-night.js";
-import {grammarDeck, kanjiDeck, grammarFrequency, byKanjiFrequency, addStudy, removeStudy, studyList, mineCards, MINE_DONE, dialogCards, skipBoss, exposedPapers, stepAfter, STEP_LABEL, nextRung, miniPlayed, READING, readingBlock, readingDue, readingDone, MINI, miniDue, miniDone, miniBonus, speedSeconds, bossWritten, kanaCards, kanjiCards, askableKanji, SPRINT, sprintCards, sprintRound, kanjiOrderOf, skillWeights, kindWeights, flagCard, endRest, bossCards, bossQueue, bossReview, partRows, cutUnderline, provedBy, PROVED_MS, heardGap, grammarBlockCard, grammarCoverage, kanjiCoverage, levelCoverage, isCovered, aheadLevel, applyBoss, verdictLine, rankOf, setRank, rankLevels, hasBoss, RANKS, inSlump, itemLevel, levelAfter, ITEM_LEVEL, gamePool, choicesFor, pickRound, nextRound, levelOf, bonusPoints, atBedtime, bossProgress, takeBoss, resting, runTable, runClock, answerSpeech, patternVoice, BOSS_MINUTES, DIFFICULTY, difficultyOf, BOSS_EVERY, scoreAnswer, recallsMiss, rememberAnswer, rememberRound, today as gameToday, lastDays, ranking, bossSet, GAME_KEY, GAME_SOURCE, KIND_LABEL, REVIEW_SECONDS, DAILY_GOAL, PAUSE} from "./n2-game.js";
+import {leagueOf, leagueLevel, leagueName, leagueLine, leagueNext, leagueHint, roundLp, addLp, setLeagueMode, LEAGUE, TIERS, DIVISIONS} from "./n2-league.js";
+import {grammarDeck, kanjiDeck, grammarFrequency, byKanjiFrequency, addStudy, removeStudy, studyList, mineCards, MINE_DONE, dialogCards, miniExam, skipBoss, exposedPapers, stepAfter, STEP_LABEL, nextRung, miniPlayed, READING, readingBlock, readingDue, readingDone, MINI, miniDue, miniDone, miniBonus, speedSeconds, bossWritten, kanaCards, kanjiCards, askableKanji, SPRINT, sprintCards, sprintRound, kanjiOrderOf, skillWeights, kindWeights, flagCard, endRest, bossCards, bossQueue, bossReview, partRows, cutUnderline, provedBy, PROVED_MS, heardGap, grammarBlockCard, grammarCoverage, kanjiCoverage, levelCoverage, isCovered, aheadLevel, applyBoss, verdictLine, rankOf, setRank, rankLevels, hasBoss, RANKS, inSlump, itemLevel, levelAfter, ITEM_LEVEL, gamePool, choicesFor, pickRound, nextRound, levelOf, bonusPoints, atBedtime, bossProgress, takeBoss, resting, runTable, runClock, answerSpeech, patternVoice, BOSS_MINUTES, DIFFICULTY, difficultyOf, BOSS_EVERY, scoreAnswer, recallsMiss, rememberAnswer, rememberRound, today as gameToday, lastDays, ranking, bossSet, GAME_KEY, GAME_SOURCE, KIND_LABEL, REVIEW_SECONDS, DAILY_GOAL, PAUSE} from "./n2-game.js";
 import {signposts} from "./n2-connectives.js";
 import {coachFor, roundPace, paceLine, paceAdvice, PACE, EXAM_DAY} from "./exam-coach.js";
 import {createLevels} from "./jlpt-levels.js";
@@ -334,6 +335,8 @@ function signCoach(text = "", answerLines = "", ask = "") {
 }
 // A conversation in Quick round: the question first, the talk, the question again, whatever the 問題 (owner, 30 Nov:
 // "sometimes the voice doesn't ask the question first"); the card shows the question, so it is heard first too.
+// A talk whose choices the paper does not print (問題3, 4, 5's 1番 and 2番): their numbers only, until the answer.
+const heardOnly = q => q.kind === "dialog" && q.paper?.printed === false;
 const dialogLines = q => { const script = (q.context || "").split(/\n+/).filter(Boolean), ask = q.prompt ? [q.prompt] : []; return [...ask, ...script, ...ask]; };
 // The paper's order (listeningScript, n2-forms.js): one function for the exam and its review.
 const listeningLines = q => listeningScript(q, q.paperQuestions || []).filter(line => typeof line === "string");  // the review skips the reading pause
@@ -1295,10 +1298,31 @@ async function game() {
   // Board 11 · B: Settings, pushed from Home. Switches and segments save on change.
   const setSwitch = (id, on) => $(id).setAttribute("aria-pressed", String(!!on));
   const setSeg = (id, value) => { for (const b of $(id).querySelectorAll("button")) b.setAttribute("aria-checked", String(b.dataset.value === String(value))); };
+  function paintLeague(lg) {
+    $("game-league-name").textContent = leagueLevel(lg) + " · Division " + DIVISIONS[lg.div];
+    $("game-league-fill").style.width = lg.lp + "%"; $("game-league-lp").textContent = lg.lp + " LP";
+    $("game-league-mode").textContent = lg.mode === "focus" ? "Focus · " + lg.focus : "Auto · N5 → N1";
+    $("game-ladder").replaceChildren(...TIERS.map(t => el("span", {class: "qr-chip", ...(t === leagueLevel(lg) ? {"data-tone": "seal"} : lg.passed[t] ? {"data-tone": "right"} : {}), text: (lg.passed[t] && t !== leagueLevel(lg) ? "✓ " : "") + t})));
+    $("game-league-next").textContent = leagueNext(lg);
+  }
+  // Settings → Progression: Auto climbs N5 → N1; Focus holds one level (setLeagueMode keeps the climb aside).
+  function changeLeague(mode, focus) {
+    let st = readGame(); const lg = leagueOf(st, rankOf(st));
+    const next = setLeagueMode(lg, mode, focus || (mode === "focus" ? (lg.mode === "focus" ? lg.focus : leagueLevel(lg)) : lg.focus));
+    st = {...st, league: next};
+    if (leagueLevel(next) !== rankOf(st)) st = setRank(st, leagueLevel(next));
+    writeGame(st); loadRank().catch(() => {}); paintLeagueSettings();
+  }
+  function paintLeagueSettings() {
+    const st = readGame(), lg = leagueOf(st, rankOf(st));
+    setSeg("game-set-league", lg.mode); setSeg("game-set-focus", lg.focus); $("game-set-focus").hidden = lg.mode !== "focus";
+    $("game-league-hint").textContent = leagueHint(lg);
+  }
   function gameSettings() {
     mode("settings"); $("game-title").textContent = "Settings";
     $("game-back").href = "?view=game"; $("game-back").setAttribute("aria-label", "Back to Quick round home"); $("game-back").onclick = e => { e.preventDefault(); home(); };
-    // The rank has no setting (owner, 27 Nov): it starts at N5 for a new player and only the boss moves it.
+    // The rank follows the league (owner, 6 Dec): Auto climbs, Focus holds the level chosen here.
+    paintLeagueSettings();
     setSeg("game-set-difficulty", difficulty()); $("game-set-bedtime").value = settings.gameBedtime || "23:30"; $("game-set-bedtime-shown").textContent = $("game-set-bedtime").value;
     setSwitch("game-set-sound", sound()); setSwitch("game-set-start", !!settings.startGame); $("game-set-status").textContent = "";
     checkUpdate();
@@ -1504,6 +1528,8 @@ async function game() {
   switchClick("game-night-compare", on => { savePreference("radioCompare", on); radioPanel(); });
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && nightPlayer.running) navigator.wakeLock?.request("screen").then(w => { nightWake = w; }).catch(() => {}); });
   segClick("game-set-difficulty", v => savePreference("gameDifficulty", difficultyOf(v)));
+  segClick("game-set-league", v => changeLeague(v, null));
+  segClick("game-set-focus", v => changeLeague("focus", v));
   // The rank, set by hand until the owner fixes how it is won and lost.
   // The phone's time picker may show 12 h; the field reads 24 h (map 16), the picker opening over it.
   $("game-set-bedtime").onchange = e => { $("game-set-bedtime-shown").textContent = e.target.value || "23:30"; savePreference("gameBedtime", e.target.value || "23:30"); };
@@ -1671,7 +1697,11 @@ async function game() {
     // The rank, then what it means today, then the difficulty when it isn't Normal.
     const rank = rankOf(st), own = !missing.includes(rank);
     // The rank is a seal chip beside the title; the line under the chart keeps the notes.
-    $("game-rank").textContent = rank; $("game-rank").setAttribute("aria-label", "Rank " + rank);
+    // The league (n2-league.js, owner 6 Dec): the rank chip names the division; the card under the run shows LP, the
+    // five levels (passed ones ticked) and what comes next.
+    const lg = leagueOf(st, rank);
+    $("game-rank").textContent = leagueName(lg); $("game-rank").setAttribute("aria-label", "Rank " + leagueLevel(lg) + ", Division " + DIVISIONS[lg.div] + ", " + lg.lp + " LP");
+    paintLeague(lg);
     // The last boss by section (owner's backlog): where the points are, at a glance. Below its minimum, a section says so.
     const lastRun = [...(st.runs || [])].reverse().map(run => examOf(run)).find(e => e?.complete);
     $("game-home-sections").hidden = !lastRun;
@@ -1855,9 +1885,11 @@ async function game() {
     const listen = q.kind === "listen", sentenceKind = !!q.sentence && (["reading", "homophone", "grammar", "connective", "meaning", "affix"].includes(q.kind) || grammarBlockCard(q) || gapCard(q) || ["para", "pair", "order", "sprint"].includes(q.kind));
     const prompt = $("game-prompt");
     prompt.hidden = listen || sentenceKind;
-    prompt.textContent = q.prompt;
+    // A talk of the mini full exam shows what the paper prints: the question where it is printed, else the 問題's instruction.
+    const shown = q.shown ?? q.prompt;
+    prompt.textContent = shown;
     prompt.lang = q.kind === "definition" ? "en" : "ja";
-    prompt.className = "qr-big" + (q.kind === "exam" ? " exam" : q.prompt.length > 6 && q.kind !== "definition" ? " mid" : "");
+    prompt.className = "qr-big" + (q.kind === "exam" || q.kind === "dialog" && shown.length > 20 ? " exam" : shown.length > 6 && q.kind !== "definition" ? " mid" : "");
     // An exam blank is drawn as a ruled gap, as on the paper (board 3a).
     if (q.kind === "exam" && /（\s*）/.test(q.prompt)) prompt.replaceChildren(...q.prompt.split(/（\s*）/).flatMap((part, n) => n ? [el("span", {class: "qr-blank"}), part] : [part]));
     // A paper marks the word it asks about as 【word】. Shown raw, the brackets read as a furigana reading left in the
@@ -1905,7 +1937,7 @@ async function game() {
     $("game-combo").textContent = card.dataset.master === "true" ? "Mastered. A miss here drops it to Lv 4 and it comes back more often." : ""; $("game-combo").className = "qr-line";
     $("game-flag").dataset.on = "false";
     $("game-choices").replaceChildren(...choices.map((c, i) => el("button", {type: "button", class: "qr-ch" + (["definition", "homophone"].includes(q.kind) ? " m" : choices.some(t => /[ぁ-んァ-ン一-龯]/.test(t) && t.length > 14) ? " s" : ""), "data-ui": "button", onclick: () => answer(i)},
-      el("span", {class: "k", text: String(i + 1)}), el("span", {class: "t", lang: /[ぁ-んァ-ン一-龯]/.test(c) ? "ja" : "en", text: c}))));
+      el("span", {class: "k", text: String(i + 1)}), el("span", {class: "t", lang: /[ぁ-んァ-ン一-龯]/.test(c) ? "ja" : "en", text: heardOnly(q) ? "" : c}))));
     head();
     if (q.bonus && sound()) sfx.bonus();
     const token = ++askToken;
@@ -1921,7 +1953,7 @@ async function game() {
     // Until it has, no answer is taken and Hear it again is inert (re-audit: a choice could score before the word was heard).
     voiceWait = true; voicing(true);
     shownAt = performance.now(); clearInterval(ticker); bar.style.transition = "none"; bar.style.width = "100%"; $("game-clock").dataset.state = ""; $("game-sec").textContent = q.seconds.toFixed(1);
-    (dialog ? playScript(dialogLines(q.paper)).then(() => !!window.speechSynthesis) : speakAndWait(spokenWord(q.prompt, q.say), {voice: voice(), rate: Number(settings.rate) || 1})).then(ok => {
+    (dialog ? playScript(q.paper.lines || dialogLines(q.paper)).then(() => !!window.speechSynthesis) : speakAndWait(spokenWord(q.prompt, q.say), {voice: voice(), rate: Number(settings.rate) || 1})).then(ok => {
       if (token !== askToken || current !== q || locked) return;
       // The voice ended while the tab was hidden: the clock starts when it is seen again, once.
       if (ok) { if (document.visibilityState === "hidden") hiddenResume = startClock; else startClock(); return; }
@@ -1966,6 +1998,8 @@ async function game() {
     if (outcome === "timeout") $("game-kind").textContent = "⏱ Time";
     const rows = [...$("game-choices").children];
     rows.forEach((row, n) => { row.dataset.state = n === q.key ? "right" : n === i && outcome === "wrong" ? "wrong" : "dim"; });
+    // Choices only heard (the paper prints none) are shown once answered.
+    if (heardOnly(q)) rows.forEach((row, n) => { row.querySelector(".t").textContent = q.choices[n] ?? ""; });
     if (rows[q.key]) rows[q.key].querySelector(".k").textContent = "✓";
     if (outcome === "wrong" && rows[i]) rows[i].querySelector(".k").textContent = "✕";
     // Juice (fix 10) and sound (fix 11): never blocks the next question.
@@ -2162,13 +2196,21 @@ async function game() {
     const before = readGame().best || 0;
     // Accuracy over scored answers only: flags and practice are not evidence.
     const scoredN = round.length - flagged - practiced;
+    const wasMini = miniRound;
     state = rememberRound(readGame(), {score, questions: round, misses: scoredN - rights, scored: scoredN, special: miniRound || readingRound, recovery: recoveryRound});
     // A mini-boss played resets its count; one not yet played stays due (miniDue) and leads every round end.
     // A mini-boss cleared (MINI.clear right) pays its bonus, with the jackpot's sound and the line saying so.
     let cleared = 0;
-    if (miniRound) { const won = miniBonus(miniPlayed(state), {right: rights}); state = won.state; cleared = won.bonus; score += cleared; miniRound = false; }
+    if (miniRound) { const won = miniBonus(miniPlayed(state), {right: rights, of: scoredN}); state = won.state; cleared = won.bonus; score += cleared; miniRound = false; }
     if (readingRound) { state = readingDone(state, localDay()); readingRound = false; }
+    // The league (n2-league.js): every round pays or costs LP, a mini-boss more; the rank follows the league.
+    const lpDelta = wasMini ? (cleared ? LEAGUE.mini.won : LEAGUE.mini.lost) : roundLp({right: rights, scored: scoredN, recovery: recoveryRound});
+    const league = addLp(leagueOf(state, rankOf(state)), lpDelta);
+    state = {...state, league: league.league};
+    const leagueMoved = leagueLevel(league.league) !== rankOf(state);
+    if (leagueMoved) state = setRank(state, leagueLevel(league.league));
     writeGame(state);
+    if (leagueMoved) loadRank().catch(() => {});
     clearRound();
     const best = score > before && score > 0;
     if (sound()) { cleared ? sfx.jackpot10() : best ? sfx.best() : sfx.round(); buzz(cleared ? [30, 40, 30, 40, 60] : best ? [30, 50, 30] : 20); }
@@ -2182,6 +2224,11 @@ async function game() {
     $("game-done-title").dataset.late = String(late); root.dataset.late = String(late); root.dataset.best = String(crown);
     $("game-done-best").hidden = !crown; $("game-done-was").hidden = !(crown && before > 0); $("game-done-was").textContent = "was " + num(before) + " · +" + (score - before).toLocaleString();
     pips($("game-done-pips"));
+    $("game-league-strip").hidden = late || !lpDelta && !league.event;
+    $("game-league-delta").textContent = (lpDelta > 0 ? "+" : lpDelta < 0 ? "−" : "") + Math.abs(lpDelta) + " LP";
+    $("game-league-delta").dataset.tone = lpDelta >= 0 ? "right" : "seal";
+    $("game-league-line").textContent = leagueLine(league.league, league.event);
+    $("game-league-roundfill").style.width = league.league.lp + "%";
     $("game-done-pace").hidden = !pace || late; $("game-done-paceline").textContent = pace;
     const back = Math.max(0, round.length - rights - flagged - practiced);
     $("game-done-line").textContent = cleared ? "Mini-boss cleared · " + rights + " of " + round.length + " · +" + cleared.toLocaleString() + " bonus" : late ? rights + " of " + round.length + (back ? " · " + back + " saved for tonight" : "")
@@ -2318,11 +2365,11 @@ async function game() {
     sfx.unlock();
     const unsat = bookIds.filter(realistic).filter(id => !sat.has(id) && !HELD_OUT.includes(id));
     const loaded = (await Promise.all(unsat.map(id => json(setFile(id)).catch(() => null)))).filter(Boolean);
-    const passages = sprintCards({sets: loaded, sat, keys: bossKeys, seen: readGame().seen || {}, avoid: bossNow()?.id || null, flags: readGame().flags || {}}).slice(0, SPRINT.size);
-    // Conversations to hear (owner, 29 Nov): only where the device can speak them.
-    const dialogs = hears() ? dialogCards({sets: loaded, sat, keys: bossKeys, seen: readGame().seen || {}, avoid: bossNow()?.id || null, flags: readGame().flags || {}}).slice(0, SPRINT.listen) : [];
-    // The long cards a round no longer asks (LONG_KINDS: ★ order, clause pairs, Same meaning, the paper's questions).
-    const cards = sprintRound({passages, dialogs, pool: n2Pool, state: readGame(), recall: data.recall}).map(q => ({...q, seconds: speedSeconds(q.seconds, difficulty())}));
+    // A mini full exam (owner, 6 Dec): one question of every 問題, the ★ order, clause pairs and Same meaning, one more
+    // passage and one more talk; listening only where the device can speak (miniExam, n2-game.js).
+    const g = readGame();
+    const cards = miniExam({sets: loaded, sat, keys: bossKeys, seen: g.seen || {}, avoid: bossNow()?.id || null, flags: g.flags || {}, hears: hears(), pool: n2Pool, state: g, recall: data.recall})
+      .map(q => ({...q, seconds: speedSeconds(q.seconds, difficulty())}));
     if (!cards.length) { toast("Nothing left for a sprint", "reading"); return; }
     clearRound(); state = readGame();
     $("game-back").href = "?view=game"; $("game-back").setAttribute("aria-label", "Back to home"); $("game-back").dataset.end = "false";

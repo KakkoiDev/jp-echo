@@ -164,7 +164,7 @@ test("the mini-boss has conversations to hear: papers not sat, never the next bo
   assert.ok(!(st.comeback || []).includes(cards[0].id) && !(st.sprintBack || []).includes(cards[0].id));
   // The screen plays the script once, with the clock after it, and stops it on every way out.
   const mock = readFileSync(new URL("../n2-mock.js", import.meta.url), "utf8");
-  assert.ok(mock.includes("(dialog ? playScript(dialogLines(q.paper)).then(() => !!window.speechSynthesis) : speakAndWait("));
-  assert.ok(mock.includes('const dialogs = hears() ? dialogCards({sets: loaded, sat, keys: bossKeys,'));
+  assert.ok(mock.includes("(dialog ? playScript(q.paper.lines || dialogLines(q.paper)).then(() => !!window.speechSynthesis) : speakAndWait("));
+  assert.ok(mock.includes("hears: hears(), pool: n2Pool"), "the mini exam hears talks only where the device can speak");
   assert.ok(!/window\.speechSynthesis\?\.cancel\(\); home\(\)/.test(mock), "leaving stops the script, not only the current line");
 });

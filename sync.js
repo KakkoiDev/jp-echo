@@ -125,6 +125,8 @@ export function mergeGame(a, b) {
   // The rank (n2-game.js): the one set last wins, whichever save is newer, so a
   // save made on a device that never chose a rank cannot take it away.
   const ranked = [a, b].filter(g => g.rank).sort((p, q) => time(q.rankAt) - time(p.rankAt))[0];
+  // The league (n2-league.js): the save that moved it last wins, whole (tier, division, LP and mode move together).
+  const league = [a.league, b.league].filter(l => l?.tier).sort((p, q) => (q.t || 0) - (p.t || 0))[0];
   // The item record (tries, misses) grows on both; boss verdicts are kept once each.
   const tried = maxMap(a.tried, b.tried), missed = maxMap(a.missed, b.missed), bossLog = [...new Map([...(older.bossLog || []), ...(newer.bossLog || [])].map(r => [r.key, r])).values()].sort((p, q) => String(p.at).localeCompare(String(q.at))).slice(-200);
   // Kanji and grammar blocks use the same six-field record.
@@ -145,7 +147,7 @@ export function mergeGame(a, b) {
   const study = {...(a.study || {})};
   for (const [k, y] of Object.entries(b.study || {})) { const x = study[k]; if (!x || (y?.t || 0) > (x.t || 0)) study[k] = y; else if ((y?.t || 0) === (x.t || 0)) study[k] = {...x, right: Math.max(x.right || 0, y?.right || 0)}; }
   const bossDone = a.bossDone?.key && a.bossDone.key === b.bossDone?.key ? {key: a.bossDone.key, ids: {...a.bossDone.ids, ...b.bossDone.ids}} : newer.bossDone || older.bossDone;
-  return {...newer, ...(Object.keys(kj).length ? {kj} : {}), ...(Object.keys(gb).length ? {gb} : {}), ...(Object.keys(tried).length ? {tried, missed} : {}), ...(bossLog.length ? {bossLog} : {}), ...(bossDone ? {bossDone} : {}), ...(Object.keys(flags).length ? {flags} : {}), ...(Object.keys(study).length ? {study} : {}), ...(ranked ? {rank: ranked.rank, rankAt: ranked.rankAt} : {}), ...(runStart === undefined ? {} : {runStart}), ...(Object.keys(lv).length ? {lv, lvAt} : {}), ...(Object.keys(step).length ? {step} : {}), seen: maxMap(a.seen, b.seen), wins: maxMap(a.wins, b.wins), days, history,
+  return {...newer, ...(Object.keys(kj).length ? {kj} : {}), ...(Object.keys(gb).length ? {gb} : {}), ...(Object.keys(tried).length ? {tried, missed} : {}), ...(bossLog.length ? {bossLog} : {}), ...(bossDone ? {bossDone} : {}), ...(Object.keys(flags).length ? {flags} : {}), ...(Object.keys(study).length ? {study} : {}), ...(ranked ? {rank: ranked.rank, rankAt: ranked.rankAt} : {}), ...(league ? {league} : {}), ...(runStart === undefined ? {} : {runStart}), ...(Object.keys(lv).length ? {lv, lvAt} : {}), ...(Object.keys(step).length ? {step} : {}), seen: maxMap(a.seen, b.seen), wins: maxMap(a.wins, b.wins), days, history,
     runs: unionBy(a.runs, b.runs, r => r.at).slice(-200), best: Math.max(a.best || 0, b.best || 0),
     rounds: Math.max(a.rounds || 0, b.rounds || 0, history.length), answered: Math.max(a.answered || 0, b.answered || 0), total: Math.max(a.total || 0, b.total || 0)};
 }

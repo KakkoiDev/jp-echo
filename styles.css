@@ -2284,6 +2284,10 @@ body[data-view=game] .n2-game{position:fixed;inset:0;box-sizing:border-box;width
 /* Home (I): one "Known" strip under the run card. */
 .qr-known{display:flex;align-items:center;gap:12px;min-height:44px;margin:10px 0 0;padding:0 14px;border-radius:14px;border:1px solid var(--hairline);font-size:13px}.qr-known[hidden]{display:none}
 .qr-knownname{flex:1}.qr-knownbar{position:relative;width:72px;height:4px;border-radius:2px;background:var(--track);overflow:hidden}.qr-knownbar i{position:absolute;left:0;top:0;bottom:0;background:var(--right)}
+/* The league on Home (6 Dec): the "Known" strip's row, then the five levels as chips. */
+.qr-league{margin-top:10px}.qr-league .qr-known{margin-top:6px}.qr-leaguebar .qr-knownbar{width:96px}.qr-leaguebar .qr-knownbar i{background:var(--seal)}
+.qr-ladder{display:flex;gap:6px;margin-top:8px}.qr-ladder .qr-chip{flex:1;justify-content:center;text-align:center}
+.qr-leagueline{flex:1;min-width:0}#game-league-strip .qr-meter{flex:0 0 64px}
 .qr-known .qr-n{font-weight:700}.qr-known .qr-n span{font-weight:500;color:var(--ink-muted)}
 .qr-chip[data-tone=gold]{background:var(--gold-tint);color:var(--gold)}.qr-chip[data-tone=goldfill]{background:var(--gold);color:var(--panel)}.qr-chip[data-tone=seal]{background:var(--seal-tint);color:var(--seal)}.qr-chip[data-tone=right]{background:var(--right-tint);color:var(--right)}
 /* Home */

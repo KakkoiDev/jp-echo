@@ -9,7 +9,7 @@
 <link rel="icon" href="./favicon.ico" sizes="32x32"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./apple-touch-icon.png"><link rel="manifest" href="./manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="./styles.css?v=237">
+<link rel="stylesheet" href="./styles.css?v=238">
 </head>
 <body class="n2">
 <main id="n2-main">
@@ -174,6 +174,7 @@
       <p class="qr-small" id="game-boss-points"></p>
       <p class="qr-runline" id="game-boss-note"></p>
     </div>
+    <div class="qr-sect qr-league" id="game-league"><div class="qr-row qr-tiny"><span class="qr-lbl">League</span><span id="game-league-mode"></span></div><div class="qr-known qr-leaguebar"><span class="qr-knownname" id="game-league-name"></span><span class="qr-knownbar"><i id="game-league-fill"></i></span><span class="qr-n" id="game-league-lp"></span></div><div class="qr-ladder" id="game-ladder" aria-label="Levels N5 to N1"></div><p class="qr-tiny qr-level" id="game-league-next"></p></div>
     <div class="qr-known" id="game-known" hidden><span class="qr-lbl">Known</span><span class="qr-knownname">Grammar pieces</span><span class="qr-knownbar"><i id="game-known-fill"></i></span><span class="qr-n" id="game-known-count"></span></div>
     <div class="qr-sect" id="game-runs-wrap" hidden><div class="qr-row qr-runshead"><span class="qr-lbl">Best runs</span><span class="qr-tiny" id="game-runs-note">questions + boss, × run clock</span></div><div id="game-runs"></div></div>
     <div class="qr-sect qr-sect-days" id="game-days-wrap"><div class="qr-row qr-tiny"><span id="game-days-label">Last 14 days · questions</span><span class="qr-n" id="game-today"></span></div><div class="qr-days" id="game-days"></div></div>
@@ -194,6 +195,10 @@
     <div class="qr-grp"><div class="qr-it"><div class="qr-tx">Sound<small>Effects, the review voice, vibration</small></div><button data-ui="button" class="qr-sw" id="game-set-sound" type="button" role="switch" aria-label="Sound" aria-pressed="false"><i></i></button></div></div>
     <div class="qr-gl qr-lbl">Difficulty</div>
     <div class="qr-segwrap"><div class="qr-seg" id="game-set-difficulty" role="radiogroup" aria-label="Difficulty"><button data-ui="button" type="button" role="radio" data-value="easy">Easy<small>more time · ×0.75</small></button><button data-ui="button" type="button" role="radio" data-value="normal">Normal<small>×1</small></button><button data-ui="button" type="button" role="radio" data-value="hard">Hard<small>less time · ×1.25</small></button></div><p class="qr-tiny qr-seghint">Changes the clock only: questions get 1.5×, 1× or 0.7× the time; the boss’s written part the full paper, half or a third. From the next round.</p></div>
+    <div class="qr-gl qr-lbl">Progression</div>
+    <div class="qr-segwrap"><div class="qr-seg" id="game-set-league" role="radiogroup" aria-label="Progression"><button data-ui="button" type="button" role="radio" data-value="auto">Auto<small>climb N5 → N1, fall back if it slips</small></button><button data-ui="button" type="button" role="radio" data-value="focus">Focus<small>stay on one level</small></button></div>
+    <div class="qr-seg qr-mt" id="game-set-focus" role="radiogroup" aria-label="Focus level" hidden><button data-ui="button" type="button" role="radio" data-value="N5">N5</button><button data-ui="button" type="button" role="radio" data-value="N4">N4</button><button data-ui="button" type="button" role="radio" data-value="N3">N3</button><button data-ui="button" type="button" role="radio" data-value="N2">N2</button><button data-ui="button" type="button" role="radio" data-value="N1">N1</button></div>
+    <p class="qr-tiny qr-seghint" id="game-league-hint"></p></div>
     <div class="qr-gl qr-lbl">Night</div>
     <div class="qr-grp qr-grp-tight"><label class="qr-it"><span class="qr-tx">Bedtime<small>Round ends lead to Evening recall from then until 05:00</small></span><span class="qr-timewrap"><span class="qr-time qr-n" id="game-set-bedtime-shown" aria-hidden="true">23:30</span><input class="qr-timefield" id="game-set-bedtime" type="time" value="23:30" aria-label="Bedtime"></span></label></div>
     <div class="qr-gl qr-lbl">Echo</div>
@@ -298,6 +303,7 @@
     </div>
     <div class="qr-mood" id="game-bedtime" hidden><span lang="ja" aria-hidden="true">夜</span><strong>The night keeps today’s work.</strong><p id="game-bedtime-line">Recall it once, then the Night Radio plays it while you sleep.</p></div>
     <div class="qr-strips">
+      <div class="qr-strip" id="game-league-strip" hidden><span class="qr-chip" data-tone="seal" id="game-league-delta"></span><span class="qr-leagueline" id="game-league-line"></span><div class="qr-meter qr-meter-thin"><i id="game-league-roundfill"></i></div></div>
       <div class="qr-strip qr-flagwhy" id="game-flagwhy" hidden><span class="qr-chip">Flagged</span><span class="qr-flagword" id="game-flagwhy-word" lang="ja"></span><span class="qr-flagchips" id="game-flagwhy-chips"></span></div>
       <div class="qr-strip" id="game-lvstrip" hidden><span class="qr-chip" data-tone="right">Lv up</span><span class="qr-lvups" id="game-lvups"></span></div>
       <div class="qr-strip qr-warm" id="game-warm" hidden><span lang="ja" aria-hidden="true">復</span><span id="game-warm-line"></span></div>
@@ -307,7 +313,7 @@
     <div class="qr-donedock">
       <a class="tp-start" id="game-sleep" href="?view=evening&amp;from=game" data-tp data-tp-glyph="play" hidden><span class="tp-disc" aria-hidden="true"></span><span class="tp-label"><span id="game-sleep-label">Evening recall, then sleep</span><small id="game-sleep-sub"></small></span></a>
       <button data-ui="button" class="qr-btn" id="game-reading" type="button" hidden><span class="qr-glyph" lang="ja" aria-hidden="true">読</span><span>Today’s reading</span><small class="qr-minisub">one passage at exam pace · counts toward the boss</small></button>
-      <button data-ui="button" class="qr-btn" id="game-mini" type="button" hidden><span class="qr-glyph" lang="ja" aria-hidden="true">砦</span><span>Mini-boss</span><small class="qr-minisub">×2 points · 7 right clears it: +1,000</small></button>
+      <button data-ui="button" class="qr-btn" id="game-mini" type="button" hidden><span class="qr-glyph" lang="ja" aria-hidden="true">砦</span><span>Mini-boss</span><small class="qr-minisub">a mini exam: every kind of question · ×2 points · 70% clears it: +1,000</small></button>
       <button data-ui="button" class="qr-btn" id="game-again" type="button"><span id="game-again-label">Next round</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
       <button data-ui="button" class="qr-lnk" id="game-home-btn" type="button">Home</button>
     </div>

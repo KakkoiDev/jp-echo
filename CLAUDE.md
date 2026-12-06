@@ -1131,6 +1131,42 @@ Before considering the change complete:
   息子 a male voice by name, 女 母 娘 a female one; a device with one voice speaks
   a man lower, `PITCH`). Known gap: every paper's 問題5 is 2 + 2; the real one
   is 1番, 2番 (three speakers), 3番 (two questions).
+- **The mini-boss is a mini full exam (owner, 6 Dec, v369: "at least 1 question
+  in each exercise type", "the star questions, plus extra listening and
+  reading").** `miniExam` (n2-game.js) replaces the Sprint's mix: one question
+  of every `BLUEPRINT` 問題 in the paper's order (vocabulary `mx:`, grammar
+  `mx:`/`rd:`, reading `rd:`, listening `hr:`), from papers not sat, never
+  `HELD_OUT` nor the next boss, exposed papers first (`practiceRank`); after
+  問題8 the ★ sentence order (2), a clause pair and Same meaning; one more
+  passage and one more talk (`MINI_EXAM.extra`). Listening only where the
+  device speaks, laid out as the paper (`listeningShape`): the card prints the
+  question where the paper does, else the 問題's instruction, and choices the
+  paper does not print show as numbers until answered (`heardOnly`). Exam pace
+  (`MINI_EXAM.seconds`). Cleared at 70% of the cards scored (`miniCleared`).
+  `sprintRound` is kept for its tests and the audit, not played.
+- **The league (owner, 6 Dec, v369; n2-league.js, `test/league.test.js`).** The
+  JLPT levels are tiers with four divisions (IV → I) of 100 LP, after League of
+  Legends' current ranked rules: a round pays above 80% right and costs under
+  it (`roundLp`, half in a recovery round), a mini-boss ±35/−15, a boss hold
+  +50, a fail −40. 100 LP climbs a division; under 0 drops one (to 75); at 0 LP
+  in Division IV three losses are protected, the fourth drops the level to the
+  one below's Division I at 50 (`addLp`). Only the boss goes up a level:
+  `applyBoss` → `leagueBoss`, a pass with margin promotes in Auto (onto a level
+  with papers, else `waits`). Focus (Settings → Progression) holds one chosen
+  level: its divisions move, the level never does, a pass marks it `passed`;
+  the Auto climb is kept aside (`climb`) and resumes on return. The rank
+  follows the league (`setRank` whenever `leagueLevel` changes): this replaces
+  v289's "second fail in a row moves it down" and v320's "No rank setting".
+  `league` syncs whole, the later `t` winning (`mergeGame`). Home: the rank
+  chip names the division (N2 III), the League card shows LP, the five levels
+  (passed ticked) and `leagueNext`; the round end shows the LP won or lost.
+- **New N2 papers are harder than the real one (owner, 6 Dec).** The pipeline
+  and its floors: `docs/N2-PAPER-GENERATION.md`, measured by
+  `tools/n2-hardness.mjs` (dialogue, 敬語 and voice items in 問題7, stem and
+  passage lengths, 問題5 as 1番 / 2番 with three speakers / 3番 with two
+  questions on one script, no target reused from sets 2–20). Official
+  samples are measured, never copied (`docs/N2-OFFICIAL-CALIBRATION.md`; the
+  files in `.papers/official/`, ignored by git).
 - Bump `CACHE` in `sw.js` (and the `styles.css?v=` query) with any shipped
   change to precached files; `test/pwa.test.js` follows the current name.
 

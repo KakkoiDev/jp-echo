@@ -33,7 +33,7 @@ test("3: a passage shows its question first, held at the top, and each passage s
 
 test("4: a conversation asks its question first, whatever the 問題", () => {
   const mock = src("../n2-mock.js");
-  assert.ok(mock.includes("return [...ask, ...script, ...ask];") && mock.includes("playScript(dialogLines(q.paper))"));
+  assert.ok(mock.includes("return [...ask, ...script, ...ask];") && mock.includes("playScript(q.paper.lines || dialogLines(q.paper))"));
 });
 
 test("5, 7: the review of a passage, a conversation or a Same meaning card shows what was asked", () => {

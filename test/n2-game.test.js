@@ -723,7 +723,7 @@ test("a round survives a closed app or a trip Home for 30 minutes; a recovery ro
   assert.match(mock, /const ROUND_KEY = "echo-n2-round", ROUND_KEEP_MS = 30 \* 60_000;/);
   assert.match(mock, /if \(!s \|\| Date\.now\(\) - s\.at > ROUND_KEEP_MS \|\| !\(s\.index >= 1 && s\.index < s\.items\.length\)\)/, "1 to 9 answers, under 30 minutes");
   assert.match(mock, /kept \? "Resume round" : "Play"/); assert.match(html, /id="game-play-pips" hidden>/, "board 12 · B: the pips sit inside Play");
-  assert.match(mock, /state = rememberRound\([\s\S]{0,900}?\n    clearRound\(\);/, "the round's end drops it");
+  assert.match(mock, /state = rememberRound\([\s\S]{0,1800}?\n    clearRound\(\);/, "the round's end drops it");
   assert.equal(inSlump({history: [{score: -800, right: 6, n: 10}]}), false, "a score below zero alone is not a slump");
   assert.equal(inSlump({history: [{score: 300, right: 4, n: 10}]}), true);
   assert.equal(inSlump({history: [{score: 0, right: 0, n: 0}]}), false, "a round with nothing scored is not a slump");
@@ -823,14 +823,18 @@ test("the gate: only a boss moves the rank: up with a margin, skip far above, do
 test("the boss moves the rank: up on a pass with margin, down on the second fail in a row, once per boss", () => {
   const up = applyBoss({answered: 1000}, {key: "run-1", rank: "N2", total: 120, now: Date.parse("2026-11-27T10:00:00Z")});
   assert.equal(rankOf(up), "N1"); assert.equal(up.rankAt, "2026-11-27T10:00:00.000Z"); assert.ok(!up.bossReady);
-  assert.deepEqual(up.bossLog, [{key: "run-1", at: "2026-11-27T10:00:00.000Z", rank: "N2", total: 120, verdict: "up", to: "N1"}]);
+  assert.deepEqual(up.bossLog, [{key: "run-1", at: "2026-11-27T10:00:00.000Z", rank: "N2", total: 120, verdict: "up", to: "N1", league: "promoted"}]);
   assert.equal(applyBoss(up, {key: "run-1", rank: "N2", total: 20}), up, "a boss is applied once");
   const skip = applyBoss(setRank({}, "N4", 1), {key: "s", rank: "N4", total: 160, now: 2});
   assert.equal(rankOf(skip), "N3"); assert.equal(skip.bossReady, true, "far above the line: the next boss opens at once");
   let st = applyBoss({answered: 1000}, {key: "a", rank: "N2", total: 70, now: 1});
   assert.equal(st.bossLog[0].verdict, "fail"); assert.equal(rankOf(st), "N2", "one fail moves nothing");
-  st = applyBoss(st, {key: "b", rank: "N2", total: 60, now: 2});
-  assert.equal(rankOf(st), "N3", "the second fail in a row goes down one level"); assert.equal(st.bossLog[1].to, "N3");
+  // Since the league (6 Dec): a fail costs LP; at 0 LP in Division IV each loss uses one of three protections, the next drops a level.
+  for (const k of ["b", "c"]) st = applyBoss(st, {key: k, rank: "N2", total: 60, now: 2});
+  assert.equal(rankOf(st), "N2", "protected three times"); assert.equal(st.league.shield, 3);
+  st = applyBoss(st, {key: "e", rank: "N2", total: 60, now: 3});
+  assert.equal(rankOf(st), "N3", "then down one level"); assert.equal(st.bossLog.at(-1).to, "N3"); assert.equal(st.bossLog.at(-1).league, "demoted");
+  assert.deepEqual([st.league.tier, st.league.div, st.league.lp], ["N3", 3, 50], "halfway into the level below's top division");
   const broken = applyBoss(applyBoss(applyBoss({answered: 1000}, {key: "a", rank: "N2", total: 70, now: 1}), {key: "b", rank: "N2", total: 95, now: 2}), {key: "c", rank: "N2", total: 70, now: 3});
   assert.equal(rankOf(broken), "N2", "a pass in between ends the streak");
   assert.equal(rankOf(applyBoss(setRank({}, "N1", 1), {key: "top", rank: "N1", total: 170, now: 2})), "N1", "nothing above N1 yet");
@@ -845,7 +849,8 @@ test("the boss moves the rank: up on a pass with margin, down on the second fail
 test("where both levels have a boss the rank moves, and a skip opens the next boss at once", () => {
   // N1 ⇄ N2 would move if N1 had mocks; the rule is checked on the pieces that decide it.
   const src_ = src("../n2-game.js");
-  assert.match(src_, /if \(to && hasBoss\(to\) && levels\.includes\(to\)\) \{ next = \{\.\.\.setRank\(state, to, now\), \.\.\.\(verdict === "skip" \? \{bossReady: true\} : \{\}\)\}; entry\.to = to; \}/);
+  assert.match(src_, /leagueBoss\(before, verdict, \{open: levels\.filter\(hasBoss\), now\}\)/);
+  assert.match(src_, /if \(verdict === "skip" && event === "promoted"\) next\.bossReady = true;/);
   assert.deepEqual(bossProgress({bossReady: true, answered: 3}), {done: BOSS_EVERY, left: 0, open: true});
   const taken = takeBoss({bossReady: true, rank: "N2", answered: 3, total: 10}, {set: "n2-set-6", now: Date.parse("2026-11-27T11:00:00Z")});
   assert.equal(taken.bossReady, false); assert.equal(taken.runs[0].rank, "N2", "a run names the rank its boss was sat at");
@@ -955,7 +960,7 @@ test("the game screen loads the rank's levels, shows the rank on Home and sets i
   const js = src("../n2-mock.js"), html = src("../n2-mock.html");
   assert.match(js, /rankLevels\(rankOf\(readGame\(\)\)\)/);
   assert.match(js, /const review = hears\(\) \? lower : lower\.filter\(q => q\.kind !== "listen"\);\s*const next = nextRound\(\{pool: playable, review, /);
-  assert.match(js, /\$\("game-rank"\)\.textContent = rank;/, "the rank is a chip beside the title");
+  assert.match(js, /\$\("game-rank"\)\.textContent = leagueName\(lg\);/, "the rank is a chip beside the title, with its division (league, 6 Dec)");
   assert.match(html, /<span id="game-title">Quick round<\/span><span class="qr-chip" data-tone="seal" id="game-rank" hidden><\/span>/);
   assert.match(html, /id="game-radio-open" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">音<\/span>Radio<\/button>/, "Radio is 音, not a moon");
   // The rank has no setting (owner, 27 Nov): only the boss moves it.
@@ -1217,7 +1222,8 @@ test("the rank waits when the next level has no papers on the device", () => {
   assert.equal(rankOf(passed), "N2");
   assert.deepEqual([passed.bossLog[0].verdict, passed.bossLog[0].waits, passed.bossLog[0].to], ["up", "N1", undefined]);
   assert.equal(verdictLine(passed.bossLog[0]), "Last boss 130 of 180: N2 passed: N1 opens when its exams exist");
-  const down = applyBoss(applyBoss({answered: 1000}, {key: "a", rank: "N2", total: 60, now: 1, levels: ["N3", "N2"]}), {key: "b", rank: "N2", total: 60, now: 2, levels: ["N3", "N2"]});
+  let down = {answered: 1000};
+  for (const key of ["a", "b", "c", "d"]) down = applyBoss(down, {key, rank: "N2", total: 60, now: 1, levels: ["N3", "N2"]});
   assert.equal(rankOf(down), "N3", "a level with papers is reachable");
   assert.equal(rankOf(applyBoss({answered: 1000}, {key: "r1", rank: "N2", total: 130, now: 5})), "N1", "with every level's papers there, it moves");
   const js = src("../n2-mock.js");

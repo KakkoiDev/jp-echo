@@ -27,6 +27,8 @@ import {connectiveSites, jobOf, glossOf, JOBS, OVERLAP, CHOICE_FOR_JOB, CONNECTI
 import {ACCEPTED_READINGS, READING_KEY, EXCLUDED, GLOSS_FIX, GRAMMAR_SPANS, REVIEWED_LEVELS, REVIEWED_GRAMMAR_BLOCKS, REVIEWED_AFFIXES, AFFIX_GLOSS, AFFIX_CONFUSABLE, AFFIX_SHOWN, AFFIX_READING, LINK_NOT_WRONG, LINK_SHOWN, LINK_WHY, LINK_PARTS, WORD_PIECES, LIST_LABEL, LEVEL_GLOSS, LEVEL_DROP, LEVEL_READING, NOT_WRONG, SCORE_ALL, GRAMMAR_CONFUSABLE} from "./n2-game-review.js";
 import {exampleSegments, patternNeedles} from "./n2-delayed.js";
 import {LEVELS} from "./jlpt-levels.js";
+import {BLUEPRINT, listeningShape, listeningScript} from "./n2-forms.js";
+import {leagueOf, leagueBoss, leagueLevel} from "./n2-league.js";
 
 const keyOf = target => JSON.stringify(target);
 export const GAME_KEY = "echo-n2-game";
@@ -583,7 +585,7 @@ export function dialogCards({sets = [], sat = new Set(), keys = {}, seen = {}, r
   return shuffle(out, random).sort((a, b) => (seen[a.id] || 0) - (seen[b.id] || 0) || rank(paper(a)) - rank(paper(b)));
 }
 // A paper whose passages practice has shown (a seen sp: or rd: card) is exposed: no longer a fresh boss.
-export const exposedPapers = (seen = {}) => new Set(Object.keys(seen).filter(id => /^(sp|rd|hr):/.test(id)).map(id => id.slice(3).split("#")[0]));
+export const exposedPapers = (seen = {}) => new Set(Object.keys(seen).filter(id => /^(sp|rd|hr|mx):/.test(id)).map(id => id.slice(3).split("#")[0]));
 // Practice takes its passages from papers already exposed first, then from the far end of the boss order, never the
 // next boss (outside audit, 29 Nov: Today's reading showed the next boss's own questions).
 export function practiceRank(sets = [], {seen = {}, avoid = null} = {}) {
@@ -631,6 +633,72 @@ export function sprintRound({passages = [], dialogs = [], pool = [], state = {},
   return out;
 }
 
+// The mini-boss is a mini full exam (owner, 6 Dec: "I want the mini boss to be a mini full exam. With at least 1
+// question in each exercise type", "the star questions, plus extra listening and reading"). One question of every
+// 問題 of the paper, in the paper's order (BLUEPRINT: 漢字読み … 情報検索, then 聴解 1–5 where the device can speak),
+// from papers not sat, never HELD_OUT nor the next boss; then the grammar the rounds no longer ask (★ sentence order,
+// clause pairs, Same meaning) and one more passage and one more talk. Listening is as on the paper (listeningShape):
+// a talk is heard once, and where the paper prints no choices the card shows only their numbers until the answer.
+// Each card keeps the exam's own pace (MINI_EXAM.seconds; a talk's after it ends).
+export const MINI_EXAM = Object.freeze({
+  extra: Object.freeze({order: 2, pair: 1, para: 1, reading: 1, listening: 1}),
+  seconds: Object.freeze({written: Object.freeze({1: 8, 2: 8, 3: 10, 4: 12, 5: 12, 6: 25, 7: 15, 8: 30, 9: 120, 10: 90, 11: 120, 12: 150, 13: 180, 14: 150}),
+    listening: Object.freeze({1: 15, 2: 15, 3: 12, 4: 8, 5: 20})}),
+  clear: .7,
+});
+export function miniExam({sets = [], sat = new Set(), keys = {}, seen = {}, flags = {}, avoid = null, hears = true, pool = [], state = {}, recall = [], random = Math.random, now = Date.now()} = {}) {
+  const papers = sets.filter(s => s?.id && !sat.has(s.id) && !HELD_OUT.includes(s.id) && s.id !== avoid);
+  const rank = practiceRank(papers, {seen, avoid}), order = [...papers].sort((a, b) => rank(a.id) - rank(b.id));
+  const used = new Set(), cards = [];
+  // Exposed papers first, so practice spends as few fresh bosses as it can; within them a question never shown first.
+  const pick = (skill, mondai, n = 1) => {
+    const found = [];
+    for (const set of order) (set.questions || []).forEach((q, i) => {
+      if (q.skill !== skill || q.mondai !== mondai || !q.context && !q.prompt || !Array.isArray(q.choices) || !q.key) return;
+      const source = set.id + "#" + i, id = cardId(skill, mondai) + source;
+      if (flags[id] || used.has(q.context && skill !== "Vocabulary" ? set.id + "|" + q.context : source)) return;
+      found.push({set, q, i, source, id, last: seen[id] || 0});
+    });
+    return found.map((f, n2) => [f, n2]).sort((a, b) => (a[0].last > 0) - (b[0].last > 0) || a[0].last - b[0].last || a[1] - b[1]).slice(0, n).map(([f]) => {
+      used.add(f.q.context && skill !== "Vocabulary" ? f.set.id + "|" + f.q.context : f.source); return f;
+    });
+  };
+  const written = (skill, mondai) => pick(skill, mondai).map(({set, q, source, id}) => {
+    const answer = q.choices[q.key - 1], key = keys[source], secs = MINI_EXAM.seconds.written[mondai];
+    if (q.context && (skill === "Reading" || mondai === 9)) return {id, kind: "sprint", mondai, label: (skill === "Reading" ? "Reading" : "Grammar") + " · 問題" + mondai, target: null, dimension: null,
+      prompt: q.prompt, sentence: plain(q.context), needle: "", answer, wrong: q.choices.filter((_, j) => j !== q.key - 1), fixed: q.choices, seconds: secs,
+      solution: {word: answer, meaning: "", ja: key ? key.lines.join("") : "", en: key?.en || "", why: q.why || "", source}};
+    return {id, kind: "exam", mondai, label: skill + " · 問題" + mondai, target: q.target || null, dimension: q.target?.[0] === "grammar" ? "grammar" : q.dimension || "meaning",
+      prompt: q.prompt, sentence: "", answer, wrong: q.choices.filter((_, j) => j !== q.key - 1), fixed: q.choices, seconds: secs, solution: {why: q.why || "", source}};
+  });
+  const heard = mondai => pick("Listening", mondai).map(({set, q, source, id}) => {
+    const shape = listeningShape(q, set.questions), key = keys[source], answer = q.choices[q.key - 1];
+    return {id, kind: "dialog", mondai, label: "Listening · 問題" + mondai, target: null, dimension: null, prompt: q.prompt, shown: shape.printed ? (shape.label || q.prompt) : BLUEPRINT.find(b => b.skill === "Listening" && b.mondai === mondai).instruction,
+      sentence: "", needle: "", paper: {mondai, context: q.context, prompt: q.prompt, choices: q.choices, lines: listeningScript(q, set.questions), printed: shape.printed},
+      answer, wrong: q.choices.filter((_, j) => j !== q.key - 1), fixed: q.choices, seconds: MINI_EXAM.seconds.listening[mondai], say: key?.lines?.join("") || answer,
+      solution: {word: answer, meaning: "", ja: key?.lines?.join("") || "", en: key?.en || "", why: q.why || "", source}};
+  });
+  // The grammar the rounds no longer ask, picked like the Sprint's long cards (least recently seen, resting, misses first).
+  const longs = pool.filter(q => ["order", "pair", "para"].includes(q.kind) && !flagRests(state, q.id, now));
+  const comeback = [...(state.sprintBack || []), ...(state.comeback || [])].filter(id => longs.some(q => q.id === id));
+  const ranked = pickRound({pool: longs, recall, seen, wins: state.wins || {}, lv: state.lv || {}, size: longs.length, comeback, random, now});
+  const grammarExtra = ["order", "pair", "para"].flatMap(kind => ranked.filter(q => q.kind === kind).slice(0, MINI_EXAM.extra[kind]));
+  for (const b of BLUEPRINT) {
+    if (b.skill === "Listening") continue;
+    cards.push(...written(b.skill, b.mondai));
+    if (b.skill === "Grammar" && b.mondai === 8) cards.push(...grammarExtra);
+  }
+  const readingMore = [11, 10, 13].flatMap(m => written("Reading", m)).slice(0, MINI_EXAM.extra.reading);
+  cards.push(...readingMore);
+  if (hears) {
+    for (const b of BLUEPRINT) if (b.skill === "Listening") cards.push(...heard(b.mondai));
+    cards.push(...[2, 1, 4].flatMap(heard).slice(0, MINI_EXAM.extra.listening));
+  }
+  return cards;
+}
+const cardId = (skill, mondai) => skill === "Listening" ? "hr:" : skill === "Reading" ? "rd:" : mondai === 9 ? "rd:" : "mx:";
+export const miniCleared = (right = 0, of = 0) => of > 0 && right / of >= MINI_EXAM.clear;
+
 // Today's reading (owner's audit, 28 Nov: reading 7 of 21 on the boss, "I ran out of time"): once a day, one mid or
 // long passage (問題11–13) of a paper not sat, all its questions, at the exam's own pace (READING.seconds a question,
 // scaled by the difficulty). The least recently read passage first; the review shows each deciding line.
@@ -670,8 +738,9 @@ export const miniDone = (state = {}) => ({...state, miniAt: state.rounds || 0});
 // Played: its count restarts and its credit moves the boss closer. Skipped: it waits for the next interval.
 export const miniPlayed = (state = {}) => ({...miniDone(state), bossFrom: (state.bossFrom || 0) - MINI.credit});
 // A cleared mini-boss: its bonus joins the total and the day's points.
-export function miniBonus(state = {}, {right = 0, now = Date.now()} = {}) {
-  if (right < MINI.clear) return {state, bonus: 0};
+// Cleared: MINI.clear of ten, or since the mini full exam (6 Dec) MINI_EXAM.clear of the cards scored.
+export function miniBonus(state = {}, {right = 0, of = 10, now = Date.now()} = {}) {
+  if (of === 10 ? right < MINI.clear : !miniCleared(right, of)) return {state, bonus: 0};
   const day = localDay(new Date(now)), days = {...(state.days || {})}, d = days[day] || {answered: 0, right: 0, points: 0, rounds: 0, best: 0};
   days[day] = {...d, points: (d.points || 0) + MINI.bonus};
   return {state: {...state, total: (state.total || 0) + MINI.bonus, days, miniCleared: (state.miniCleared || 0) + 1}, bonus: MINI.bonus};
@@ -1904,12 +1973,14 @@ export function applyBoss(state = {}, {key, rank = rankOf(state), total, section
   if (!key || !verdict || log.some(e => e.key === key)) return state;
   const entry = {key, at: new Date(now).toISOString(), rank, total, verdict};
   let next = state;
+  // The league decides (owner, 6 Dec, n2-league.js): a pass promotes in auto and marks the level passed in focus; a
+  // hold pays LP, a fail costs LP and may drop the tier once its protection is used. The rank follows the league.
   if (rank === rankOf(state)) {
-    let fails = verdict === "fail" ? 1 : 0;
-    if (verdict === "fail") for (const e of [...log].reverse()) { if (e.rank !== rank || e.verdict !== "fail") break; fails++; }
-    const to = verdict === "up" || verdict === "skip" ? aheadLevel(rank) : fails >= RANK_RULES.fails ? RANKS[RANKS.indexOf(rank) - 1] || null : null;
-    if (to && hasBoss(to) && levels.includes(to)) { next = {...setRank(state, to, now), ...(verdict === "skip" ? {bossReady: true} : {})}; entry.to = to; }
-    else if (to) entry.waits = to;
+    const before = leagueOf(state, rank), {league, event} = leagueBoss(before, verdict, {open: levels.filter(hasBoss), now});
+    next = {...state, league};
+    if (leagueLevel(league) !== rank) { next = setRank(next, leagueLevel(league), now); entry.to = leagueLevel(league); if (verdict === "skip" && event === "promoted") next.bossReady = true; }
+    else if ((verdict === "up" || verdict === "skip") && before.mode === "auto" && aheadLevel(rank)) entry.waits = aheadLevel(rank);
+    if (event) entry.league = event;
   }
   return {...next, bossLog: [...log, entry].slice(-200)};
 }
