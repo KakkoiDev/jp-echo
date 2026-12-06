@@ -1180,6 +1180,17 @@ Before considering the change complete:
   writers', merged by `tools/n2-merge-paper-extras.mjs`, unreviewed; they have
   no deciding lines in keys.json yet. Batches of ten wait for the owner's
   judgement of these five.
+- **A mini-boss's misses go into the normal rounds; the league shows only the
+  N level (owner, 6 Dec, v370).** A missed mini-boss or Today's reading question
+  is never asked again, but what it tested is (`miniTransfers`, n2-game.js,
+  through `bossCards`): the word or pattern of a vocabulary or grammar question,
+  the not-yet-known words of a passage or talk (`BOSS_WORDS`). They wait in
+  `miniBack` (`MINI_BACK`, synced by `mergeGame`) until answered right and share
+  the boss's places (`miniQueue` beside `bossQueue`); the boss's own misses
+  already came this way (v303). The league keeps its divisions inside (one bad
+  round never drops a level) but never names them: the rank chip and the card
+  say the level, with one bar of `LEAGUE_SPAN` (400) LP toward its boss
+  (`leagueProgress`).
 - Bump `CACHE` in `sw.js` (and the `styles.css?v=` query) with any shipped
   change to precached files; `test/pwa.test.js` follows the current name.
 

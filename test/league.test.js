@@ -43,9 +43,12 @@ test("focus keeps the climb aside and auto resumes it: focusing on N1 never lift
   assert.deepEqual([setLeagueMode(climbing, "focus", "N3", 1).div, setLeagueMode(climbing, "focus", "N3", 1).lp], [2, 40], "the climb's own level keeps its place");
   const back = setLeagueMode(addLp(focused, 25, 2).league, "auto", undefined, 3);
   assert.deepEqual([back.mode, back.tier, back.div, back.lp, back.climb], ["auto", "N3", 2, 40, undefined]);
-  assert.equal(leagueName(at("N2", 1, 0)), "N2 III");
-  assert.equal(leagueLine(at("N2", 1, 45), "", 12), "+12 LP · N2 III · 45 LP");
-  assert.match(leagueNext(at("N2", 1, 45)), /^Division II at 100 LP · Pass the boss with a margin to reach N1$/);
+  // Owner, 6 Dec: the player sees the N level only; the divisions are one bar of 400 LP toward the boss.
+  assert.equal(leagueName(at("N2", 1, 0)), "N2");
+  assert.equal(leagueLine(at("N2", 1, 45), "", 12), "+12 LP · N2 · 145 of 400 LP");
+  assert.match(leagueNext(at("N2", 1, 45)), /^255 LP to the N2 boss · Pass it with a margin to reach N1$/);
+  assert.equal(leagueLine(at("N2", 2, 0), "division-up", 20), "+20 LP · N2 · 200 of 400 LP", "no division named");
+  for (const f of ["../n2-league.js", "../n2-mock.js"]) assert.ok(!/"Division "|DIVISIONS\[l(g)?\.div\]/.test(readFileSync(new URL(f, import.meta.url), "utf8").replace(/^\/\/.*$/gm, "")), f + " shows no division");
 });
 
 test("two devices: the league moved last wins, whole", () => {

@@ -43,3 +43,32 @@ test("cleared at 70% of the cards scored; the round end passes the count", () =>
   assert.match(js, /const cards = miniExam\(\{sets: loaded/);
   assert.match(js, /const heardOnly = q => q\.kind === "dialog" && q\.paper\?\.printed === false;/);
 });
+
+// Owner, 6 Dec: "when errors on boss and mini-boss add the missed to the normal rounds".
+test("a missed mini-boss question sends what it tested into the normal rounds until it is answered right", async () => {
+  const {miniTransfers, addMiniBack, miniQueue, rememberAnswer, MINI_BACK, BOSS_WORDS} = await import("../n2-game.js");
+  const {mergeGame} = await import("../sync.js");
+  const pool = gamePool({inventory, examples, sets: [], sat: new Set(), extras});
+  const cards = miniExam({sets, sat: new Set(), pool, random, now: 1e12});
+  const vocab = cards.find(q => q.kind === "exam" && /Vocabulary/.test(q.label) && (() => { const [id, i] = q.solution.source.split("#"); return sets.find(s => s.id === id).questions[i].target; })());
+  const ids = miniTransfers({q: vocab, sets, pool, state: {}});
+  assert.equal(ids.length, 1, "a vocabulary question brings its word's card");
+  const [setId, at] = vocab.solution.source.split("#"), target = sets.find(s => s.id === setId).questions[at].target;
+  assert.deepEqual(pool.find(c => c.id === ids[0]).target, target);
+  const passage = cards.find(q => q.kind === "sprint" && /Reading/.test(q.label));
+  assert.ok(miniTransfers({q: passage, sets, pool, state: {}}).length <= BOSS_WORDS, "a passage: its words not yet known, BOSS_WORDS at most");
+  let state = addMiniBack({}, ids);
+  assert.deepEqual(state.miniBack, ids);
+  const queued = miniQueue({state, pool});
+  assert.equal(queued.length, 1); assert.ok(queued[0].mini);
+  // They go where the boss's misses go in nextRound (the boss places), and leave once answered right.
+  state = rememberAnswer(state, {q: queued[0], outcome: "wrong", points: 0});
+  assert.deepEqual(state.miniBack, ids, "a miss keeps it");
+  state = rememberAnswer(state, {q: queued[0], outcome: "right", points: 100});
+  assert.deepEqual(state.miniBack, [], "a right answer clears it");
+  assert.equal(addMiniBack({}, Array.from({length: 40}, (_, i) => "x" + i)).miniBack.length, MINI_BACK);
+  // Synced with the rest of the game state.
+  assert.deepEqual(mergeGame({updatedAt: "2026-12-06T01:00:00Z", miniBack: ["a"]}, {updatedAt: "2026-12-06T02:00:00Z", miniBack: ["b"]}).miniBack, ["b"]);
+  const js = src("../n2-mock.js");
+  assert.ok(js.includes("...miniQueue({state, pool: n2Pool})") && js.includes("(miniRound || readingRound) && outcome !== \"right\""));
+});

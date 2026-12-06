@@ -107,7 +107,7 @@ test("the day counts toward 1,000, the ranking and chart follow, and the boss op
 test("the game is a view of the N2 page, saved per answer, linked from the hub and the home screen", () => {
   const mock = src("../n2-mock.js"), html = src("../n2-mock.html"), sw = src("../sw.js"), manifest = read("../manifest.webmanifest");
   assert.match(mock, /view === "game" \? game :/);
-  assert.match(mock, /state = rememberAnswer\(readGame\(\), \{q, outcome, points: paid\.points, fast: result\.fast, difficulty: difficulty\(\)\}\); writeGame\(state\);/);
+  assert.match(mock, /state = rememberAnswer\(readGame\(\), \{q, outcome, points: paid\.points, fast: result\.fast, difficulty: difficulty\(\)\}\);[\s\S]{0,900}?writeGame\(state\);/);
   assert.match(mock, /"missed", new Date\(\), \{source: GAME_SOURCE/);
   assert.match(html, /href="\?view=game"><span class="library-tool-glyph" lang="ja" aria-hidden="true">速<\/span>/);
   assert.match(html, /id="game-skip" type="button">I don’t know<\/button>/, "I don’t know, a real move; no \"· 0\" beside it (owner, 27 Nov: confusing)");

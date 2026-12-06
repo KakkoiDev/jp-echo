@@ -1140,6 +1140,7 @@ export function rememberAnswer(state = {}, {q, outcome, points = 0, fast = false
   // A passage of the Sprint or Today's reading is never asked twice, so its miss is not kept.
   if (outcome !== "right" && asked) (sprintCard ? sprintBack : comeback).push(q.id); // missed again: it comes back again
   // A boss's miss is done once its card is answered right (bossCards).
+  const miniBack = outcome === "right" && state.miniBack?.includes(q.id) ? state.miniBack.filter(id => id !== q.id) : state.miniBack;
   const bossDone = q.boss && outcome === "right" ? {key: q.boss, ids: {...(state.bossDone?.key === q.boss ? state.bossDone.ids : {}), [q.id]: 1}} : state.bossDone;
   const level = q.practice ? state.level : flowStep(state.level, outcome === "right", difficulty);
   const runStart = state.runStart || new Date(now).toISOString(); // the run clock starts on its first answer
@@ -1149,7 +1150,7 @@ export function rememberAnswer(state = {}, {q, outcome, points = 0, fast = false
   // The ladder: up a rung when right, down one when not (practice cards move it too: they are answers).
   const step = stepAfter(state, q, outcome === "right");
   const study = q.mine ? studyAfter(state, q.mine, outcome === "right", now) : null;
-  return {...state, ...(study ? {study} : {}), seen, tried, missed, kj, ...(gb ? {gb} : {}), wins, lv, lvAt, ...(Object.keys(step).length ? {step} : {}), ...(level === undefined ? {} : {level}), ...(q.practice ? {practiced: (state.practiced || 0) + 1} : {}), runStart, comeback: comeback.slice(-ROUND_SIZE), ...(sprintBack.length || state.sprintBack ? {sprintBack: sprintBack.slice(-ROUND_SIZE)} : {}), ...(bossDone ? {bossDone} : {}), total, answered: (state.answered || 0) + 1, days};
+  return {...state, ...(study ? {study} : {}), seen, tried, missed, kj, ...(gb ? {gb} : {}), wins, lv, lvAt, ...(Object.keys(step).length ? {step} : {}), ...(level === undefined ? {} : {level}), ...(q.practice ? {practiced: (state.practiced || 0) + 1} : {}), runStart, comeback: comeback.slice(-ROUND_SIZE), ...(sprintBack.length || state.sprintBack ? {sprintBack: sprintBack.slice(-ROUND_SIZE)} : {}), ...(bossDone ? {bossDone} : {}), ...(miniBack ? {miniBack} : {}), total, answered: (state.answered || 0) + 1, days};
 }
 // special: a mini-boss or Today's reading. It is kept in the history but never makes the next round a recovery round.
 export function rememberRound(state = {}, {score, questions = [], misses, scored, now = Date.now(), special = false, recovery = false}) {
@@ -1245,6 +1246,27 @@ export function bossQueue({cards = [], state = {}, key = ""}) {
     const n = perPassage.get(q.passage) || 0; perPassage.set(q.passage, n + 1);
     return n < BOSS_WORDS;
   }).map(q => ({...q, boss: key}));
+}
+
+// ---- The mini-boss's misses (owner, 6 Dec: "when errors on boss and mini-boss add the missed to the normal rounds") ----
+// A missed question of the mini-boss (or of Today's reading) is never asked again, but what it tested comes into the
+// rounds as a boss miss does (bossCards): the word or pattern of a vocabulary or grammar question, the words and
+// patterns not yet known of a passage or a conversation (BOSS_WORDS of them). Kept as pool card ids in `miniBack`
+// (MINI_BACK at most, the latest kept), each until it is answered right; they share the boss's places in a round.
+export const MINI_BACK = 24;
+export function miniTransfers({q, sets = [], keys = {}, pool = [], state = {}}) {
+  const [setId, at] = String(q?.solution?.source || "").split("#"), set = sets.find(s => s.id === setId);
+  if (!set || at === undefined) return [];
+  return bossQueue({cards: bossCards({set, missed: [Number(at)], keys, pool}), state}).map(c => c.id);
+}
+export function addMiniBack(state, ids = []) {
+  const back = [...(state.miniBack || []).filter(id => !ids.includes(id)), ...ids].slice(-MINI_BACK);
+  return back.length ? {...state, miniBack: back} : state;
+}
+// The rounds' share of them: the cards still waiting, looked up in the pool.
+export function miniQueue({state = {}, pool = []}) {
+  const back = new Set(state.miniBack || []);
+  return back.size ? pool.filter(q => back.has(q.id)).map(q => ({...q, mini: true})) : [];
 }
 
 // ---- Your words (owner, 4 Dec: "tap any word and have a little ? appear next to it, to add it to the list of words

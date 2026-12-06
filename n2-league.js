@@ -31,7 +31,12 @@ export function leagueOf(state = {}, rank = "N5") {
 }
 // The level a round draws on: the tier in auto, the chosen level in focus.
 export const leagueLevel = l => l.mode === "focus" ? l.focus : l.tier;
-export const leagueName = l => leagueLevel(l) + " " + DIVISIONS[l.div];
+// Owner, 6 Dec: "no need to display the IV–I league number. The league to the user is the N value". The divisions
+// stay inside (they keep one bad round from dropping a level) and are shown as one bar: LP toward the level's boss,
+// 0 to LEAGUE_SPAN, Division IV's 0 LP to Division I's 100.
+export const LEAGUE_SPAN = DIVISIONS.length * 100;
+export const leagueName = l => leagueLevel(l);
+export const leagueProgress = l => l.div * LEAGUE.lp + l.lp;
 // LP for a round of `right` of `scored`.
 export function roundLp({right = 0, scored = 0, recovery = false} = {}) {
   if (!scored) return 0;
@@ -88,10 +93,10 @@ export function setLeagueMode(l, mode, focus = l.focus, now = Date.now()) {
 }
 // What comes next, for Home: the next division, and what the boss does in this mode.
 export function leagueNext(l) {
-  const level = leagueLevel(l), up = TIERS[TIERS.indexOf(l.tier) + 1], down = TIERS[TIERS.indexOf(l.tier) - 1];
-  const parts = [l.div < DIVISIONS.length - 1 ? "Division " + DIVISIONS[l.div + 1] + " at 100 LP" : l.lp >= LEAGUE.lp ? "Division I is full" : "Top division of " + level,
-    l.mode === "auto" ? (up ? "pass the boss with a margin to reach " + up : "N1 is the top level") : "the boss marks " + level + " passed; the level stays"];
-  // A league not yet moved says how it moves (UX audit, 6 Dec: "Division IV · 0 LP" was unexplained).
+  const level = leagueLevel(l), up = TIERS[TIERS.indexOf(l.tier) + 1], down = TIERS[TIERS.indexOf(l.tier) - 1], left = LEAGUE_SPAN - leagueProgress(l);
+  const parts = [left > 0 ? left + " LP to the " + level + " boss" : "The " + level + " boss is the way on",
+    l.mode === "auto" ? (up ? "pass it with a margin to reach " + up : "N1 is the top level") : "the boss marks " + level + " passed; the level stays"];
+  // A league not yet moved says how it moves (UX audit, 6 Dec: "0 LP" was unexplained).
   if (!l.div && !l.lp && !l.shield) parts.unshift("rounds above 80% right add LP, under it cost LP");
   if (l.mode === "auto" && l.shield && down) parts.push((LEAGUE.shield - l.shield) + " protected " + (LEAGUE.shield - l.shield === 1 ? "loss" : "losses") + " left before " + down);
   return parts.map(p => p[0].toUpperCase() + p.slice(1)).join(" · ");
@@ -99,14 +104,14 @@ export function leagueNext(l) {
 // The rules in one paragraph, for Settings.
 export function leagueHint(l) {
   return l.mode === "focus"
-    ? "Focus on " + l.focus + ": every round and boss is " + l.focus + ". Divisions still move with your rounds; the level never changes. Back to Auto, your climb resumes where you left it."
-    : "Auto: you climb from N5 to N1. A round above 80% right pays LP, under it costs LP; 100 LP moves you up a division. Each level's boss is the way up. Losing at 0 LP in Division IV three times drops you a level, halfway into the one below.";
+    ? "Focus on " + l.focus + ": every round and boss is " + l.focus + ". Your LP still moves with your rounds; the level never changes. Back to Auto, your climb resumes where you left it."
+    : "Auto: you climb from N5 to N1. A round above 80% right pays LP, under it costs LP; " + LEAGUE_SPAN + " LP opens the level's boss, and the boss is the way up. Losing at 0 LP three times drops you a level, halfway into the one below.";
 }
 // One line for Home and the round end.
 export function leagueLine(l, event = "", delta = 0) {
-  const name = leagueName(l), lp = l.lp + " LP";
-  const moved = {"division-up": "Up to " + name, "division-down": "Down to " + name, promoted: "Promoted to " + name, demoted: "Down to " + name,
-    shield: "Protected · " + (LEAGUE.shield - l.shield) + " left before " + (TIERS[TIERS.indexOf(l.tier) - 1] || ""), top: name + " · 100 LP: the boss takes you up",
+  const name = leagueName(l), lp = leagueProgress(l) + " of " + LEAGUE_SPAN + " LP";
+  const moved = {promoted: "Promoted to " + name, demoted: "Down to " + name,
+    shield: "Protected · " + (LEAGUE.shield - l.shield) + " left before " + (TIERS[TIERS.indexOf(l.tier) - 1] || ""), top: name + " · " + LEAGUE_SPAN + " LP: the boss takes you up",
     passed: leagueLevel(l) + " passed"}[event];
   return [delta ? (delta > 0 ? "+" : "−") + Math.abs(delta) + " LP" : "", moved || name + " · " + lp].filter(Boolean).join(" · ");
 }
