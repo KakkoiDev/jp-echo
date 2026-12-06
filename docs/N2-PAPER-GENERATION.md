@@ -99,6 +99,27 @@ items, choices of unrelated patterns).
   **two questions on the same script** (`質問1`, `質問2`: the same `context` for
   both). The app prints 3番's choices and nothing else in 問題5.
 
+## What the first five blind solves taught (6 Dec)
+
+Sets 21–25 met every length floor and every key held (104–105 of 105 agreed
+blind), yet each solver called 30–45 questions easy for the wrong reason. The
+same five faults in every paper, so writers now check them before handing in:
+1. 漢字読み and 表記 choices that are not real readings or words (a learner
+   rejects them on sight). Use only real readings and real words.
+2. 用法 wrong sentences that are ungrammatical or absurd. Each must look
+   natural and fail on the word's collocation or nuance alone.
+3. 問題7 and 問題9 wrong forms that do not fit grammatically. Use forms of the
+   same family that a learner would pick.
+4. Reading and listening keys that copy the text's words. Paraphrase the key;
+   wrong choices reuse the text's words.
+5. 即時応答 wrong replies that are absurd. Each wrong reply misreads one thing
+   (who acts, tense, giving and receiving, an indirect refusal).
+
+Blind copies: `node tools/paper-pipeline/n2-blind.mjs <N>` (from
+`.papers/n2/n2-set-<N>.json` to `.papers/n2/blind/`), answers to
+`.papers/n2/answers/`, scored by `tools/paper-pipeline/score.mjs`. The solver is
+asked to flag "easy for a wrong reason" as well as defects.
+
 ## Kept out
 
 - No question, passage, scene or phrasing from official papers, workbooks or
