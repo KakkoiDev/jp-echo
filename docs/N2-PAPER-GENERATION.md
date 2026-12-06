@@ -110,7 +110,9 @@ same faults in every paper, so writers now check them before handing in:
    reading, a look-alike kanji, a same-sound kanji.
 6. The key as the longest choice: 66–73% of reading and listening keys in every
    paper so far, sets 2–20 included, against 25% by chance. Wrong choices are
-   as long and as specific as the key; `n2-hardness.mjs` caps it at 30%.
+   as long and as specific as the key; `n2-hardness.mjs` caps it at 30%, and caps any one place of
+   the key in length order (longest, second, third, shortest) at 40%: the first
+   fix made the key the second longest in 54–68%.
 2. 用法 wrong sentences that are ungrammatical or absurd. Each must look
    natural and fail on the word's collocation or nuance alone.
 3. 問題7 and 問題9 wrong forms that do not fit grammatically. Use forms of the

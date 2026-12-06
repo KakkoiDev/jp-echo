@@ -31,6 +31,11 @@ export function measure(set, {used = new Set()} = {}) {
   const told = qs.filter(q => (q.skill === "Reading" || q.skill === "Listening") && q.choices?.length === 4);
   const longest = told.filter(q => { const k = [...q.choices[q.key - 1]].length; return q.choices.every((c, i) => i === q.key - 1 || [...c].length < k); }).length;
   m.longestKey = told.length ? Math.round(longest / told.length * 100) : 0;
+  // Nor any other place in length order (6 Dec: lengthened wrong choices made the key the second longest in 54–68%):
+  // the share of the key's most common rank (choices strictly longer than it: 0–3).
+  const ranks = [0, 0, 0, 0];
+  for (const q of told) { const k = [...q.choices[q.key - 1]].length; ranks[q.choices.filter(c => [...c].length > k).length]++; }
+  m.keyRanks = ranks.join("/"); m.keyRank = told.length ? Math.round(Math.max(...ranks) / told.length * 100) : 0;
   const five = of("Listening", 5);
   [m.l5a, m.l5b, m.l5c] = [0, 1, 2].map(i => len(five[i]?.context));
   m.five = five.length === 4 && five[2].context === five[3].context && five[0].context !== five[1].context && five[1].context !== five[2].context
@@ -39,10 +44,11 @@ export function measure(set, {used = new Set()} = {}) {
 }
 // Raised to the official 2018 sample's measurements or above (docs/N2-OFFICIAL-CALIBRATION.md, 6 Dec): harder, never easier.
 export const FLOORS = Object.freeze({dialogue: 4, keigo: 2, voice: 4, stem7: 52, stem8: 42, passage9: 650, r10: 230, r11: 560, r12: 320, r13: 1100, r14: 720, l1: 450, l2: 400, l3: 320, l5a: 620, l5b: 660, l5c: 660});
-export const LONGEST_KEY = 30;
+export const LONGEST_KEY = 30, KEY_RANK = 40;
 export function problemsOf(m) {
   const out = Object.entries(FLOORS).filter(([k, floor]) => !(m[k] >= floor)).map(([k, floor]) => `${k}: ${m[k]} (floor ${floor})`);
   if (m.longestKey > LONGEST_KEY) out.push(`longestKey: ${m.longestKey}% of reading and listening keys are the longest choice (at most ${LONGEST_KEY}%)`);
+  if (m.keyRank > KEY_RANK) out.push(`keyRank: the key sits at one place in length order in ${m.keyRank}% of reading and listening questions (${m.keyRanks}, longest first; at most ${KEY_RANK}%)`);
   if (m.reused.length) out.push(`targets already tested in sets 2–20: ${m.reused.join("、")}`);
   if (!m.five.startsWith("1番")) out.push("問題5 (listening): " + m.five);
   return out;
