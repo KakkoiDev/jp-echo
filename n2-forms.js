@@ -29,6 +29,33 @@ export const BLUEPRINT = [
   {skill:"Listening",mondai:5,kind:"統合理解",count:4,options:4,needsContext:true,instruction:"長めの話を聞きます。質問と選択肢を聞いて、最もよいものを一つ選んでください。"},
 ];
 export const blueprintFor = q => BLUEPRINT.find(b => b.skill === q.skill && b.mondai === q.mondai);
+// How a listening question is presented, as on the real paper (owner, 6 Dec, after the exam: "the way the questions
+// are put in the audio section were not good at all"). The booklet never prints a question; it prints the choices of
+// 問題1 and 2 (2 with time to read them first, PREVIEW_MS), and of 問題5's last talk (3番: two questions, 質問1 and
+// 質問2, on one talk, its options printed). 問題3, 問題4 and 問題5's single talks (1番, 2番) print nothing: the talk,
+// then the question, then the choices, all heard. `questions` is the paper's question list, to find 3番.
+export const PREVIEW_MS = 20000;
+export function listeningShape(q, questions = []) {
+  const m = q?.mondai, base = {printed: false, before: false, preview: 0, spoken: false, label: ""};
+  if (m === 1) return {...base, printed: true, before: true};
+  if (m === 2) return {...base, printed: true, before: true, preview: PREVIEW_MS};
+  if (m === 4) return {...base, spoken: true};
+  if (m === 5) {
+    const five = questions.filter(x => x.skill === q.skill && x.mondai === 5), last = five.at(-1)?.context, third = five.filter(x => x.context === last);
+    if (last && third.length >= 2 && q.context === last) return {...base, printed: true, label: "質問" + (third.indexOf(q) + 1)};
+  }
+  return {...base, spoken: true};
+}
+// What the voice says for a listening question, in the paper's order. A {pause} entry is silence (ms).
+// heard: the talk was already played for another question on it (3番's 質問2): only the question is said again.
+export function listeningScript(q, questions = [], {heard = false} = {}) {
+  const shape = listeningShape(q, questions), script = heard ? [] : String(q.context || "").split(/\n+/).filter(Boolean), ask = q.prompt ? [q.prompt] : [];
+  const choices = (q.choices || []).map((c, i) => (i + 1) + "。" + c);
+  if (q.mondai === 4) return [...script, ...choices];
+  if (shape.before) return [...ask, ...(shape.preview ? [{pause: shape.preview}] : []), ...script, ...ask];
+  if (shape.label) return [...script, shape.label + "。" + ask.join("")];
+  return [...script, ...ask, ...choices];
+}
 // The Japanese instruction for a question: its own, its 問題's, or — for the
 // November mock, whose rows carry no 問題 number — the 問題 its shape matches
 // (report 2d7bbf8b: no instruction on screen). `skill` is the name.

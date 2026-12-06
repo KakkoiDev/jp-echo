@@ -1,5 +1,5 @@
 import {dateKey, parseGoalDate, firstPassEnd, goalKey, readGoal, writeGoal, shortDate, longDate} from "./jlpt-goal.js";
-import {bookIds,bookName,EDITION,SETS_EDITION,editionOf,form,realisticRows,realisticPaperId,setFile,instructionFor,solutionOf,whyReadings} from "./n2-forms.js";
+import {bookIds,bookName,EDITION,SETS_EDITION,editionOf,form,realisticRows,realisticPaperId,setFile,instructionFor,solutionOf,whyReadings,listeningShape,listeningScript} from "./n2-forms.js";
 import {access,currentAttempts,download,prefix,report,scored,n2Adapter} from "./n2-progress.js";
 import {startAutoSync,markDirty,gistSettings} from "./sync.js";
 import {LEVEL_EXAM,examOf as examRules,SKILLS,SKILL_JA,SECTIONS,PASS_TOTAL,SECTION_MIN,SECTION_MAX,estimate,sprintCheckpoint,nextExamDate,daysUntil,recallQueue,recallRecord,recallId,dailyGoal,coverage,localDay,todayPlan,measuredPace,capMinutes,DAY_MINUTES,EXAM_CHECKLIST,goalDates,formatMinutes,shortenPlan,maintenancePlan,resultsMonth,doneToday,markDone,scoreSeries,scoreCaption,examHeadLine,nextKicker,checkpointLine,mockTileState,historyKind,answering,resultPractice} from "./n2-study.js";
@@ -7,7 +7,7 @@ import {mountTransport,setTransport,collapseRow,collapseChevronSvg,scoreChart,fl
 import {screenSnapshot,REPORT_REASONS,createReport,fileReport,reportSyncLine,reportsAdapter,reportHistory,screenOf,appVersion,servingVersion,deviceInfo} from "./reports.js";
 import {poolKey,readPool,keepPool} from "./pool-cache.js";
 import {recognitionFactory} from "./speech.js";
-import {speakOnce,speakAndWait,japaneseVoices,RadioPlayer,NoiseBed} from "./speech.js";
+import {speakOnce,speakAndWait,japaneseVoices,RadioPlayer,NoiseBed,voiceForSpeaker,spokenChunks} from "./speech.js";
 import {RADIO_DEFAULTS,RADIO_PHASE_COPY,clockAt,radioPhase,radioPlan,radioSteps} from "./radio.js";
 import {readNights, nightComparison, comparisonLine, eveningRecall, EVENING_SOURCE, nightPlan, nightRecord, keepNight, NIGHT_KEY} from "./n2-night.js";
 import {grammarDeck, kanjiDeck, grammarFrequency, byKanjiFrequency, addStudy, removeStudy, studyList, mineCards, MINE_DONE, dialogCards, skipBoss, exposedPapers, stepAfter, STEP_LABEL, nextRung, miniPlayed, READING, readingBlock, readingDue, readingDone, MINI, miniDue, miniDone, miniBonus, speedSeconds, bossWritten, kanaCards, kanjiCards, askableKanji, SPRINT, sprintCards, sprintRound, kanjiOrderOf, skillWeights, kindWeights, flagCard, endRest, bossCards, bossQueue, bossReview, partRows, cutUnderline, provedBy, PROVED_MS, heardGap, grammarBlockCard, grammarCoverage, kanjiCoverage, levelCoverage, isCovered, aheadLevel, applyBoss, verdictLine, rankOf, setRank, rankLevels, hasBoss, RANKS, inSlump, itemLevel, levelAfter, ITEM_LEVEL, gamePool, choicesFor, pickRound, nextRound, levelOf, bonusPoints, atBedtime, bossProgress, takeBoss, resting, runTable, runClock, answerSpeech, patternVoice, BOSS_MINUTES, DIFFICULTY, difficultyOf, BOSS_EVERY, scoreAnswer, recallsMiss, rememberAnswer, rememberRound, today as gameToday, lastDays, ranking, bossSet, GAME_KEY, GAME_SOURCE, KIND_LABEL, REVIEW_SECONDS, DAILY_GOAL, PAUSE} from "./n2-game.js";
@@ -282,15 +282,21 @@ async function playScript(lines) {
   const base = voice(), rate = Number(settings.rate) || 1;
   speechSynthesis.cancel();
   for (const raw of lines) {
-    if (run !== scriptRun) return;
+    if (run !== scriptRun) return false;
+    if (raw && typeof raw === "object") { await new Promise(r => setTimeout(r, raw.pause || 0)); continue; }
     const m = /^([^：:]{1,6})[：:](.*)$/.exec(raw.trim());
     const who = m ? m[1] : "", text = (m ? m[2] : raw).trim();
     if (!text) continue;
     if (who && !speakers.includes(who)) speakers.push(who);
-    const pick = voices.length > 1 && who ? voices[(Math.max(0, voices.indexOf(base)) + speakers.indexOf(who)) % voices.length] : base;
-    await speakAndWait(text, {voice: pick, rate});
+    const {voice: pick, pitch} = voiceForSpeaker(who, {voices, base, speakers});
+    // Sentence by sentence (spokenChunks); a sentence cut short while this script still runs is said once more.
+    for (const chunk of spokenChunks(text)) {
+      if (run !== scriptRun) return false;
+      if (!await speakAndWait(chunk, {voice: pick, rate, pitch}) && run === scriptRun) await speakAndWait(chunk, {voice: pick, rate, pitch});
+    }
     await new Promise(r => setTimeout(r, 350));
   }
+  return run === scriptRun;
 }
 function stopScript() { scriptRun++; window.speechSynthesis?.cancel(); }
 // Signposts (owner, 1 Dec): the job each connective gives its sentence, in a word the eye takes in at a glance.
@@ -329,16 +335,9 @@ function signCoach(text = "", answerLines = "", ask = "") {
 // A conversation in Quick round: the question first, the talk, the question again, whatever the 問題 (owner, 30 Nov:
 // "sometimes the voice doesn't ask the question first"); the card shows the question, so it is heard first too.
 const dialogLines = q => { const script = (q.context || "").split(/\n+/).filter(Boolean), ask = q.prompt ? [q.prompt] : []; return [...ask, ...script, ...ask]; };
-function listeningLines(q) {
-  const script = (q.context || "").split(/\n+/).filter(Boolean);
-  const choices = q.options === 3 ? q.choices.map((c, i) => (i + 1) + "。" + c) : [];
-  const ask = q.prompt ? [q.prompt] : [];
-  // As on the paper: tasks and points ask first and again at the end; the
-  // summary questions ask after the talk; replies are read out as 1, 2, 3.
-  if (q.mondai === 1 || q.mondai === 2) return [...ask, ...script, ...ask];
-  if (q.mondai === 4) return [...script, ...choices];
-  return [...script, ...ask, ...choices];
-}
+// The paper's order (listeningScript, n2-forms.js): one function for the exam and its review.
+const listeningLines = q => listeningScript(q, q.paperQuestions || []).filter(line => typeof line === "string");  // the review skips the reading pause
+const talkKey = q => String(q.context || q.prompt || "").slice(0, 40);
 const dateLabel = iso => iso ? new Date(iso).toLocaleDateString(undefined, {month: "short", day: "numeric"}) : "Earlier";
 
 /* ───────── Papers ───────── */
@@ -2804,6 +2803,7 @@ async function exam() {
   }
   function move(index) {
     if (!answering(state) || tick()) return;
+    stopScript();
     const [first, end] = range();
     if (index < first || index >= end) return;
     recordTime(); stopVoice();
@@ -2850,9 +2850,14 @@ async function exam() {
       $("booklet").hidden = true;
       $("passage").textContent = listening ? "" : (q.context || "");
       $("passage").hidden = listening || !q.context;
-      $("stem").replaceChildren(listening && q.mondai === 4 ? "" : marked(q.prompt));
+      // Listening as on the paper (listeningShape): the question is heard, never printed; choices printed only where the booklet prints them.
+      const shape = listening ? listeningShape(q, questions) : null;
+      $("stem").replaceChildren(listening ? shape.label : marked(q.prompt));
       $("listen-box").hidden = !listening;
-      $("plays").textContent = listening ? "Tap to hear the audio. The real test plays it once." : "";
+      const heard = listening && (state.heard || []).includes(talkKey(q));
+      $("speak").disabled = listening && heard && (state.played || []).includes(state.index);
+      $("plays").textContent = !listening ? "" : $("speak").disabled ? "Played. The real test plays it once."
+        : (shape.before ? "The question first, " + (shape.preview ? "time to read the choices, " : "") + "then the talk and the question again." : shape.label ? (heard ? "The talk is played; tap to hear " + shape.label + "." : "The talk, then " + shape.label + ". Its choices are printed.") : q.mondai === 4 ? "A line, then three replies: nothing is printed." : "The talk, then the question and the choices: nothing is printed.") + " Played once.";
     } else {
       $("booklet").hidden = false; $("passage").hidden = true; $("listen-box").hidden = true;
       $("stem").textContent = "Answer in the booklet's numbering.";
@@ -2865,7 +2870,7 @@ async function exam() {
         shownGroup = q.group;
       }
     }
-    const textual = native && !(listening && q.options === 3);
+    const textual = native && !(listening && !listeningShape(q, questions).printed);
     $("choices").classList.toggle("numbers", !textual);
     $("choices").replaceChildren(...Array.from({length: q.options}, (_, i) => {
       const n = i + 1, picked = state.answers[state.index] === n;
@@ -3113,8 +3118,15 @@ async function exam() {
   $("exam-pause").onclick = pause; $("exam-unpause").onclick = resume;
   $("speak").onclick = () => {
     if (!answering(state) || tick()) return;
-    const q = questions[state.index];
-    playScript(q.mondai ? listeningLines(q) : [q.context + "。" + q.prompt + (q.options === 3 ? "。" + q.choices.map((c, i) => (i + 1) + "番。" + c).join("。") : "")]);
+    const q = questions[state.index], at = state.index, key = talkKey(q);
+    // Played once, as in the hall; a talk with two questions (3番) is heard once for both.
+    if ((state.played || []).includes(at)) return;
+    const heard = (state.heard || []).includes(key);
+    $("speak").disabled = true;
+    playScript(q.mondai ? listeningScript(q, questions, {heard}) : [q.context + "。" + q.prompt + (q.options === 3 ? "。" + q.choices.map((c, i) => (i + 1) + "番。" + c).join("。") : "")]).then(done => {
+      if (done) { state.played = [...new Set([...(state.played || []), at])]; state.heard = [...new Set([...(state.heard || []), key])]; persist(); }
+      if (state.index === at) renderExam();
+    });
   };
   $("retake").onclick = async () => {
     try {

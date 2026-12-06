@@ -1118,6 +1118,19 @@ Before considering the change complete:
   shipped). The rest are estimated from the 19 N2 papers (a question testing
   it × `GRAMMAR_TESTED`, plus each appearance), scaled by the median ratio of
   the two; a one-character pattern counts only when tested.
+- **Listening as on the paper, and two voices (owner, 6 Dec, after the exam,
+  v368).** `listeningShape` / `listeningScript` (n2-forms.js) decide what a
+  listening question prints and says: the booklet never prints a question;
+  問題1 and 2 print the choices (2 with `PREVIEW_MS` to read them after the
+  question), 問題3, 問題4 and 問題5's single talks print nothing (talk, question,
+  choices heard), 問題5's last talk (3番) prints its options with 質問1 / 質問2
+  and is heard once for both. The exam plays each question once (`state.played`,
+  `state.heard`) and stops the voice on moving. `playScript` speaks a sentence
+  at a time (`spokenChunks`, `SPOKEN_MAX`), says a cut sentence once more, and
+  gives each speaker a voice by their label (`voiceForSpeaker`, speech.js: 男 父
+  息子 a male voice by name, 女 母 娘 a female one; a device with one voice speaks
+  a man lower, `PITCH`). Known gap: every paper's 問題5 is 2 + 2; the real one
+  is 1番, 2番 (three speakers), 3番 (two questions).
 - Bump `CACHE` in `sw.js` (and the `styles.css?v=` query) with any shipped
   change to precached files; `test/pwa.test.js` follows the current name.
 

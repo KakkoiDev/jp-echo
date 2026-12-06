@@ -58,10 +58,10 @@ export function speakOnce(text,{voice=null,rate=1,lang="ja"}={}){try{speechSynth
 // One utterance that resolves when it ends — or after a watchdog, because
 // engines drop utterances without firing onend, and Radio must not stall at
 // 2 a.m. waiting on one. Cancelling (stop) resolves it too.
-export function speakAndWait(text,{voice=null,rate=1,lang="ja",volume=1}={}){
+export function speakAndWait(text,{voice=null,rate=1,lang="ja",volume=1,pitch=1}={}){
   return new Promise(resolve=>{let done=false;const finish=(ended=false)=>{if(done)return;done=true;clearTimeout(watchdog);resolve(ended)};
     const watchdog=setTimeout(finish,4000+String(text).length*400);
-    try{const utterance=new SpeechSynthesisUtterance(spokenText(text,lang));utterance.lang=lang;utterance.voice=voice||null;utterance.rate=rate;utterance.volume=volume;
+    try{const utterance=new SpeechSynthesisUtterance(spokenText(text,lang));utterance.lang=lang;utterance.voice=voice||null;utterance.rate=rate;utterance.volume=volume;utterance.pitch=pitch;
       utterance.onend=()=>finish(true);utterance.onerror=()=>finish(false);speechSynthesis.speak(utterance)}catch{finish()}})}
 
 // Radio walks the night plan from radio.js: each phase starts again from the
@@ -96,4 +96,30 @@ export class NoiseBed{
     const source=context.createBufferSource(),gain=context.createGain();source.buffer=buffer;source.loop=true;gain.gain.value=0;gain.gain.linearRampToValueAtTime(level,context.currentTime+8);
     source.connect(gain).connect(context.destination);source.start();this.context=context}
   stop(){try{this.context?.close()}catch{}this.context=null}
+}
+
+// A listening script's voices (owner, 6 Dec: "we need at least 1 male and 1 female voice"). A speaker's label says
+// who speaks (男, 父, 息子 … 女, 母, 娘 …); a device voice's name says which voice is which. Where the device has no
+// voice of that kind, the one voice speaks lower for a man and higher for a woman (PITCH).
+export const MALE_SPEAKER=/^(男|父|息子|夫|兄|弟|祖父|お父さん|おじいさん|主人|夫人?$)/,FEMALE_SPEAKER=/^(女|母|娘|妻|姉|妹|祖母|お母さん|おばあさん|夫人)/;
+export const MALE_VOICE=/otoya|hattori|ichiro|keita|daichi|naoki|takumi|kenji|male|男/i,FEMALE_VOICE=/kyoko|o-ren|oren|haruka|ayumi|sayaka|nanami|aoi|mayu|shiori|mizuki|female|google|女/i;
+export const PITCH=Object.freeze({male:.75,female:1.2});
+export const speakerKind=who=>FEMALE_SPEAKER.test(who)?"female":MALE_SPEAKER.test(who)?"male":"";
+export function voiceForSpeaker(who,{voices=[],base=null,speakers=[]}={}){
+  const male=voices.filter(v=>MALE_VOICE.test(v.name)&&!/female/i.test(v.name)),female=voices.filter(v=>FEMALE_VOICE.test(v.name)&&!MALE_VOICE.test(v.name));
+  // Unlabelled speakers (アナウンサー, 店員, A, B) take turns: the first as a woman, the next as a man.
+  const kind=speakerKind(who)||(who?(Math.max(0,speakers.indexOf(who))%2?"male":"female"):"");
+  if(!kind)return{voice:base,pitch:1};
+  const own=kind==="male"?male:female;
+  if(own.length)return{voice:own.includes(base)?base:own[0],pitch:1};
+  return{voice:base||voices[0]||null,pitch:PITCH[kind]};
+}
+// A long line is spoken a sentence at a time: browsers cut a long utterance short (owner, 6 Dec: "the audio test is
+// interrupted").
+export const SPOKEN_MAX=80;
+export function spokenChunks(text){
+  const out=[];for(const sentence of String(text).split(/(?<=[。！？!?])/).map(s=>s.trim()).filter(Boolean)){
+    if(sentence.length<=SPOKEN_MAX){out.push(sentence);continue}
+    let rest=sentence;while(rest.length>SPOKEN_MAX){const cut=Math.max(rest.lastIndexOf("、",SPOKEN_MAX),20);out.push(rest.slice(0,cut+1));rest=rest.slice(cut+1)}if(rest)out.push(rest)}
+  return out;
 }
