@@ -1461,7 +1461,7 @@ async function game() {
     const request = ++papersRequest;
     mode("papers");
     $("game-title").textContent = "Mock papers";
-    $("game-back").onclick = () => home();
+    $("game-back").href = "?view=game"; $("game-back").setAttribute("aria-label", "Back to Quick round home"); $("game-back").onclick = e => { e.preventDefault(); home(); };
     setSeg("game-papers-level", level);
     const list = $("game-papers-list"), lead = $("game-papers-lead");
     lead.textContent = "Loading papers…";
@@ -1478,7 +1478,7 @@ async function game() {
     }));
   }
   $("game-papers-open").onclick = () => papersPanel(rankOf(readGame()));
-  $("game-papers-level").querySelectorAll("[data-level]").forEach(b => b.onclick = () => papersPanel(b.dataset.level));
+  $("game-papers-level").querySelectorAll("[data-value]").forEach(b => b.onclick = () => papersPanel(b.dataset.value));
   const furiganaOn = () => { try { return localStorage.getItem(READ_FURIGANA) !== "off"; } catch { return true; } };
   async function readText(t) {
     readingOpen = t;
@@ -3014,6 +3014,11 @@ async function exam() {
     for (const a of document.querySelectorAll("#intro .tool-head a.icon-button, #exam .n2-exam-head a.icon-button, #results .tool-head a.icon-button")) { a.href = "?view=game"; a.innerHTML = GAME_CHEVRON; }
     $("result-next").href = "?view=game"; $("result-next").textContent = "Back to Quick round";
     for (const a of document.querySelectorAll('#rest a.button.quiet')) { a.href = "?view=game"; a.textContent = "Later · back to Quick round"; }
+  }
+  if (!state.boss && params.get("from") === "papers") {
+    for (const a of document.querySelectorAll("#intro .tool-head a.icon-button, #exam .n2-exam-head a.icon-button, #results .tool-head a.icon-button")) a.href = "?view=game";
+    $("result-next").href = "?view=game"; $("result-next").textContent = "Back to Quick round";
+    for (const a of document.querySelectorAll("#rest a.button.quiet")) a.href = "?view=game";
   }
   // Only the written clock changes (Easy the full paper, Normal half, Hard a third): listening audio can't play faster.
   const half = (m, phase) => state.boss && phase === "written" ? bossWritten(m, state.bossDifficulty || "normal") : m;
