@@ -131,7 +131,8 @@ export const blueprintOf = (level, form = "boss") => { const full = SET_LEVELS[l
 export const expectedRows = (level, form = "boss") => (blueprintOf(level, form) || []).flatMap(b => Array(b.count).fill(b));
 export const heldOut = level => SET_LEVELS[level]?.heldOut || [];
 // A set's id says its level and form: n3-set-4 is a boss, n3-mini-2 a mini-boss.
-export const SET_ID = /^n([1-5])-(set|mini)-(\d+)$/;
+// An official workbook (official-papers.js) is `n2-official-2012`: a whole paper, never mixed or kept by this loader.
+export const SET_ID = /^n([1-5])-(set|mini|official)-(\d+)$/;
 export const setLevel = id => { const m = SET_ID.exec(String(id || "")); return m ? "N" + m[1] : ""; };
 export const setForm = id => { const m = SET_ID.exec(String(id || "")); return !m ? "" : m[2] === "mini" ? "mini" : "boss"; };
 // Half the standard time, as the owner set on 26 Nov 2026: the boss is sat
@@ -238,10 +239,14 @@ export function mixPaper(level, sets, {seed = 1, form = "boss", seen = {}} = {})
 
 // A set as exam rows, as realisticRows (n2-forms.js) makes for N2: each
 // question carries its 問題 number, kind and instruction; skill is 0–3.
+// A row of any level's layout by kind, for a paper whose 問題 numbering is not today's (the official workbooks of 2012
+// and 2018, N2's included): its instruction and how its listening is presented.
+const ALL_ROWS = [N3, N4, N5, N1].flat();
+const byKind = (skill, kind) => ALL_ROWS.find(b => b.skill === skill && b.kind === kind) || (kind === "語形成" ? {skill, kind, block: skill === V ? "vocabulary" : "grammar_reading", targeted: "meaning", instruction: "（　）に入れるのに最もよいものを、1・2・3・4から一つ選びなさい。"} : null);
 export function levelRows(set) {
   const skills = [V, G, R, L], blueprint = blueprintOf(set.level || setLevel(set.id), setForm(set.id)) || [];
   return set.questions.map((q, index) => {
-    const b = blueprint.find(b => b.skill === q.skill && b.mondai === q.mondai);
+    const b = (q.kind && (blueprint.find(b => b.skill === q.skill && b.kind === q.kind) || byKind(q.skill, q.kind))) || blueprint.find(b => b.skill === q.skill && b.mondai === q.mondai);
     return {...q, index, skill: skills.indexOf(q.skill), kind: b?.kind, instruction: b?.instruction, block: b?.block,
       label: (q.skill === L ? "聴解 " : "") + "問題" + q.mondai + " · " + (b?.kind || ""), options: q.choices.length, source: q.source || set.id + "#" + index,
       ...(q.cue == null ? {} : {cues: Array.isArray(q.cue) ? q.cue : [q.cue]}), ...(q.skill === L && b ? {listening: LISTENING[b.kind]} : {})};

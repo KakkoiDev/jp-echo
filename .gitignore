@@ -11,3 +11,6 @@ data/jmdict/
 .grammar-blocks/
 
 tools/paper-review/input/
+
+# Official JLPT papers and anything built from them: personal study only, never committed or published.
+private/

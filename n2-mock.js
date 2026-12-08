@@ -16,6 +16,7 @@ import {signposts} from "./n2-connectives.js";
 import {coachFor, roundPace, paceLine, paceAdvice, PACE, EXAM_DAY} from "./exam-coach.js";
 import {createLevels} from "./jlpt-levels.js";
 import {createSets, levelRows, SET_LEVELS, setLevel, heldOut} from "./jlpt-sets.js";
+import {isOfficial, officialLevel, officialYear, officialIds, officialPaper, officialPages, syncOfficial} from "./official-papers.js";
 import {spokenWord,radioItems,examplesFromDecks,examplesFromSets,dayQueue,daySteps,chooseExample,radioEvent,DayPlayer,RECALL_PAUSES} from "./day-radio.js";
 import {TAG,TAGS,HELD_OUT,CAUSES,comprehensionStats,weakestTag,tagDrill,drillExposure,attemptTags,tagsOf,sourceOf} from "./n2-comprehension.js";
 import {exampleSegments,patternNeedles,delayedChecks,checkItems,checkAsk,contextNote,checkSegments,grammarMore,checkDetail,audioGrade,delayedAccuracy,CHECK_SOURCE,WHY_LINE,evidenceFor,evidenceLine} from "./n2-delayed.js";
@@ -33,7 +34,7 @@ const year = params.get("book");
 const adaptive = /^adaptive-[a-f0-9-]{36}$/.test(year || "");
 // Only levels served by createSets use the downloaded paper path. N2 has
 // similarly named papers bundled under n2-sets/.
-const isLevelSet = id => Object.hasOwn(SET_LEVELS, setLevel(id));
+const isLevelSet = id => Object.hasOwn(SET_LEVELS, setLevel(id)) || isOfficial(id);
 const levelSet = isLevelSet(year);
 const native = bookIds.includes(year) || adaptive || levelSet;
 const gameSets = createSets();
@@ -360,6 +361,16 @@ function officialRows(id) {
   return rows;
 }
 async function getPaper(id, version) {
+  // A real paper (official-papers.js): from the owner's private gist, kept on this device; its pictures stay apart.
+  if (isOfficial(id)) {
+    const level = officialLevel(id), set = await officialPaper(id), key = id + "@" + (set?.edition || "1");
+    const kept = await access("papers", "get", version || key);
+    if (kept) return kept;
+    if (!set) throw new Error("This real " + level + " paper is not on this device. Open Quick round once with your gist sync on.");
+    const paper = {id: key, book: id, level, official: true, title: "Real JLPT " + level + " · " + set.year, edition: set.edition || "1", minutes: LEVEL_EXAM[level].minutes, tracks: set.tracks || {}, questions: levelRows({...set, id, level})};
+    await access("papers", "put", paper);
+    return paper;
+  }
   // Another level's paper: fetched once and kept (jlpt-sets.js), saved as
   // "<set>@<edition>" so an old attempt always reopens the paper it sat.
   if (isLevelSet(id)) {
@@ -1263,9 +1274,12 @@ async function game() {
     // listed now and fetched whole in the background, so the boss never needs
     // the network when it arrives. A level with no papers yet has no boss.
     // Which levels have papers to sit: the rank only moves to one of these.
-    bossLevels = (await Promise.all(RANKS.map(async l => l === "N2" || Object.keys((await gameSets.index(l))?.sets || gameSets.ready(l)?.sets || {}).length ? l : null))).filter(Boolean);
+    // The real papers (official-papers.js), when the owner's private gist has them, come first at every level, and
+    // give a level with no paper of Echo's (N1) its boss.
+    bossLevels = (await Promise.all(RANKS.map(async l => l === "N2" || officialIds(l).length || Object.keys((await gameSets.index(l))?.sets || gameSets.ready(l)?.sets || {}).length ? l : null))).filter(Boolean);
     if (level === "N2") bossIds = bookIds.filter(id => realistic(id));
     else { bossIds = Object.keys((await gameSets.index(level))?.sets || gameSets.ready(level)?.sets || {}); gameSets.keep(level).catch(() => {}); }
+    bossIds = [...officialIds(level), ...bossIds];
     pool = pools[0] || n2Pool; lower = pools[0] ? pools.slice(1).filter(Boolean).flat() : [];
     // Levels of word cards are played kanji first; N2, with its grammar and exam cards, as it always was.
     rankKanji = askableKanji((await gameLevels.ready())?.kanji?.[pools[0] ? level : "N2"] || "", [pools[0], lower, n2Pool]);
@@ -1285,6 +1299,9 @@ async function game() {
       lower = [...lower, ...(levelPools.get(ahead) || [])];
     }
   }
+  // The real papers from the owner's private gist (official-papers.js): looked for at most hourly, never waited on for
+  // more than a few seconds; a gist found later reaches the boss on the next visit.
+  await Promise.race([syncOfficial({token: settings.gistToken}), new Promise(r => setTimeout(r, 4000))]);
   await loadRank();
   let askToken = 0, practiced = 0, roundLevel = .5, rights = 0, flagged = 0, warmUp = false, beat = null, state = readGame(), round = [], index = 0, score = 0, streak = 0, bestCombo = 0, timer = null, ticker = null, shownAt = 0, current = null, locked = false, misses = [], marks = [];
   const bar = $("game-bar"), root = $("game");
@@ -1614,9 +1631,9 @@ async function game() {
   // The boss: at the top of the league bar (BOSS_AT LP), a full mock on a set not sat yet.
   // The boss is a mock of the rank's level; only N2 has sets today (hasBoss).
   const bossRank = () => rankOf(readGame());
-  const bossNow = () => hasBoss(bossRank()) && bossIds.length ? bossSet({sets: bossIds, attempts: data.attempts, exposed: exposedPapers(readGame().seen || {}), ...(bossRank() === "N2" ? {} : {held: heldOut(bossRank()), prefix: bossRank().toLowerCase() + "-set-"})}) : null;
+  const bossNow = () => hasBoss(bossRank()) && bossIds.length ? bossSet({sets: bossIds, attempts: data.attempts, exposed: exposedPapers(readGame().seen || {}), prefix: bossRank().toLowerCase() + "-", ...(bossRank() === "N2" ? {} : {held: heldOut(bossRank())})}) : null;
   // The boss's name and clocks: N2's as they were; another level's from its own paper.
-  const mockName = boss => bossRank() === "N2" ? "Mock " + String(bookIds.indexOf(boss.id) + 1).padStart(2, "0") : bossRank() + " paper " + String(bossIds.indexOf(boss.id) + 1).padStart(2, "0");
+  const mockName = boss => isOfficial(boss.id) ? "Real JLPT " + officialYear(boss.id) : bossRank() === "N2" ? "Mock " + String(bookIds.indexOf(boss.id) + 1).padStart(2, "0") : bossRank() + " paper " + String(bossIds.indexOf(boss.id) + 1).padStart(2, "0");
   // The boss's written clock follows the setting (Easy the full paper, Normal half, Hard a third); listening is the paper's own.
   const bossClock = () => ({written: bossWritten(LEVEL_EXAM[bossRank()].minutes.written, difficulty()), listening: LEVEL_EXAM[bossRank()].minutes.listening});
   // The run closes when the boss sitting actually starts (exam(), with its attempt id), not on this tap.
@@ -2886,7 +2903,7 @@ async function exam() {
     if ($("grid-dialog").open) $("grid-dialog").close();
     state.phase = state.phase === "written" && written < questions.length ? "rest" : "results";
     if (state.phase === "results") state.completedAt = new Date().toISOString();
-    $("audio").pause();
+    $("audio").pause(); $("real-audio").pause();
     persist(); render(); scrollTo(0, 0);
   }
   // Pause (report 88181095: "a pause button for emergencies"). The deadline
@@ -2902,7 +2919,7 @@ async function exam() {
   }
   function pause() {
     if (!active() || state.pausedAt || tick()) return;
-    recordTime(); stopVoice(); $("audio").pause();
+    recordTime(); stopVoice(); $("audio").pause(); $("real-audio").pause();
     state.pausedAt = Date.now(); persist(); drawPause(); $("exam-unpause").focus();
   }
   function resume() {
@@ -2990,6 +3007,16 @@ async function exam() {
       $("speak").disabled = listening && heard && (state.played || []).includes(state.index);
       $("plays").textContent = !listening ? "" : $("speak").disabled ? "Played. The real test plays it once."
         : (shape.before ? "The question first, " + (shape.preview ? "time to read the choices, " : "") + "then the talk and the question again." : shape.label ? (heard ? "The talk is played; tap to hear " + shape.label + "." : "The talk, then " + shape.label + ". Its choices are printed.") : q.mondai === 4 ? "A line, then three replies: nothing is printed." : "The talk, then the question and the choices: nothing is printed.") + " Played once.";
+      // A real paper (official-papers.js): its own recording, one track a 問題 played straight through as on the day,
+      // and the booklet's page where a question needs its picture.
+      const real = paper.official && listening ? paper.tracks?.[q.track] : "";
+      $("speak").hidden = !!real; $("real-audio").hidden = !real;
+      if (real) {
+        if ($("real-audio").dataset.track !== String(q.track)) { $("real-audio").pause(); $("real-audio").src = real; $("real-audio").dataset.track = String(q.track); }
+        $("plays").textContent = "The real recording of 問題" + (q.official?.mondai || q.track) + ". It runs straight through, as on the day: answer as it goes.";
+      } else if (!$("real-audio").paused) $("real-audio").pause();
+      $("figure").hidden = true; $("figure").replaceChildren();
+      if (paper.official && q.page) officialPages(paper.book).then(pages => { const srcs = q.page.split(",").map(ref => pages?.[ref]).filter(Boolean); if (questions[state.index] !== q || !srcs.length) return; $("figure").replaceChildren(...srcs.map(src => el("img", {src, alt: "The booklet's page for this question"}))); $("figure").hidden = false; });
     } else {
       $("booklet").hidden = false; $("passage").hidden = true; $("listen-box").hidden = true;
       $("stem").textContent = "Answer in the booklet's numbering.";

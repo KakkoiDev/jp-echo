@@ -1220,6 +1220,20 @@ Before considering the change complete:
   `freshAt` whole, and boss sittings before it are not the game's
   (`sinceFresh`). Official JLPT samples are linked from the Menu, never copied
   (jlpt.jp allows personal-study reproduction only).
+- **The real papers are the first bosses (owner, 8 Dec, v373), for personal
+  study only.** The official 2012 and 2018 workbooks (N5–N1) are never in this
+  repository or on the site: `private/` is git-ignored (downloads by
+  `private/fetch.sh`, transcriptions to `private/official/BRIEF.md`), and
+  `tools/official-papers.mjs push` puts them in the owner's secret gist "Echo
+  private papers". `official-papers.js` finds that gist with the sync token
+  (`syncOfficial`, hourly), keeps the papers in Cache Storage
+  `jp-echo-official`; ids are `n5-official-2012` (`SET_ID` knows the form,
+  `levelRows` finds a 問題 by `kind`). `bossIds` puts `officialIds(level)`
+  first, so every level's next boss is a real paper until both are sat, and a
+  level with only real papers (N1) has a boss. Listening plays the real
+  recording, one track a 問題, streamed from the Internet Archive
+  (`#real-audio`); a question that needs the booklet shows its page images
+  (`#figure`, `q.page`). Never copy official content anywhere public.
 - Bump `CACHE` in `sw.js` (and the `styles.css?v=` query) with any shipped
   change to precached files; `test/pwa.test.js` follows the current name.
 

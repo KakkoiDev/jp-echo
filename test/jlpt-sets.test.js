@@ -273,7 +273,7 @@ test("the exam opens bundled N2 bosses without the downloaded levels, including 
   const loader = screen.slice(screen.indexOf("async function getPaper("), screen.indexOf("/* ───────── Hub"));
   const files = [], papers = new Map(), id = "n2-set-2";
   const getPaper = vm.runInNewContext(route + "\n" + loader + "\ngetPaper", {
-    SET_LEVELS, setLevel, materials: async () => {},
+    SET_LEVELS, setLevel, isOfficial: () => false, materials: async () => {},
     access: async (_, op, value) => op === "get" ? papers.get(value) : papers.set(value.id, value),
     realistic: book => book === id, realisticPaperId, realisticRows, setFile, SETS_EDITION, editionOf,
     titleOf: book => book, json: async file => { files.push(file); return read("../" + file); },

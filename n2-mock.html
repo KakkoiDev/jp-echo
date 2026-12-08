@@ -9,7 +9,7 @@
 <link rel="icon" href="./favicon.ico" sizes="32x32"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./apple-touch-icon.png"><link rel="manifest" href="./manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="./styles.css?v=239">
+<link rel="stylesheet" href="./styles.css?v=240">
 </head>
 <body class="n2">
 <main id="n2-main">
@@ -409,8 +409,8 @@
     <p class="overline n2-mondai-label"><span id="prompt" lang="ja"></span><span class="status-chip below" id="unsure-chip" hidden>Unsure</span></p>
     <p class="hint n2-instruction" id="instruction" lang="ja"></p><p class="hint n2-instruction-en" id="instruction-en" lang="en" hidden></p>
     <div class="n2-passage" id="passage" lang="ja"></div>
-    <div class="n2-listen" id="listen-box" hidden><button data-ui="button" class="drill-sound" id="speak" type="button" aria-label="Play the Japanese audio"><svg width="34" height="30" viewBox="0 0 18 16" fill="none" aria-hidden="true"><path d="M2 5.5h3l4-3.5v12l-4-3.5H2z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><path d="M12 5a4 4 0 0 1 0 6M14.5 2.5a7.5 7.5 0 0 1 0 11" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg></button><span class="hint" id="plays"></span></div>
-    <h2 class="n2-stem" id="stem" lang="ja"></h2>
+    <div class="n2-listen" id="listen-box" hidden><audio id="real-audio" class="n2-real-audio" controls preload="auto" hidden></audio><button data-ui="button" class="drill-sound" id="speak" type="button" aria-label="Play the Japanese audio"><svg width="34" height="30" viewBox="0 0 18 16" fill="none" aria-hidden="true"><path d="M2 5.5h3l4-3.5v12l-4-3.5H2z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><path d="M12 5a4 4 0 0 1 0 6M14.5 2.5a7.5 7.5 0 0 1 0 11" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg></button><span class="hint" id="plays"></span></div>
+    <div class="n2-figure" id="figure" hidden></div><h2 class="n2-stem" id="stem" lang="ja"></h2>
     <div class="n2-booklet" id="booklet" hidden><a id="open" target="_blank" rel="noopener">Open the booklet in a new tab</a><iframe id="pdf" title="Official N2 question booklet"></iframe><audio id="audio" controls preload="none" hidden></audio><a id="track" target="_blank" rel="noopener" hidden>Open the listening track</a></div>
     <div class="n2-choices" id="choices" role="radiogroup" aria-label="Answer choices"></div>
     <p class="hint n2-nudge" id="exam-nudge" hidden>40 s on this one. Pick your best guess, mark it unsure and move on: reading needs the time.</p>
