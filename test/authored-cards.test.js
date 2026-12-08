@@ -340,7 +340,7 @@ test("the mini-boss: due every ten rounds, skipped until the next interval, ×2 
   assert.ok(js.includes("if (miniRound) { const won = miniBonus(miniPlayed(state), {right: rights, of: scoredN}); state = won.state; cleared = won.bonus; score += cleared; miniRound = false; }"));
   const {miniPlayed} = await import("../n2-game.js");
   assert.equal(miniPlayed({rounds: 30}).miniAt, 30, "played: its count restarts");
-  assert.ok(js.includes("const lpDelta = wasMini ? (cleared ? LEAGUE.mini.won : LEAGUE.mini.lost)"), "its LP moves the boss");
+  assert.ok(js.includes("const league = addLp(leagueOf(state, rankOf(state)), score);"), "its points, bonus included, move the boss");
   assert.ok(js.includes('if (!$("game-mini").hidden) st = miniDone(st);') && js.includes('if (!$("game-reading").hidden) st = readingDone(st, localDay());'), "Next round past it skips it");
   assert.ok(js.includes('beat = {name: "mini"}; miniRound = true;'));
   assert.ok(js.includes('mini: ["砦", "Mini-boss", "×2 points · 7 right clears it: +1,000", "seal"]'));

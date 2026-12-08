@@ -733,11 +733,11 @@ export const readingDone = (state = {}, day = "") => ({...state, readDay: day});
 // Sprint is due. The round end leads with it; it can be skipped, but it stays due until played. It pays MINI.points
 // times the points, and its answers count toward the day and the 1,000 before the boss like any round's.
 // More rewarding (owner, 28 Nov): ×2 points, and a clear (MINI.clear of ten right) pays MINI.bonus more.
-// A finished mini-boss moves the boss closer through the league (LEAGUE.mini: LP won or lost), since v371.
+// A finished mini-boss moves the boss closer through its points (×2, and its bonus when cleared), like any round.
 export const MINI = Object.freeze({every: 10, points: 2, clear: 7, bonus: 1000});
 export const miniDue = (state = {}) => (state.rounds || 0) - (state.miniAt || 0) >= MINI.every;
 export const miniDone = (state = {}) => ({...state, miniAt: state.rounds || 0});
-// Played or skipped: its count restarts; its LP is paid at the round end (LEAGUE.mini).
+// Played or skipped: its count restarts; its points fill the bar at the round end.
 export const miniPlayed = (state = {}) => miniDone(state);
 // A cleared mini-boss: its bonus joins the total and the day's points.
 // Cleared: MINI.clear of ten, or since the mini full exam (6 Dec) MINI_EXAM.clear of the cards scored.
@@ -1974,6 +1974,18 @@ export const rankOf = (state = {}) => RANKS.includes(state?.rank) ? state.rank :
 export function setRank(state = {}, rank, now = Date.now()) {
   return RANKS.includes(rank) ? {...state, rank, rankAt: new Date(now).toISOString()} : state;
 }
+// Start over (owner, 8 Dec: "I want to start the game fresh from N5"): a new game at START_RANK, in Auto. Kept: the
+// Sound switch, flagged cards (they rest for a reason) and the player's own words. `freshAt` marks the new game: a
+// sync keeps the save with the later freshAt whole (mergeGame, sync.js), so another device's old progress cannot
+// come back, and the boss sittings from before it are no longer the game's (sinceFresh).
+export const FRESH_KEEP = Object.freeze(["sound", "flags", "study"]);
+export function freshStart(state = {}, now = Date.now()) {
+  const at = new Date(now).toISOString();
+  const kept = Object.fromEntries(FRESH_KEEP.filter(k => state[k] !== undefined).map(k => [k, state[k]]));
+  return {...kept, freshAt: at, rank: START_RANK, rankAt: at};
+}
+// A boss sitting belongs to the game unless it began before the last start-over.
+export const sinceFresh = (state = {}) => a => !state.freshAt || (a.startedAt || a.completedAt || "") >= state.freshAt;
 // Places in a round kept for the levels under the rank.
 export const REVIEW_SHARE = 2;
 // Which levels a round draws on: the rank's own, and those under it as review.
@@ -2076,8 +2088,8 @@ export const WAVE = Object.freeze([
   {name: "peak", offset: .2, bonus: 2, line: "Peak round: bonuses doubled"},
 ]);
 export const HOOK = Object.freeze({awayMs: 30 * 60_000, offset: -.3, line: "Warm-up: an easy start"});
-// The stretch is the last STRETCH.left LP of the bar.
-export const STRETCH = Object.freeze({left: 50, offset: .25, bonus: 2, line: "Final stretch to the boss"});
+// The stretch is the last STRETCH.left points of the bar (half a division, three or four rounds).
+export const STRETCH = Object.freeze({left: 6250, offset: .25, bonus: 2, line: "Final stretch to the boss"});
 export function pace(state = {}, now = Date.now()) {
   const last = Math.max(0, ...Object.values(state.seen || {}));
   if (!last || now - last > HOOK.awayMs) return {name: "hook", offset: HOOK.offset, bonus: 1, line: HOOK.line};

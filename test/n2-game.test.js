@@ -242,15 +242,15 @@ test("bedtime: from the learner's hour until 5 am the round's end points to slee
 });
 
 test("the boss opens at the top of the league bar, closes a run, and after it the game says rest (v371: one meter)", () => {
-  const league = (div, lp) => ({league: {mode: "auto", tier: "N2", focus: "N2", div, lp, shield: 0, passed: {}, t: 1}});
-  let st = {answered: 999, total: 250000, rank: "N2", ...league(3, 99)};
-  assert.deepEqual(bossProgress(st), {done: 399, of: BOSS_AT, left: 1, open: false});
+  const league = (div, lp) => ({league: {mode: "auto", tier: "N2", focus: "N2", div, lp, shield: 0, passed: {}, t: 1, u: 2}});
+  let st = {answered: 999, total: 250000, rank: "N2", ...league(3, 12499)};
+  assert.deepEqual(bossProgress(st), {done: 49999, of: BOSS_AT, left: 1, open: false});
   assert.equal(bossProgress({...st, answered: 5000}).open, false, "questions no longer open it");
-  st = {...st, ...league(3, 100)};
+  st = {...st, ...league(3, 12500)};
   assert.equal(bossProgress(st).open, true);
   const now = new Date("2026-11-27T20:00:00");
   st = takeBoss(st, {set: "n2-set-6", now: now.getTime()});
-  assert.deepEqual(bossProgress(st), {done: 200, of: BOSS_AT, left: 200, open: false}, "taking it spends the bar: it cannot open again before its verdict");
+  assert.deepEqual(bossProgress(st), {done: 25000, of: BOSS_AT, left: 25000, open: false}, "taking it spends the bar: it cannot open again before its verdict");
   assert.deepEqual(st.runs.at(-1), {set: "n2-set-6", at: now.toISOString(), attemptId: null, start: now.toISOString(), gamePoints: 250000, rank: "N2", questions: 999});
   const finished = [{book: "n2-set-6", boss: true, phase: "results", startedAt: now.toISOString(), completedAt: new Date(now.getTime() + 5400000).toISOString()}];
   assert.equal(resting(st, finished, new Date("2026-11-27T22:00:00")), true);

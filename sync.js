@@ -107,6 +107,8 @@ const byId = (list, pick) => { const out = new Map(); for (const x of list || []
 export function mergeGame(a, b) {
   if (!a || typeof a !== "object") return b && typeof b === "object" ? b : null;
   if (!b || typeof b !== "object") return a;
+  // A start-over (freshStart, n2-game.js) wins whole: the save from before it is another game, never merged back.
+  if ((a.freshAt || "") !== (b.freshAt || "")) return (a.freshAt || "") > (b.freshAt || "") ? a : b;
   const newer = time(b.updatedAt) > time(a.updatedAt) ? b : a, older = newer === a ? b : a;
   const maxMap = (x = {}, y = {}) => { const out = {...x}; for (const [k, v] of Object.entries(y || {})) if (!(k in out) || v > out[k]) out[k] = v; return out; };
   const unionBy = (x = [], y = [], key) => [...new Map([...(x || []), ...(y || [])].map(r => [key(r), r])).values()].sort((p, q) => String(key(p)).localeCompare(String(key(q))));

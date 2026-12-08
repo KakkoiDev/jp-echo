@@ -29,5 +29,5 @@ test("teaching: a miss shows the answer read and meant; the review says what it 
 test("the exam: an English line per 問題, a way out while paused", () => {
   for (const b of BLUEPRINT) assert.ok(instructionEn(b), b.skill + " " + b.mondai);
   assert.match(html, /id="exam-paused-leave"/); assert.match(html, /id="instruction-en" lang="en" hidden/);
-  assert.match(leagueNext(leagueOf({}, "N3")), /^Rounds above 80% right add LP, under it cost LP · /, "a fresh league says how it moves");
+  assert.match(leagueNext(leagueOf({}, "N3")), /^Every round's points fill the bar · /, "a fresh league says how it moves");
 });

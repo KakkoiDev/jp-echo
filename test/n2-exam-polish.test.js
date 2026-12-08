@@ -63,7 +63,7 @@ test("a paused attempt takes no answers, moves, unsure marks or exposure until R
   const ids = [...page.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]);
   assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), [], "every id in n2-mock.html is unique");
   // A boss begun and left (paused) is found again from Quick round's Home, where it was lost once the run closed.
-  assert.ok(mock.includes('const liveBoss = data.attempts.find(a => a.boss && unfinished(a) && bossIds.includes(a.book));'));
+  assert.ok(mock.includes('const liveBoss = data.attempts.filter(sinceFresh(st)).find(a => a.boss && unfinished(a) && bossIds.includes(a.book));'));
   assert.ok(mock.includes('boss = liveBoss ? {id: liveBoss.book} : bossNow()') && mock.includes('liveBoss ? "Resume the boss" : "Face the boss"'));
   // Or skip it and start a new run (owner, 29 Nov): the sitting is kept as "skipped", never live, never evidence.
   assert.ok(page.includes('id="game-home-skip"') && mock.includes('await access("history", "put", {...liveBoss, phase: "skipped"'));

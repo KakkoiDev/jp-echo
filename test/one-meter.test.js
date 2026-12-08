@@ -8,19 +8,19 @@ import {bossProgress, takeBoss, skipBoss, toFix, fixWord, kanjiFamilies, today, 
 import {leagueHint} from "../n2-league.js";
 
 const src = p => readFileSync(new URL(p, import.meta.url), "utf8");
-const league = (div, lp) => ({tier: "N2", focus: "N2", mode: "auto", div, lp, shield: 0, passed: {}, t: 1});
+const league = (div, lp) => ({tier: "N2", focus: "N2", mode: "auto", div, lp, shield: 0, passed: {}, t: 1, u: 2});
 
-test("one meter: the boss opens on LP alone, and Home and the round end show only that bar", () => {
-  assert.equal(bossProgress({rank: "N2", answered: 99999, league: league(0, 10)}).open, false, "questions open nothing");
-  assert.equal(bossProgress({rank: "N2", league: league(3, 100)}).open, true);
-  const taken = takeBoss({rank: "N2", league: league(3, 100), answered: 10}, {set: "n2-set-6", attemptId: "a", now: 1});
+test("one meter: the boss opens on the bar alone, and Home and the round end show only that bar", () => {
+  assert.equal(bossProgress({rank: "N2", answered: 99999, league: league(0, 1000)}).open, false, "questions open nothing");
+  assert.equal(bossProgress({rank: "N2", league: league(3, 12500)}).open, true);
+  const taken = takeBoss({rank: "N2", league: league(3, 12500), answered: 10}, {set: "n2-set-6", attemptId: "a", now: 1});
   assert.equal(bossProgress(taken).open, false, "never open again before the verdict");
-  assert.equal(bossProgress(skipBoss(taken, {attemptId: "a", now: 2})).left, 200, "a skip leaves half the bar");
-  assert.match(leagueHint(league(0, 0)), /400 LP opens the level's boss/, "Settings says what the code does");
+  assert.equal(bossProgress(skipBoss(taken, {attemptId: "a", now: 2})).left, 25000, "a skip leaves half the bar");
+  assert.match(leagueHint(league(0, 0)), /at 50,000 the level's boss opens/, "Settings says what the code does");
   const js = src("../n2-mock.js"), html = src("../n2-mock.html");
   assert.ok(!/BOSS_EVERY|1,000 to the boss/.test(js), "no second meter");
   assert.ok(!html.includes('id="game-league-fill"') && !html.includes('id="game-boss-strip"'), "the league card and the round end lost their second bar");
-  assert.ok(js.includes('$("game-run-of").textContent = stretch ? "of " + b.of + " LP" : "of " + b.of + " LP to the boss";'));
+  assert.ok(js.includes('$("game-run-of").textContent = stretch ? "of " + pts(b.of) : "of " + pts(b.of) + " points to the boss";'));
 });
 
 test("to fix: one pile of every miss waiting, one card an item, round misses first; Home shows its count", () => {

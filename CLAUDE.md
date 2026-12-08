@@ -1209,6 +1209,17 @@ Before considering the change complete:
   questions or points. A failed boss's rest line gives its score, how many of its misses are
   in the rounds and that the run's points stay; `verdictLine` says "the bar starts again".
   The Mekuri reskin, the pack screen and the push reminder were dropped (UX over UI).
+- **One point system, and a start-over (owner, 8 Dec, v372).** LP is gone: the
+  bar to the boss fills with the round's own points (`addLp(…, score)`), the
+  number the round end shows; `LEAGUE.lp` is 12,500 a hidden division, the bar
+  50,000 (about 30 rounds at 80% right); hold, skip and a pass in focus leave
+  25,000, a fail 0. A league saved in LP is scaled ×125 on read (`LEAGUE.unit`).
+  Settings → "Start over at N5" (two taps) writes `freshStart` (keeps sound,
+  flags and the player's words; the old game in localStorage
+  `echo-n2-game-before-fresh`); `mergeGame` keeps the save with the later
+  `freshAt` whole, and boss sittings before it are not the game's
+  (`sinceFresh`). Official JLPT samples are linked from the Menu, never copied
+  (jlpt.jp allows personal-study reproduction only).
 - Bump `CACHE` in `sw.js` (and the `styles.css?v=` query) with any shipped
   change to precached files; `test/pwa.test.js` follows the current name.
 

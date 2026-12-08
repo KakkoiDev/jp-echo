@@ -138,7 +138,7 @@ test("a skipped boss marks its run and leaves the new run counting (owner, 29 No
   const after = skipBoss(st, {attemptId: "a1", now: t0 + 3600_000});
   assert.ok(after.runs.at(-1).skipped);
   assert.equal(after.bossFrom, 1000, "the new run counts from the boss");
-  assert.deepEqual([bossProgress(after).done, bossProgress(after).open], [200, false], "v371: the bar stays spent (half of it), so the boss does not open again at once");
+  assert.deepEqual([bossProgress(after).done, bossProgress(after).open], [25000, false], "v371: the bar stays spent (half of it), so the boss does not open again at once");
 });
 
 test("the mini-boss has conversations to hear: papers not sat, never the next boss, only with deciding lines (owner, 29 Nov)", async () => {

@@ -10,8 +10,8 @@ import {recognitionFactory} from "./speech.js";
 import {speakOnce,speakAndWait,japaneseVoices,RadioPlayer,NoiseBed,voiceForSpeaker,spokenChunks} from "./speech.js";
 import {RADIO_DEFAULTS,RADIO_PHASE_COPY,clockAt,radioPhase,radioPlan,radioSteps} from "./radio.js";
 import {readNights, nightComparison, comparisonLine, eveningRecall, EVENING_SOURCE, nightPlan, nightRecord, keepNight, NIGHT_KEY} from "./n2-night.js";
-import {leagueOf, leagueLevel, leagueName, leagueLine, leagueNext, leagueHint, roundLp, addLp, setLeagueMode, LEAGUE, TIERS, LEAGUE_SPAN, leagueProgress} from "./n2-league.js";
-import {grammarDeck, kanjiDeck, grammarFrequency, byKanjiFrequency, addStudy, removeStudy, studyList, mineCards, MINE_DONE, dialogCards, miniExam, skipBoss, exposedPapers, stepAfter, STEP_LABEL, nextRung, miniPlayed, READING, readingBlock, readingDue, readingDone, MINI, miniDue, miniDone, miniBonus, speedSeconds, bossWritten, kanaCards, kanjiCards, askableKanji, SPRINT, sprintCards, sprintRound, kanjiOrderOf, skillWeights, kindWeights, flagCard, endRest, bossCards, bossQueue, miniTransfers, addMiniBack, miniQueue, bossReview, partRows, cutUnderline, provedBy, PROVED_MS, heardGap, grammarBlockCard, grammarCoverage, kanjiCoverage, levelCoverage, isCovered, aheadLevel, applyBoss, verdictLine, rankOf, setRank, rankLevels, hasBoss, RANKS, inSlump, itemLevel, levelAfter, ITEM_LEVEL, gamePool, choicesFor, pickRound, nextRound, levelOf, bonusPoints, atBedtime, bossProgress, BOSS_AT, STRETCH, toFix, fixWord, kanjiFamilies, takeBoss, resting, runTable, runClock, answerSpeech, patternVoice, BOSS_MINUTES, DIFFICULTY, difficultyOf, scoreAnswer, recallsMiss, rememberAnswer, rememberRound, today as gameToday, lastDays, ranking, bossSet, GAME_KEY, GAME_SOURCE, KIND_LABEL, REVIEW_SECONDS, DAILY_ROUNDS, PAUSE} from "./n2-game.js";
+import {leagueOf, leagueLevel, leagueName, leagueLine, leagueNext, leagueHint, addLp, setLeagueMode, TIERS, LEAGUE_SPAN, leagueProgress, pts} from "./n2-league.js";
+import {grammarDeck, kanjiDeck, grammarFrequency, byKanjiFrequency, addStudy, removeStudy, studyList, mineCards, MINE_DONE, dialogCards, miniExam, skipBoss, exposedPapers, stepAfter, STEP_LABEL, nextRung, miniPlayed, READING, readingBlock, readingDue, readingDone, MINI, miniDue, miniDone, miniBonus, speedSeconds, bossWritten, kanaCards, kanjiCards, askableKanji, SPRINT, sprintCards, sprintRound, kanjiOrderOf, skillWeights, kindWeights, flagCard, endRest, bossCards, bossQueue, miniTransfers, addMiniBack, miniQueue, bossReview, partRows, cutUnderline, provedBy, PROVED_MS, heardGap, grammarBlockCard, grammarCoverage, kanjiCoverage, levelCoverage, isCovered, aheadLevel, applyBoss, verdictLine, rankOf, setRank, freshStart, sinceFresh, rankLevels, hasBoss, RANKS, inSlump, itemLevel, levelAfter, ITEM_LEVEL, gamePool, choicesFor, pickRound, nextRound, levelOf, bonusPoints, atBedtime, bossProgress, BOSS_AT, STRETCH, toFix, fixWord, kanjiFamilies, takeBoss, resting, runTable, runClock, answerSpeech, patternVoice, BOSS_MINUTES, DIFFICULTY, difficultyOf, scoreAnswer, recallsMiss, rememberAnswer, rememberRound, today as gameToday, lastDays, ranking, bossSet, GAME_KEY, GAME_SOURCE, KIND_LABEL, REVIEW_SECONDS, DAILY_ROUNDS, PAUSE} from "./n2-game.js";
 import {signposts} from "./n2-connectives.js";
 import {coachFor, roundPace, paceLine, paceAdvice, PACE, EXAM_DAY} from "./exam-coach.js";
 import {createLevels} from "./jlpt-levels.js";
@@ -1241,7 +1241,7 @@ async function game() {
   const levelReview = await json("./level-review.json").catch(() => null);
   // The last boss's misses (bossCards): wrong or unsure answers of the latest
   // N2 boss sat on the current edition of its paper, as cards for the rounds.
-  const lastBoss = data.attempts.filter(a => a.boss && a.phase === "results" && sat.has(a.book) && a.paper === realisticPaperId(a.book)).sort((a, b) => (a.completedAt || "").localeCompare(b.completedAt || "")).at(-1);
+  const lastBoss = data.attempts.filter(sinceFresh(readGame())).filter(a => a.boss && a.phase === "results" && sat.has(a.book) && a.paper === realisticPaperId(a.book)).sort((a, b) => (a.completedAt || "").localeCompare(b.completedAt || "")).at(-1);
   const bossPaper = lastBoss && sets.find(set => set.id === lastBoss.book);
   const bossKeys = (await json("./n2-sets/keys.json").catch(() => null))?.keys || {};
   // The mix follows the last boss: the section missed most takes more turns of a round, the strong one fewer.
@@ -1315,6 +1315,8 @@ async function game() {
   // Board 11 · B: Settings, pushed from Home. Switches and segments save on change.
   const setSwitch = (id, on) => $(id).setAttribute("aria-pressed", String(!!on));
   const setSeg = (id, value) => { for (const b of $(id).querySelectorAll("button")) b.setAttribute("aria-checked", String(b.dataset.value === String(value))); };
+  const FRESH_ARCHIVE = "echo-n2-game-before-fresh";
+  let freshArmed = 0;
   function paintLeague(lg) {
     // One meter (v371): the LP bar is the run card's; the league card keeps the mode, the levels and what comes next.
     $("game-league-mode").textContent = lg.mode === "focus" ? "Focus · " + lg.focus : "Auto · N5 → N1";
@@ -1336,6 +1338,7 @@ async function game() {
   }
   function gameSettings() {
     mode("settings"); $("game-title").textContent = "Settings";
+    freshArmed = 0; $("game-set-fresh").querySelector(".qr-tx").firstChild.textContent = "Start over at N5"; $("game-set-fresh-line").textContent = "A new game: points, runs, levels and what you know start from zero";
     $("game-back").href = "?view=game"; $("game-back").setAttribute("aria-label", "Back to Quick round home"); $("game-back").onclick = e => { e.preventDefault(); home(); };
     // The rank follows the league (owner, 6 Dec): Auto climbs, Focus holds the level chosen here.
     paintLeagueSettings();
@@ -1582,6 +1585,15 @@ async function game() {
   switchClick("game-set-sound", on => setSound(on));
   // Board 11: Report a problem opens Echo's report sheet (bugs that aren't one card).
   $("game-set-report").onclick = () => openReport();
+  // Start over (owner, 8 Dec): two taps, never a dialog. The old game stays on this device (FRESH_ARCHIVE) and in the
+  // gist's history; the sync keeps the new one (freshAt).
+  $("game-set-fresh").onclick = () => {
+    if (Date.now() - freshArmed > 5000) { freshArmed = Date.now(); $("game-set-fresh").querySelector(".qr-tx").firstChild.textContent = "Tap again to start over"; $("game-set-fresh-line").textContent = "Everything in Quick round goes back to N5. Sound, flags and your words stay."; return; }
+    const old = readGame();
+    try { localStorage.setItem(FRESH_ARCHIVE, JSON.stringify({at: new Date().toISOString(), game: old})); localStorage.removeItem("echo-n2-round"); } catch {}
+    writeGame(freshStart(old));
+    location.replace("?view=game");
+  };
   const pips = (host, n = round.length) => host.replaceChildren(...Array.from({length: n || 10}, (_, i) => el("i", {class: marks[i] || (host.id === "game-pips" && i === index ? (round[i]?.practice ? "pr" : "now") : "")})));
   const head = () => {
     $("game-score").textContent = num(score); $("game-score").dataset.neg = String(score < 0);
@@ -1597,7 +1609,7 @@ async function game() {
   const floatPoints = (points, kind) => floatText(points > 0 ? "+" + points.toLocaleString() : points < 0 ? num(points) : "±0", kind);
   const ribbon = (key, title, sub) => { const r = $("game-ribbon"), b = BEATS[key]; r.hidden = !b; if (!b) return; r.dataset.key = key; r.dataset.tone = b[3]; $("game-ribbon-glyph").textContent = b[0]; $("game-ribbon-title").textContent = title || b[1]; $("game-ribbon-sub").textContent = sub ?? b[2]; };
   // The last 50 before the boss: a countdown joins the head (board 4).
-  const stretchStrip = () => { const left = bossProgress(readGame()).left, on = left > 0 && left <= STRETCH.left; $("game-stretch").hidden = !on; if (on) { $("game-stretch-fill").style.width = (STRETCH.left - left) / STRETCH.left * 100 + "%"; $("game-stretch-left").textContent = left + " LP"; } };
+  const stretchStrip = () => { const left = bossProgress(readGame()).left, on = left > 0 && left <= STRETCH.left; $("game-stretch").hidden = !on; if (on) { $("game-stretch-fill").style.width = (STRETCH.left - left) / STRETCH.left * 100 + "%"; $("game-stretch-left").textContent = pts(left); } };
   const toast = (text, note = "") => { const t = $("game-toast"); $("game-toast-text").textContent = text; $("game-toast-note").textContent = note; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 1400); };
   // The boss: at the top of the league bar (BOSS_AT LP), a full mock on a set not sat yet.
   // The boss is a mock of the rank's level; only N2 has sets today (hasBoss).
@@ -1661,7 +1673,7 @@ async function game() {
     if (moved) { loadRank().then(home); return; }
     // A boss already begun (paused, or left) is resumed from Home: starting it closes the run, so Home used to lose
     // it and it could only be found in the N2 page's exam list (owner, 29 Nov: "how do I restart the boss?").
-    const liveBoss = data.attempts.find(a => a.boss && unfinished(a) && bossIds.includes(a.book));
+    const liveBoss = data.attempts.filter(sinceFresh(st)).find(a => a.boss && unfinished(a) && bossIds.includes(a.book));
     const b = bossProgress(st), boss = liveBoss ? {id: liveBoss.book} : bossNow(), rest = !liveBoss && resting(st, data.attempts), open = !!liveBoss || b.open && !!boss;
     const all = st.runs || [], runNo = all.length + 1, clock = runClock(st.runStart);
     const stretch = b.left <= STRETCH.left && !open && !rest, first = !all.length && !clock.started && !b.done;
@@ -1674,19 +1686,18 @@ async function game() {
     // Run card (board 1 · Home A/D), the boss card (B) or the rest above a quiet card (C).
     $("game-runcard").hidden = open; $("game-bosscard").hidden = !open; $("game-rest").hidden = !rest; $("game-runcard").dataset.rest = String(rest); $("game-runcard").dataset.first = String(first);
     $("game-run-name").textContent = "Run " + runNo + (stretch ? " · final stretch" : "");
-    $("game-run-big").textContent = b.done.toLocaleString();
-    $("game-run-of").textContent = stretch ? "of " + b.of + " LP" : "of " + b.of + " LP to the boss";
+    $("game-run-big").textContent = pts(b.done);
+    $("game-run-of").textContent = stretch ? "of " + pts(b.of) : "of " + pts(b.of) + " points to the boss";
     $("game-run-fill").style.width = b.done / b.of * 100 + "%";
     $("game-run-fill").parentElement.classList.toggle("qr-meter-seal", stretch);
-    const points = (st.total || 0) - (st.runFrom || 0);
     $("game-run-row").hidden = !rest && (stretch || showCount || first);
-    $("game-run-points").textContent = rest ? b.done + " of " + b.of + " LP" : num(points) + " points so far";
-    $("game-run-points").dataset.neg = String(!rest && points < 0);
+    $("game-run-points").textContent = rest ? pts(b.done) + " of " + pts(b.of) + " points" : "";
+    $("game-run-points").dataset.neg = "false";
     $("game-run-waits").textContent = boss && !rest ? mockNo + " waits" : "";
     // The run clock, live, in the last hours of a bonus (board 1 · D).
     $("game-countdown").hidden = !showCount;
-    $("game-run-line").textContent = stretch ? b.left + " LP more, then a " + (clocks.written + clocks.listening) + "-minute boss." + (st.runStart ? " Run " + runNo + " began " + began(st.runStart) + "." : "")
-      : first && boss ? "At " + b.of + " LP the boss opens: " + mockNo + ", written at half time. Rounds above 80% right add LP, under it cost LP; a cleared mini-boss adds " + LEAGUE.mini.won + "." : "";
+    $("game-run-line").textContent = stretch ? pts(b.left) + " points more, then a " + (clocks.written + clocks.listening) + "-minute boss." + (st.runStart ? " Run " + runNo + " began " + began(st.runStart) + "." : "")
+      : first && boss ? "At " + pts(b.of) + " points the boss opens: " + mockNo + ", written at half time. Every round's points fill the bar; a round below zero takes some back." : "";
     root.querySelector("#game-runcard .qr-oni").hidden = !!cover;
     if (cover) {
       $("game-run-name").textContent = rankOf(st) + " " + cover.unit; $("game-run-clock").textContent = "practice · not scored"; $("game-run-clock").dataset.tone = "";
@@ -1709,7 +1720,7 @@ async function game() {
       $("game-boss-name").textContent = liveBoss ? "Boss in progress" : "Run " + runNo + " · boss open";
       $("game-boss-title").textContent = mockNo + " at half time";
       $("game-boss-mins").textContent = clocks.written + " min written · " + clocks.listening + " min listening";
-      $("game-boss-points").textContent = b.of + " / " + b.of + " LP · " + num(points) + " points";
+      $("game-boss-points").textContent = pts(b.of) + " points";
       if (liveBoss) $("game-boss-points").textContent = (liveBoss.pausedAt ? "Paused" : "Begun") + " · your answers are kept";
       $("game-boss-note").textContent = liveBoss ? "" : clock.times > 1 ? "Beat it before the clock runs out and the whole run counts ×" + clock.times + "." : "";
     }
@@ -1755,7 +1766,7 @@ async function game() {
     // The league (n2-league.js, owner 6 Dec): the rank chip names the division; the card under the run shows LP, the
     // five levels (passed ones ticked) and what comes next.
     const lg = leagueOf(st, rank);
-    $("game-rank").textContent = leagueName(lg); $("game-rank").setAttribute("aria-label", "Rank " + leagueLevel(lg) + ", " + leagueProgress(lg) + " of " + LEAGUE_SPAN + " LP");
+    $("game-rank").textContent = leagueName(lg); $("game-rank").setAttribute("aria-label", "Rank " + leagueLevel(lg) + ", " + pts(leagueProgress(lg)) + " of " + pts(LEAGUE_SPAN) + " points to the boss");
     paintLeague(lg);
     // The last boss by section (owner's backlog): where the points are, at a glance. Below its minimum, a section says so.
     const lastRun = [...(st.runs || [])].reverse().map(run => examOf(run)).find(e => e?.complete);
@@ -1935,7 +1946,7 @@ async function game() {
     if (index !== 0) ribbon(null);
     else if (warmUp) ribbon("warm");
     else if (beat?.name === "hook") ribbon(state.rounds ? "hook" : "first");
-    else if (beat?.name === "stretch") ribbon("stretch", "Final stretch · " + left + " LP to the boss");
+    else if (beat?.name === "stretch") ribbon("stretch", "Final stretch · " + pts(left) + " points to the boss");
     else ribbon(beat?.name);
     $("game-pips").dataset.peak = String(beat?.name === "peak" && !warmUp);
     $("game-jackpot").hidden = true; root.dataset.jackpot = "false"; $("game-play").dataset.locked = "false"; $("game-play").dataset.flagged = "false";
@@ -2276,9 +2287,8 @@ async function game() {
     let cleared = 0;
     if (miniRound) { const won = miniBonus(miniPlayed(state), {right: rights, of: scoredN}); state = won.state; cleared = won.bonus; score += cleared; miniRound = false; }
     if (readingRound) { state = readingDone(state, localDay()); readingRound = false; }
-    // The league (n2-league.js): every round pays or costs LP, a mini-boss more; the rank follows the league.
-    const lpDelta = wasMini ? (cleared ? LEAGUE.mini.won : LEAGUE.mini.lost) : roundLp({right: rights, scored: scoredN, recovery: recoveryRound});
-    const league = addLp(leagueOf(state, rankOf(state)), lpDelta);
+    // One point system (owner, 8 Dec): the round's own points, a mini-boss's bonus included, fill the bar to the boss.
+    const league = addLp(leagueOf(state, rankOf(state)), score);
     state = {...state, league: league.league};
     const leagueMoved = leagueLevel(league.league) !== rankOf(state);
     if (leagueMoved) state = setRank(state, leagueLevel(league.league));
@@ -2299,8 +2309,6 @@ async function game() {
     pips($("game-done-pips"));
     // One meter (v371): the league strip is the way to the boss, so it shows after every round but a bedtime one.
     $("game-league-strip").hidden = late || bossProgress(state).open;
-    $("game-league-delta").textContent = (lpDelta > 0 ? "+" : lpDelta < 0 ? "−" : "") + Math.abs(lpDelta) + " LP";
-    $("game-league-delta").dataset.tone = lpDelta >= 0 ? "right" : "seal";
     $("game-league-line").textContent = leagueLine(league.league, league.event);
     $("game-league-roundfill").style.width = leagueProgress(league.league) / LEAGUE_SPAN * 100 + "%";
     $("game-done-pace").hidden = !pace || late; $("game-done-paceline").textContent = pace;
