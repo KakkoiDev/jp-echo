@@ -83,7 +83,7 @@ test("cleaning: Tadoku's furigana lines and credits out, Aozora's ruby and notes
 test("the screens: a Menu item, New and Read, a reader with furigana and a way back; nothing private in the repository", () => {
   const html = src("../n2-mock.html"), js = src("../n2-mock.js");
   for (const id of ["game-shelf-open", "game-shelf-level", "game-shelf-tab", "game-shelf-list", "game-reader-text", "game-reader-mark", "game-reader-furigana"]) assert.ok(html.includes('id="' + id + '"'), id);
-  assert.ok(js.includes('["game-shelf", "reading"], ["game-reader", "reader"]'));
+  assert.ok(js.includes('["game-shelf", "reading"]') && js.includes('["game-reader", "reader"]'));
   assert.ok(js.includes("readingPanel(rankOf(readGame()))"), "opens on the player's level");
   assert.ok(js.includes("#game-reader-text p"), "a word in a text can go to the learning queue");
   assert.ok(src("../sw.js").includes('"./reading.js"'));
