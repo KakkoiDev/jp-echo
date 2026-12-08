@@ -15,7 +15,7 @@ import {grammarDeck, kanjiDeck, grammarFrequency, byKanjiFrequency, addStudy, re
 import {signposts} from "./n2-connectives.js";
 import {coachFor, roundPace, paceLine, paceAdvice, PACE, EXAM_DAY} from "./exam-coach.js";
 import {createLevels} from "./jlpt-levels.js";
-import {createSets, levelRows, SET_LEVELS, setLevel, heldOut} from "./jlpt-sets.js";
+import {createSets, levelRows, SET_LEVELS, setLevel, setForm, heldOut, promotionPaperIds} from "./jlpt-sets.js";
 import {officialIndex, isOfficial, officialLevel, officialYear, officialIds, officialPaper, officialPages, syncOfficial, readingTexts, readingCounts, bunproPoints, tatoebaWords} from "./official-papers.js";
 import {readingShelf, setRead, isRead, readMinutes} from "./reading.js";
 import {spokenWord,radioItems,examplesFromDecks,examplesFromSets,dayQueue,daySteps,chooseExample,radioEvent,DayPlayer,RECALL_PAUSES} from "./day-radio.js";
@@ -382,7 +382,7 @@ async function getPaper(id, version) {
     if (!set) throw new Error("This " + level + " paper is not on this device yet. Open Quick round once with a connection.");
     const key = id + "@" + edition, saved = await access("papers", "get", key);
     if (saved) return saved;
-    const paper = {id: key, book: id, level, title: level + " · " + String(Number(id.split("-").pop())).padStart(2, "0") + (set.theme ? " · " + set.theme : ""), edition, minutes: LEVEL_EXAM[level].minutes, questions: levelRows(set)};
+    const paper = {id: key, book: id, level, title: level + " · " + String(Number(id.split("-").pop())).padStart(2, "0") + (set.theme ? " · " + set.theme : ""), edition, practiceOnly: set.reviewStatus === "draft", minutes: LEVEL_EXAM[level].minutes, questions: levelRows(set)};
     await access("papers", "put", paper);
     return paper;
   }
@@ -1284,9 +1284,9 @@ async function game() {
     // Which levels have papers to sit: the rank only moves to one of these.
     // The real papers (official-papers.js), when the owner's private gist has them, come first at every level, and
     // give a level with no paper of Echo's (N1) its boss.
-    bossLevels = (await Promise.all(RANKS.map(async l => l === "N2" || officialIds(l).length || Object.keys((await gameSets.index(l))?.sets || gameSets.ready(l)?.sets || {}).length ? l : null))).filter(Boolean);
+    bossLevels = (await Promise.all(RANKS.map(async l => l === "N2" || officialIds(l).length || promotionPaperIds((await gameSets.index(l)) || gameSets.ready(l)).length ? l : null))).filter(Boolean);
     if (level === "N2") bossIds = bookIds.filter(id => realistic(id));
-    else { bossIds = Object.keys((await gameSets.index(level))?.sets || gameSets.ready(level)?.sets || {}); gameSets.keep(level).catch(() => {}); }
+    else { bossIds = promotionPaperIds((await gameSets.index(level)) || gameSets.ready(level)); gameSets.keep(level).catch(() => {}); }
     bossIds = [...officialIds(level), ...bossIds];
     pool = pools[0] || n2Pool; lower = pools[0] ? pools.slice(1).filter(Boolean).flat() : [];
     // Levels of word cards are played kanji first; N2, with its grammar and exam cards, as it always was.
@@ -1330,7 +1330,7 @@ async function game() {
     else if (m === "home" && pushedScreen) { pushedScreen = false; quietPop = true; history.back(); }
     // Each screen opens at its top (UX audit: Exam day opened scrolled past its back button after the Menu).
     root.scrollTop = 0; document.scrollingElement && (document.scrollingElement.scrollTop = 0);
-    if (tapped) hideTap(); closeMenu(); root.dataset.mode = m; $("game-rank").hidden = m !== "home"; if (m !== "done") { root.dataset.best = "false"; root.dataset.late = "false"; } if (m !== "review") root.dataset.held = "false"; for (const [id, on] of [["game-home", "home"], ["game-settings", "settings"], ["game-radio", "radio"], ["game-examday", "examday"], ["game-queue", "queue"], ["game-fixes", "fixes"], ["game-album", "album"], ["game-deck", "deck"], ["game-shelf", "reading"], ["game-reader", "reader"], ["game-play", "play"], ["game-review", "review"], ["game-done", "done"]]) $(id).hidden = m !== on; };
+    if (tapped) hideTap(); closeMenu(); root.dataset.mode = m; $("game-rank").hidden = m !== "home"; if (m !== "done") { root.dataset.best = "false"; root.dataset.late = "false"; } if (m !== "review") root.dataset.held = "false"; for (const [id, on] of [["game-home", "home"], ["game-settings", "settings"], ["game-radio", "radio"], ["game-examday", "examday"], ["game-queue", "queue"], ["game-fixes", "fixes"], ["game-album", "album"], ["game-deck", "deck"], ["game-shelf", "reading"], ["game-papers", "papers"], ["game-reader", "reader"], ["game-play", "play"], ["game-review", "review"], ["game-done", "done"]]) $(id).hidden = m !== on; };
   // The game's own settings, inside the game (owner, 26 Nov): leaving for
   // Echo's Settings pulled the player out of the app. They write the same
   // keys Echo's Settings does (jp-echo-settings), each on change.
@@ -1456,6 +1456,29 @@ async function game() {
   for (const b of $("game-shelf-level").querySelectorAll("button")) b.onclick = () => readingPanel(b.dataset.value);
   for (const b of $("game-shelf-tab").querySelectorAll("button")) b.onclick = () => { readingTab = b.dataset.value; setSeg("game-shelf-tab", readingTab); paintReading(); };
   $("game-shelf-open").onclick = () => readingPanel(rankOf(readGame()));
+  let papersRequest = 0;
+  async function papersPanel(level = rankOf(readGame())) {
+    const request = ++papersRequest;
+    mode("papers");
+    $("game-title").textContent = "Mock papers";
+    $("game-back").onclick = () => home();
+    setSeg("game-papers-level", level);
+    const list = $("game-papers-list"), lead = $("game-papers-lead");
+    lead.textContent = "Loading papers…";
+    list.replaceChildren();
+    const idx = level === "N2" ? {sets: themes} : (await gameSets.index(level)) || gameSets.ready(level);
+    if (request !== papersRequest || $("game-papers").hidden) return;
+    const entries = Object.entries(idx?.sets || {}).filter(([id]) => level === "N2" ? realistic(id) : setLevel(id) === level);
+    const full = entries.filter(([id]) => level === "N2" || setForm(id) === "boss").length;
+    lead.textContent = full + " full papers" + (idx?.practiceOnly ? " · practice drafts, not rank bosses" : "") + (entries.length ? "" : " · no papers available offline");
+    list.replaceChildren(...entries.map(([id, theme]) => {
+      const name = el("span", {lang:"ja", text:theme});
+      const meta = el("small", {text:idx?.practiceOnly ? "100 questions · draft" : "Mock paper"});
+      return el("a", {class:"qr-it qr-word-row", href:"?book="+encodeURIComponent(id)+"&from=papers"}, el("span", {class:"qr-tx"}, name, meta));
+    }));
+  }
+  $("game-papers-open").onclick = () => papersPanel(rankOf(readGame()));
+  $("game-papers-level").querySelectorAll("[data-level]").forEach(b => b.onclick = () => papersPanel(b.dataset.level));
   const furiganaOn = () => { try { return localStorage.getItem(READ_FURIGANA) !== "off"; } catch { return true; } };
   async function readText(t) {
     readingOpen = t;
@@ -2963,7 +2986,7 @@ async function exam() {
   const paper = await getPaper(year, saved?.paper);
   questions.push(...paper.questions);
   document.title = paper.title + " · JLPT " + (paper.level || "N2") + " · Echo";
-  if (paper.level) $("exam-level").textContent = "JLPT " + paper.level + " · mock exam";
+  if (paper.level) $("exam-level").textContent = "JLPT " + paper.level + (paper.practiceOnly ? " · practice draft" : " · mock exam");
   written = questions.findIndex(q => q.skill === 3);
   if (written < 0) written = questions.length;
   const firstPhase = written ? "written" : "listening";
@@ -2979,7 +3002,8 @@ async function exam() {
   }
   // The boss (Quick round): the real paper at half the time. It stays a boss
   // once started, and never counts as a standard sitting (checkpoint, chart).
-  if (state.phase === "ready" && params.get("boss") === "1" && (realistic(year) || levelSet)) state.boss = true;
+  if (paper.practiceOnly) state.boss = false;
+  else if (state.phase === "ready" && params.get("boss") === "1" && (realistic(year) || levelSet)) state.boss = true;
   // The setting of the day the boss began sets its written clock for the whole sitting (owner, 28 Nov: speed only).
   if (state.boss && !state.bossDifficulty) state.bossDifficulty = difficultyOf(settings.gameDifficulty);
   // A boss wears the game's look (owner's backlog, 27 Nov): one skin over the same screens and logic, as Day Radio has
@@ -3380,7 +3404,7 @@ async function exam() {
     // The pace the day needs (owner, 1 Dec), on any sitting whose written part has vocabulary.
     const vocab = questions.slice(0, written).some(q => [0, "Vocabulary"].includes(q.skill));
     $("intro-pace").hidden = !vocab; $("intro-pace").textContent = vocab ? paceLine(minutes("written")) : "";
-    $("intro-note").textContent = (state.boss ? "The real paper with the written section at " + bossShare() + ": " + minutes("written") + " min written, then listening at its own length (" + minutes("listening") + " min). It counts for your run, not for the checkpoint. " : "") + "Leaving keeps your answers. The timer keeps running, as it would in the hall, unless you pause it.";
+    $("intro-note").textContent = (paper.practiceOnly ? "Original practice draft; format checked, difficulty not independently calibrated. Not a rank boss. " : "") + (state.boss ? "The real paper with the written section at " + bossShare() + ": " + minutes("written") + " min written, then listening at its own length (" + minutes("listening") + " min). It counts for your run, not for the checkpoint. " : "") + "Leaving keeps your answers. The timer keeps running, as it would in the hall, unless you pause it.";
   }
 
   $("start").onclick = () => start(firstPhase);

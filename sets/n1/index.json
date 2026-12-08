@@ -1,0 +1,9 @@
+{
+  "level": "N1",
+  "edition": "2026-12-practice-r1",
+  "practiceOnly": true,
+  "sets": {
+    "n1-set-1": "情報と判断の仕組み",
+    "n1-set-2": "環境と技術の選択"
+  }
+}
