@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import vm from "node:vm";
 import {readFileSync, existsSync, readdirSync} from "node:fs";
-import {SET_LEVELS, LISTENING, READY_KEY, FORMS, blueprintOf, expectedRows, groupsOf, bossMinutes, heldOut, setLevel, setForm, setPath, createSets, levelRows, mixPaper} from "../jlpt-sets.js";
+import {SET_LEVELS, LISTENING, READY_KEY, FORMS, blueprintOf, expectedRows, groupsOf, bossMinutes, heldOut, setLevel, setForm, setPath, createSets, levelRows, mixPaper, promotionPaperIds} from "../jlpt-sets.js";
 import {validateLevelSet, validatePlan, levelProfile, cuesOf, OUTSIDE_KANJI} from "../tools/validate-level-set.mjs";
 import {execFileSync} from "node:child_process";
 import {alike, likeness, LIMIT} from "../tools/compare-level-sets.mjs";
@@ -307,4 +307,18 @@ test("the worker keeps a set once served, in its own cache, and never precaches 
   assert.equal((await get(file)).body, "https://echo.test" + file, "kept offline: a boss needs no network");
   assert.equal(network, before, "a kept set never asks the network");
   assert.ok((await get("/sets/n3/index.json")).ok, "the index falls back to its kept copy");
+});
+
+
+test("N1 practice drafts are complete but never promotion bosses", () => {
+  const idx = shipped("N1");
+  assert.equal(idx.practiceOnly, true);
+  assert.deepEqual(promotionPaperIds(idx), []);
+  assert.ok(Object.keys(idx.sets).length >= 2);
+  for (const id of Object.keys(idx.sets)) {
+    const paper = read("../sets/n1/" + idx.edition + "/" + id + ".json");
+    assert.equal(paper.reviewStatus, "draft");
+    assert.equal(paper.questions.length, 100);
+  }
+  assert.equal(promotionPaperIds(shipped("N5")).length, 10);
 });
