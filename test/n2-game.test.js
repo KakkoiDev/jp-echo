@@ -79,7 +79,9 @@ test("points reward speed hard, punish mistakes hard, and a blind guess always l
   // A blind guess among four, even instant: ¼ × 300 − ¾ × 200 < 0.
   assert.ok(.25 * 300 + .75 * -200 < 0);
   assert.equal(recallsMiss({target: ["word", "a", "b"]}, "right"), false, "picking right is not recalling");
-  assert.equal(recallsMiss({target: ["word", "a", "b"]}, "timeout"), true);
+  assert.equal(recallsMiss({target: ["word", "a", "b"]}, "timeout"), false, "a timeout measures speed, not a failed recall");
+  assert.equal(recallsMiss({target: ["word", "a", "b"]}, "wrong"), true);
+  assert.equal(recallsMiss({target: ["word", "a", "b"]}, "dontknow"), true);
 });
 
 test("the day counts toward 1,000, the ranking and chart follow, and the boss opens on a set not sat yet", () => {
@@ -128,8 +130,8 @@ test("Settings can open Echo straight on Quick round, once per launch, so Back s
 
 test("a flag stops the clock, names the question as shown, and in the review names the miss on screen", () => {
   const mock = src("../n2-mock.js"), html = src("../n2-mock.html");
-  assert.match(html, /id="game-flag" type="button" aria-label="Flag this question"/);
-  assert.match(html, /id="game-review-flag" type="button" aria-label="Flag this answer"/);
+  assert.match(html, /id="game-flag" type="button" aria-label="Flag incorrect content; skip this question"/);
+  assert.match(html, /id="game-review-flag" type="button" aria-label="Flag incorrect content"/);
   assert.match(mock, /const resume = reportPause\?\.\(\) \|\| null;\n  try \{ await reportSheet\(\); \} finally \{ resume\?\.\(\); \}/, "every report, head or card, pauses a timed screen");
   assert.match(mock, /extra: \{view: "game", kind: q\.kind, mondai: q\.mondai \|\| null, target: q\.target \|\| null, sentence: q\.sentence \|\| "", choices: q\.choices \|\| \[\], answer: q\.answer, picked: picked \?\? null,/);
   assert.match(mock, /if \(!\$\("game-review"\)\.hidden && misses\[reviewAt\]\) return cardOf\(misses\[reviewAt\]\.q, misses\[reviewAt\]\.picked\);/);
@@ -440,7 +442,7 @@ test("the game follows the boards (Blitz on washi): tokens, clock, head, cards, 
   assert.match(css, /\.qr-btn\{[^}]*height:72px;border-radius:22px/, "board 6: Next round, 72 px");
   assert.match(css, /\.qr-next\{flex:1;height:52px;border-radius:14px;border:0;background:var\(--sumi\)/, "board 5: Next, ink");
   assert.match(css, /\.tp-hero\{width:96px;height:96px;border:0;margin:14px auto 0;background:var\(--sumi\)/, "board 14 F: the listen card's hero disc");
-  assert.match(html, /class="qr-ib qr-q" id="game-flag"/); assert.match(mock, /toast\("Flagged, saved as shown", "no points"\)/);
+  assert.match(html, /class="qr-ib qr-q" id="game-flag"/); assert.match(mock, /toast\("Flagged for content review", "no points"\)/);
   // Measured against the boards at 375 px (v280): Home's four states, the loop, the review, the round end, board 11.
   assert.match(css, /\.n2-game\[data-mode=home\] \.qr-hd,[^{]*\{padding-bottom:8px;min-height:64px\}/, "boards 1, 11: a 64 px head outside the loop");
   assert.match(css, /\.qr-run \.qr-chip,\.qr-rk \.qr-chip\{height:28px;padding:0 12px;border-radius:14px;font-size:12px/, "board 1: Home chips are 28 px");

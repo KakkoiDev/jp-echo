@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {bunproCards, withTatoeba, BUNPRO_PER_POINT} from "../n2-game.js";
-import {bunproSentence} from "../tools/example-sentences.mjs";
+import {bunproSentence, hasBunproSentences} from "../tools/example-sentences.mjs";
 import {pickSentences} from "../tools/example-sentences.mjs";
 
 const src = p => readFileSync(new URL(p, import.meta.url), "utf8");
@@ -53,4 +53,11 @@ test("Settings → Sync now: the new version, the progress and the private gist 
   assert.ok(handler.includes("checkUpdate(true)") && handler.includes("autoSync.syncNow()") && handler.includes("syncOfficial({token, home: gistSettings().gist, force: true})") && handler.includes("gistSettings().token"));
   assert.ok(handler.includes("syncState().lastError"), "a joined sync's error is shown, never \"progress synced\"");
   assert.ok(handler.indexOf("applyUpdate()") > 0, "a waiting version is applied: the person asked for it");
+});
+
+test("empty or corrupt Bunpro entries are retried rather than considered cached", () => {
+  assert.equal(hasBunproSentences(null), false);
+  assert.equal(hasBunproSentences({sentences: []}), false);
+  assert.equal(hasBunproSentences({sentences: [{}]}), false);
+  assert.equal(hasBunproSentences({sentences: [{ja: "これは本です。", gap: "これは（　）。", answer: "本です"}]}), true);
 });

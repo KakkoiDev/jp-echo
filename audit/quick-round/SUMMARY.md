@@ -16,8 +16,8 @@ Built by `node tools/build-game-audit.mjs` from the code the game runs. Do not e
 | affix | Word part | 5 | 190 | questions/affix.jsonl |
 | partgap | Word part · fill the gap | 6 | 190 | questions/partgap.jsonl |
 | link | Connective | 3 | 35 | questions/link.jsonl |
-| exam | Exam question | 4–8 | 798 | questions/exam.jsonl |
-| **all** | | | **6,854** | |
+| exam | Exam question | 4–8 | 813 | questions/exam.jsonl |
+| **all** | | | **6,869** | |
 
 Exam and connective questions count every set from 02 to 18 as sat. In the game, only sets the learner has sat are used; sets 19 and 20 are never used. Exam questions are written sections only (言語知識 問題1–5, 7); connective questions are practice and score nothing.
 
@@ -29,6 +29,6 @@ Exam and connective questions count every set from 02 to 18 as sat. In the game,
 - data/kanji.tsv: 1036 kanji used in the N2 words, with readings and the words using each
 - data/connectives.tsv: 35 connectives with their job (planned connective cards)
 - data/connective-passages.tsv: 338 connective excerpts as the game used to ask them (out of the rounds since 27 Nov; the connective is asked on its own)
-- data/excluded.tsv: 40 items left out of the game until fixed, with reasons
+- data/excluded.tsv: 25 items left out of the game until fixed, with reasons
 - data/accepted-readings.tsv: readings never offered as wrong, and keys changed to match what Echo teaches
-- data/exam-questions.tsv: 798 authored short exam questions
+- data/exam-questions.tsv: 813 authored short exam questions

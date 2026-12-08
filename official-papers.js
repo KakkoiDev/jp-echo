@@ -45,7 +45,7 @@ const headers = token => ({accept: "application/vnd.github+json", "x-github-api-
 // still in the cache, is not downloaded again: after the first sync a Sync now costs a few small requests.
 export async function syncOfficial({token, home = "", force = false, now = Date.now(), fetchImpl = globalThis.fetch?.bind(globalThis), store = deviceStore(), caches = globalThis.caches} = {}) {
   const index = officialIndex(store);
-  if (!token || !fetchImpl) return {...index, changed: false, reason: "no sync token on this device"};
+  if (!fetchImpl || (!token && !index.gist && !parseGistId(home))) return {...index, changed: false, reason: "no sync token or known private gist on this device"};
   // An index saved before the reading files existed (v373) is looked at again at once, and downloaded whole: the
   // hourly wait and the unchanged-gist check kept the Reading page from ever appearing (owner, 8 Dec).
   const old = index.checked && (!index.reading || !index.sentences);
@@ -56,7 +56,7 @@ export async function syncOfficial({token, home = "", force = false, now = Date.
   const get = async u => { const r = await fetchImpl(u, {headers: headers(token), cache: "no-store"}); return r.status === 401 ? fetchImpl(u, {headers: headers(""), cache: "no-store"}) : r; };
   let gist = null, seen = 0, refused = 0;
   try {
-    for (let page = 1; page <= 10 && !gist; page++) {
+    for (let page = 1; token && page <= 10 && !gist; page++) {
       const r = await fetchImpl(GIST_API + "/gists?per_page=100&page=" + page, {headers: headers(token), cache: "no-store"});
       if (!r.ok) { refused = r.status; break; }
       const list = await r.json();

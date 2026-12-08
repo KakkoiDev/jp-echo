@@ -50,6 +50,7 @@ n2-set-3#10	3	来月、衆議院の（　）選挙が行われる予定だ。	�
 n2-set-3#11	3	彼は会議でいつも楽観（　）を述べ、周りを安心させる。	説	論	観	性	2	楽観論 = an optimistic view; ～論 forms 'theory/argument' nouns that take を述べる.
 n2-set-3#12	3	子どもの成長（　）には、十分な睡眠と栄養が欠かせない。	期	時	代	年	1	成長期 = growth period; ～期 marks a stage. 成長時 and 成長代 are not used.
 n2-set-3#13	4	この資料は、許可なく（　）することを禁止します。	描写	映写	複写	複数	3	複写 = copying a document; 描写 is depiction and 映写 is projecting film.
+n2-set-3#14	4	服を選ぶときは、色の（　）を考えるようにしている。	掛け合い	付き合い	張り合い	組合せ	4	組合せ is a colour combination. 掛け合い is an exchange, 付き合い a relationship, and 張り合い competition or motivation.
 n2-set-3#15	4	観光客の（　）で、町の道路はいつも混雑している。	激励	激増	激動	増築	2	激増 = sharp increase; 激励 is encouragement, 増築 is building an extension.
 n2-set-3#16	4	長い文章は、意味のまとまりごとに（　）読むと分かりやすい。	打ち切って	区切って	締め切って	切り捨てて	2	区切る = to divide into sections; 打ち切る means to stop altogether.
 n2-set-3#17	4	レジの前で、かばんから財布を（　）、料金を払った。	取り出して	取り上げて	取り消して	取り込んで	1	取り出す = to take out of a container; 取り上げる is to confiscate or take up a topic.
@@ -66,6 +67,7 @@ n2-set-3#32	7	あの真面目な彼が無断で会社を休むなんて、あり
 n2-set-3#33	7	駅で財布を落としたが、（　）親切な人が交番に届けてくれた。	あいにく	せっかく	幸い	いっそ	3	幸い = fortunately; あいにく introduces bad luck.
 n2-set-3#34	7	部長が君にだけ厳しく注意するのは、君に期待しているから（　）。	にかぎらない	にほかならない	にこしたことはない	どころではない	2	からにほかならない = it is precisely because; the others don't attach to から this way.
 n2-set-3#35	7	この番組は教育（　）好ましくないとして、子どもに見せない親もいる。	下	中	際	上	4	Noun + 上 = from the standpoint of: 教育上好ましくない.
+n2-set-3#36	7	この会社では、遅刻する場合は始業前に電話で連絡する（　）。	ことにすぎない	ことになる	ことになっている	ことがある	3	ことになっている expresses an established rule; ことになる expresses a decision or resulting arrangement, and ことがある means something happens sometimes.
 n2-set-3#37	7	近所の人が車で送ってくれたので、タクシーを呼ば（　）。	ずにはいられなかった	ざるを得なかった	ずにおかなかった	ずに済んだ	4	ずに済む = got by without doing; the lift made a taxi unnecessary.
 n2-set-3#38	7	人口の増加（　）、住宅の不足が深刻になっている。	に先立ち	に伴い	に反して	に沿って	2	に伴い links two changes happening together.
 n2-set-3#39	7	展示会は、東京、大阪（　）名古屋の三会場で開かれる。	および	または	それとも	ないし	1	および = and; 三会場 requires all three, so 'or' forms don't fit.
@@ -135,6 +137,7 @@ n2-set-5#23	5	隣の部屋が【騒がしくて】、なかなか眠れない。
 n2-set-5#24	5	駅前の通りには、小さな【店屋】が並んでいる。	家	工場	事務所	店	4	店屋 is an old-fashioned word for a shop.
 n2-set-5#30	7	予想していた千人を少し上回り、会場には千人（　）の観客が集まった。	弱	足らず	頃	強	4	Number＋強 means slightly more than, which matches 上回り; 弱 and 足らず mean slightly fewer.
 n2-set-5#31	7	たとえ明日雨が降った（　）、試合は予定どおり行われる。	としたら	とすれば	とあって	としても	4	たとえ…としても means 'even if'; としたら and とすれば are conditionals that do not pair with たとえ.
+n2-set-5#32	7	引っ越しのときは、友人に（　）手伝ってもらって、本当に助かった。	何から何まで	何一つ	何もかもが	何者でもない	1	何から何まで means absolutely everything. 何一つ normally needs a negative; 何もかもが cannot modify 手伝ってもらう here, and 何者でもない means being a nobody.
 n2-set-5#33	7	霧が晴れてきて、山の上から遠くの海が（　）見えた。	単に	僅かに	せめて	決して	2	僅かに見えた means it was just barely visible; 決して requires a negative.
 n2-set-5#34	7	そんなに無理をしていたら、体を壊し（　）よ。	かねる	っこない	そうもない	かねない	4	Stem＋かねない warns that something bad could happen; かねる means one cannot do it, and っこない denies the possibility.
 n2-set-5#35	7	寒くなるとは聞いていたが、（　）今朝の寒さは厳しかった。	それにしても	それとも	そのため	それどころか	1	それにしても means 'even so': the cold was harsher than the forecast suggested.
@@ -174,6 +177,7 @@ n2-set-6#31	7	地元の人々の声（　）、駅前に無料の休憩所が設
 n2-set-6#32	7	隣の部屋から、（　）楽しそうな話し声が聞こえてくる。	なにも	なにやら	なにしろ	なんとか	2	なにやら means 'somehow, something or other' for an unclear impression; なにも needs a negative.
 n2-set-6#33	7	今夜はうちでカレーを作る？（　）、外で食べる？	それに	そのうえ	それとも	それで	3	それとも offers an alternative in a question; それに and そのうえ add, それで gives a result.
 n2-set-6#34	7	親は良かれと思って言っているのだろうが、子ども（　）うるさいだけかもしれない。	にかけては	にしては	に限って	にしたら	4	にしたら means 'from the child's point of view'; にしては means 'for a child', which breaks the sense.
+n2-set-6#35	7	来週の面接のことが気になって（　）。	たまる	ならない	しかない	かぎる	2	気になってならない means the speaker cannot help worrying. たまる is not the idiom てたまらない; しかない and かぎる do not fit this construction.
 n2-set-6#36	7	この作家の初期の作品には、読む人の心を強く動かす（　）。	ものがある	ほかない	ことになる	わけにはいかない	1	ものがある expresses the speaker's strong sense that something has a certain quality.
 n2-set-6#37	7	天気予報（　）、週末は二日とも一日中よく晴れた。	に基づいて	に反して	によって	に沿って	2	に反して means 'contrary to' the forecast; に沿って would mean the weather followed it.
 n2-set-6#38	7	川（　）、桜並木が二キロほど続いている。	にわたって	に応じて	に沿って	について	3	川に沿って means along the river; にわたって attaches to spans like 二キロ, not to 川.
@@ -196,6 +200,7 @@ n2-set-7#12	3	夜は冷えるので、（　）着を一枚持っていったほ
 n2-set-7#13	4	会議は三時からだと（　）して、一時間も早く来てしまった。	思いやり	言い訳	勘違い	心当たり	3	勘違い is mistakenly believing something, which explains arriving early.
 n2-set-7#14	4	アンケートの（　）が多すぎて、全部答えるのに三十分もかかった。	項目	目次	条件	種目	1	項目 are the items of a questionnaire; 種目 are events in sport.
 n2-set-7#15	4	（　）二時を過ぎても、隣の部屋から大きな音楽が聞こえてきて眠れなかった。	日中	夕方	深夜	正午	3	深夜二時 is 2 a.m., when one is trying to sleep.
+n2-set-7#16	4	夫婦で（　）を分担し、毎朝交代で子どもを保育園に送っている。	育児	成長	発育	就職	1	育児 means childcare, including taking children to nursery. 成長 and 発育 mean growth; 就職 means finding employment.
 n2-set-7#17	4	買ってきた本棚を説明書どおりに（　）たら、ねじが一本余ってしまった。	建て直し	組み立て	組み合わせ	積み立て	2	Furniture is assembled: 組み立てる. 積み立てる is saving money.
 n2-set-7#18	4	彼女は何も言わずに、じっと私の顔を（　）。	見かけた	見合わせた	見逃した	見詰めた	4	じっと…見詰める means to gaze steadily; 見かける is to catch sight of.
 n2-set-7#19	4	お客様がいらっしゃったら、二階の（　）室にご案内してください。	接続	応援	応答	応接	4	応接室 is a reception room for visitors.
@@ -225,6 +230,7 @@ n2-set-8#5	2	寒さで【くちびる】が乾いて、ひび割れてしまっ�
 n2-set-8#6	2	暑いので、【ひかげ】で少し休んでから出発しよう。	火陰	日険	日隠	日陰	4	ひかげ (shade) is 日陰. 険 and 隠 look similar to 陰, and 火 is fire, not sun.
 n2-set-8#7	2	料理中は窓を開けて【かんき】をしてください。	換気	喚気	換起	寒気	1	Opening a window is 換気 (ventilation, changing the air). 寒気 is cold air; 喚 and 起 are look-alike or same-sound traps.
 n2-set-8#8	2	非常口へ続く【つうろ】に荷物を置かないでください。	通道	通路	通露	痛路	2	つうろ (passageway) is 通路. 露 is a same-sound look-alike; 痛 and 道 are wrong characters.
+n2-set-8#9	2	調査の結果は、来週市のホームページで【こうひょう】される予定だ。	好評	講評	公表	公評	3	公表 means making information public. 好評 means a favourable reception, 講評 an evaluative commentary, and 公評 is not the usual word for releasing survey results.
 n2-set-8#10	3	彼の話には人を動かす説得（　）がある。	心	感	率	力	4	説得力 means persuasiveness, the power to convince. 説得心, 説得感 and 説得率 are not words that fit here.
 n2-set-8#11	3	冬は部屋が乾燥するので、加湿（　）を買った。	器	具	品	材	1	加湿器 is a humidifier; ～器 marks a device. 具, 品 and 材 do not combine with 加湿.
 n2-set-8#12	3	高校野球の応援（　）が、スタンドで声をそろえていた。	団	界	層	群	1	応援団 is a cheering squad; ～団 marks an organised group. ～界 is a field/world and ～層 a social stratum.
@@ -248,6 +254,7 @@ n2-set-8#34	7	昨日あまり寝ていないので、眠く（　）。	ては�
 n2-set-8#35	7	子ども（　）、大人がこんな簡単なルールを守れないなんて信じられない。	ならともかく	はもとより	に限って	だからこそ	1	Aならともかく、B means A might be excusable, but B is not. はもとより would say children of course cannot keep the rule too, which is not the meaning.
 n2-set-8#36	7	今日は朝から雨が降っていて、（　）電車まで止まってしまった。	それとも	おまけに	ところが	すなわち	2	おまけに adds another bad thing on top, matching まで. ところが introduces a contrast, and それとも offers alternatives.
 n2-set-8#37	7	思わ（　）ところで、昔の友人に会った。	ぬ	ず	まい	ずに	1	思わぬ is the literary negative modifying a noun: an unexpected place. ず and ずに cannot modify ところ, and まい expresses intention.
+n2-set-8#38	7	日本の四つの季節（　）、どれが一番好きですか。	にとって	に加えて	のうちで	に対して	3	のうちで selects a member of a set. にとって gives a standpoint, に加えて adds something, and に対して marks a relation or contrast.
 n2-set-8#39	7	「必ず合格する」とみんなに言ってしまった（　）、今さら諦めるわけにはいかない。	反面	くせに	わりに	手前	4	手前 means because of how it would look, having already said so. くせに criticises someone; 反面 and わりに express contrast.
 n2-set-8#40	7	料理教室に申し込んだ（　）、仕事が忙しくてまだ一度も行けていない。	ものの	ものだから	ものなら	ものか	1	ものの means although: I signed up, but have not gone. ものだから gives a reason and ものなら a hypothetical.
 n2-set-8#41	7	「遅れてすみません。道が混んでいた（　）。」	ことですから	わけですから	はずですから	ものですから	4	ものですから gives a personal excuse when apologising. はずですから expresses expectation and ことですから a judgment about someone's nature.
@@ -288,6 +295,7 @@ n2-set-9#39	7	こんな寒い日に半袖で出かけたら、かぜをひく（
 n2-set-9#40	7	少し高いが、買え（　）。ただ、今すぐ必要かどうか考えたい。	ないことにする	なくはない	ずにはいられない	ないではいられない	2	買えなくはない means it is not impossible to buy. ずにはいられない means one cannot help doing, which does not match the hesitation.
 n2-set-9#41	7	友人（　）、今の会社の社長と知り合った。	をめぐって	をこめて	を通じて	をもとに	3	Nを通じて means through or via a person. をめぐって means concerning (a dispute), and をもとに means based on.
 n2-set-10#0	1	祖父は山あいの【農村】で生まれ育った。	のうむら	のそん	のうそん	のうぞん	3	農村 is read のうそん (on-reading 村=そん). のうむら mixes in the kun-reading; のそん drops the long vowel.
+n2-set-10#1	1	父は最近【白髪】が増えたことを気にしている。	しろが	しらかみ	しろかみ	しらが	4	白髪 is commonly read しらが in this everyday context; はくはつ is another valid reading, not offered here. The other choices are not standard readings of this word.
 n2-set-10#2	1	工場の【煙突】から白い煙が出ている。	えんつき	けむとつ	えんどつ	えんとつ	4	煙突 is えんとつ. えんどつ adds false voicing; けむとつ uses the kun-reading of 煙.
 n2-set-10#3	1	写真のデータを【圧縮】してから送った。	あつしゅく	あっしょく	あっしゅく	あっじゅく	3	圧縮 is あっしゅく with the small っ. あつしゅく misses the っ; あっしょく changes the vowel.
 n2-set-10#4	1	祭りでは地元の【民謡】に合わせて踊る。	みんよ	みんよう	みんゆう	びんよう	2	民謡 is みんよう. みんよ drops the long vowel; みんゆう confuses 謡 with 遊.
@@ -370,12 +378,14 @@ n2-set-12#6	2	このスープは濃いので、お湯で【うすめる】と飲
 n2-set-12#7	2	春になると、祖父は朝早くから畑を【たがやす】。漢字で書くとどれか。	耕す	培す	拓す	栽す	1	耕す is to till a field. 培う, 拓く and 栽培 share the farming idea, but none of them is read たがやす.
 n2-set-12#8	2	昔はこの【いど】でくんだ水で、野菜を洗っていたそうだ。漢字で書くとどれか。	井土	居戸	囲戸	井戸	4	井戸 is a water well; the other spellings swap in kanji with the same sounds.
 n2-set-12#9	2	駅の東口の【かいさつ】を出たところで待っています。漢字で書くとどれか。	改札	開札	改察	改冊	1	改札 is the ticket gate. 開札 (opening bids) is a real word but not at a station.
+n2-set-12#10	3	この作業が終わったら、（　）休みしましょう。	全	連	一	長	3	一休み（ひとやすみ） is the fixed expression for taking a short break. None of the other choices forms that expression.
 n2-set-12#11	3	夏休みに、家族で京都へ二（　）三日の旅行に行った。	宿	泊	夜	晩	2	二泊三日 (two nights, three days) is the fixed counter for overnight stays; 晩 and 夜 do not form this set phrase.
 n2-set-12#12	3	佐藤さんは三人姉妹の次（　）で、姉と妹にはさまれて育った。	姉	娘	嬢	女	4	次女 means second daughter; 女 is the suffix used for 長女, 次女, 三女.
 n2-set-12#13	4	冷蔵庫が（　）だったので、帰りにスーパーに寄った。	手薄	余分	空っぽ	退屈	3	空っぽ means completely empty. 手薄 is 'short-handed' and is used of staff or defences, not a fridge.
 n2-set-12#14	4	物価が上がり、（　）にかかる基本的な費用が家計を苦しめている。	冠婚葬祭	喜怒哀楽	起承転結	衣食住	4	衣食住 (clothing, food, housing) are the basic costs of living. The others are weddings and funerals, emotions, and story structure.
 n2-set-12#15	4	会社を辞めようとしたが、上司に強く（　）、もう一年働くことにした。	引き止められ	取り消され	追い越され	見逃され	1	引き止める means to persuade someone to stay, which is why he worked one more year.
 n2-set-12#16	4	報告書は決められた（　）で作成し、金曜日までに提出してください。	体系	形式	姿勢	規模	2	決められた形式で作成する means writing in the prescribed format; 体系 is a system of knowledge.
+n2-set-12#17	4	この倉庫の温度は、一年中（　）に保たれている。	一定	均等	平等	一斉	1	一定に保つ means keeping a constant level over time. 均等 concerns even distribution, 平等 equality, and 一斉 means all at once.
 n2-set-12#18	4	リンゴが木から落ちるのは、自然の（　）に従っているからだ。	規則	法則	方針	条例	2	自然の法則 is a law of nature. 規則 and 条例 are rules people make.
 n2-set-12#19	4	この機械は（　）な専門知識がなければ扱えない。	高級	高価	高層	高度	4	高度な知識 means advanced knowledge. 高級 is luxury, 高価 expensive and 高層 high-rise.
 n2-set-12#20	5	【知人】の紹介で、今の会社に入った。意味が最も近いものはどれか。	親戚	先輩	知り合い	恩人	3	知人 is an acquaintance: 知り合い.
@@ -432,6 +442,7 @@ n2-set-13#38	7	選考の結果は、後日メール（　）お知らせいた�
 n2-set-13#39	7	試験は終わったが、結果（　）、なかなか眠れなかった。	に気がついて	が気に入って	が気になって	を気にせず	3	結果が気になる means to be anxious about the results.
 n2-set-13#40	7	調査の結果から、事故の原因は運転手の不注意だった（　）。	と考えさせる	と考えようがない	と考えたものだ	と考えられる	4	と考えられる states a reasoned conclusion from the evidence.
 n2-set-13#41	7	「田中さん、一人で全部終わらせたんですか。」「ええ、（　）ベテランですね。」	さすが	せめて	いくら	まさか	1	さすが praises a result that matches someone's reputation.
+n2-set-14#0	1	週末は、テレビで【相撲】の中継を見るのが楽しみだ。	すもお	すもう	そうぼく	しょうぼく	2	相撲 is read すもう. すもお is a long-vowel spelling error; そうぼく and しょうぼく are incorrect readings.
 n2-set-14#1	1	お電話でご注文を【承る】のは、午後六時までです。読み方はどれか。	うけとまわる	うけたまわる	うけたもうる	たまわる	2	承る is read うけたまわる, the humble verb for receiving an order; たまわる is a different verb (賜る).
 n2-set-14#2	1	非常用に、水と【缶詰】を一週間分買っておいた。読み方はどれか。	かんずめ	かんづめ	かんつめ	がんづめ	2	缶詰 is かんづめ: 詰め becomes づめ by rendaku, so ず and unvoiced つ are traps.
 n2-set-14#3	1	旅行かばんに【寝間着】を入れるのを忘れた。読み方はどれか。	ねまき	ねまぎ	しんまき	ねあいぎ	1	寝間着 is ねまき, sleepwear; 着 here is unvoiced き, and しん is the on-reading of 寝.
@@ -442,6 +453,7 @@ n2-set-14#7	2	この町には、物を運ぶために作られた古い【うん
 n2-set-14#8	2	初めて行く場所なので、駅からの【みちじゅん】を確認しておいた。	道巡	路順	道順	道純	3	道順 is the route to follow; 巡 looks related in meaning but is not used in this word.
 n2-set-14#9	2	小学二年生で【かけざん】の九九を覚えた。	架け算	賭け算	掛け算	欠け算	3	掛け算 is multiplication; 架ける, 賭ける and 欠ける share the reading かける but not the meaning.
 n2-set-14#10	3	健康のために、（　）カロリーの食品を選ぶようにしている。	低	少	薄	軽	1	低カロリー is the fixed compound for low-calorie; 少 and 軽 fit the meaning but do not form the word.
+n2-set-14#11	3	21世紀の現在、この発見は（　）世紀最大のものだと言われている。	今	昨	毎	翌	1	今世紀 means the current century. 昨、毎 and 翌 form expressions such as 昨年、毎年、翌年, but not the normal expression for the current century.
 n2-set-14#12	3	昔から、十五（　）の月を見ながら団子を食べる習慣がある。	晩	宵	夕	夜	4	十五夜 is the full-moon night, with 夜 read や as a suffix; 晩 and 宵 do not combine with 十五.
 n2-set-14#13	4	新入社員は、四月の一か月間、本社で（　）を受けることになっている。	修正	研究	研修	視察	3	研修を受ける is job training for new staff; 研究 is research, not something one receives.
 n2-set-14#14	4	会議が予定より（　）、最終電車に間に合わなかった。	長引いて	引き延ばして	長続きして	差し支えて	1	長引く is intransitive and means to drag on; 引き延ばす is transitive and 長続き is used for habits that last.
@@ -517,6 +529,7 @@ n2-set-16#9	2	冷凍食品は十分に【かねつ】してからお召し上が
 n2-set-16#10	3	留学生が多く、国際（　）豊かなキャンパスだ。	型	色	状	的	2	国際色豊か is the set phrase 'rich in international flavour'; 国際的 would need な and cannot take 豊か this way.
 n2-set-16#11	3	約束を破って謝りもしないとは、とうてい許し（　）行為だ。	がたい	ぎみ	かねない	っぽい	1	とうてい calls for impossibility: 許しがたい 'impossible to forgive'. 許しかねない means 'might forgive'.
 n2-set-16#12	3	説明会の参加者は、合計三十（　）だった。	件	名	員	席	2	名 counts people formally (三十名); 件 counts cases, 席 seats.
+n2-set-16#13	4	本棚が届いたので、待ちきれず、その日のうちに（　）組み立ててみた。	未だに	一段と	早速	一向に	3	早速 means promptly, without delay, matching the speaker's impatience and same-day action. 一段と means even more, 未だに means still, and 一向に normally occurs with a negative.
 n2-set-16#14	4	彼は先輩の厳しい助言も（　）に受け入れるので、上達が早い。	素直	豊富	乱暴	頑固	1	素直に受け入れる means to accept without resistance, which explains fast progress.
 n2-set-16#15	4	会議の間、彼は（　）時計を気にしていて、話を聞いていなかった。	当分	唯一	一斉に	始終	4	始終 means constantly, from start to finish; 一斉に needs several people acting at once.
 n2-set-16#16	4	台風の影響で海が（　）いるため、島へ行く船は欠航した。	壊れて	外れて	崩れて	荒れて	4	海が荒れる is the collocation for rough seas.
@@ -558,7 +571,9 @@ n2-set-17#14	4	暑い日だったので、子どもたちは次々にプール�
 n2-set-17#15	4	父は風船を大きく（　）、子どもに渡した。	張って	伸ばして	膨らまして	広げて	3	風船を膨らます is to blow up a balloon.
 n2-set-17#16	4	ゼリーが冷蔵庫で十分に（　）から、皿に出してください。	固まって	詰まって	縮んで	締まって	1	Jelly sets: 固まる.
 n2-set-17#17	4	彼女はどんな客にも笑顔で（　）ので、店での評判がいい。	交わる	当たる	触れる	接する	4	客に接する is to deal with customers; 客に当たる means to take it out on them.
+n2-set-17#18	4	炊きたてのご飯を茶わんに（　）。	積んだ	焼いた	盛った	注いだ	3	ご飯を茶わんに盛る means serving rice into a bowl. 積む means pile or load, 焼く means bake or grill, and 注ぐ means pour.
 n2-set-17#19	4	（　）二番線に、東京行きの電車がまいります。	今にも	間もなく	今さら	すでに	2	間もなく is the announcement word for 'shortly'; 今にも needs 〜そうだ.
+n2-set-17#20	5	この美術館は、【平日】はあまり混んでいない。	祝日	土日や祝日ではない日	土曜日と日曜日	毎日	2	In this context 平日 means days other than weekends and public holidays.
 n2-set-17#21	5	故郷を離れてから、長い【月日】が流れた。	景色	季節	時間	距離	3	月日が流れる means time passes.
 n2-set-17#22	5	弟は漢字のテストで【満点】を取った。	クラスで一番になった	半分しかできなかった	合格点ぎりぎりだった	一つも間違えなかった	4	満点 is a perfect score, not necessarily first place.
 n2-set-17#23	5	請求書を見て、思わず【溜息】をついた。	深く息を吐いた	大きな声を出した	せきをした	うそを言った	1	溜息をつく is to sigh; うそをつく is the collocation trap.

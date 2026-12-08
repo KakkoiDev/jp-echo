@@ -128,21 +128,8 @@ export const EXCLUDED = Object.freeze({
   "g:しかしながら": "overlaps other patterns' meanings", "g:のも当然だ": "overlaps other patterns' meanings",
   "g:-てこそ": "overlaps other patterns' meanings", "g:かねない": "overlaps ないこともない and others",
   // Authored exam questions with a defensible distractor or a doubtful explanation.
-  "e:n2-set-3#14": "色の割合: a distractor is defensible",
-  "e:n2-set-3#36": "ことにしている with a company policy: stem needs strengthening",
-  "e:n2-set-5#32": "何かにつけ: a distractor is defensible",
-  "e:n2-set-6#35": "気になっていけない: explanation needs correction",
-  "e:n2-set-8#38": "について: a distractor is defensible",
   "e:n2-set-9#2": "keys しっき while Echo teaches しっけ for this sense",
-  "e:n2-set-10#1": "白髪: しらが / はくはつ variants",
-  "e:n2-set-12#10": "小休み: distractor and explanation",
-  "e:n2-set-12#17": "同一: a distractor is defensible",
-  "e:n2-set-14#0": "大相撲: highlight",
-  "e:n2-set-14#11": "本世紀: a distractor is defensible",
-  "e:n2-set-16#13": "徐々に: the claim about 未だに is unsupported",
   // Re-audit (v276): authored prompts to review before they score again.
-  "e:n2-set-7#16": "re-audit: prompt to review", "e:n2-set-8#9": "re-audit: prompt to review",
-  "e:n2-set-17#18": "re-audit: prompt to review", "e:n2-set-17#20": "re-audit: prompt to review",
 });
 
 // The levels whose Quick round cards have been audited and may score. Cards of

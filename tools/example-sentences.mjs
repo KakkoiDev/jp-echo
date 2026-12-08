@@ -33,13 +33,18 @@ export function bunproSentence(q = {}) {
 const keyed = (o, plain) => Array.isArray(o) ? o.map(a => ({text: plain(a)})).filter(a => a.text)
   : Object.entries(o || {}).map(([k, v]) => ({text: plain(k), why: plain(v?.en || "")})).filter(a => a.text);
 
-async function bunpro() {
+// Empty cache entries are not successful downloads; retry them on the next run.
+export function hasBunproSentences(value) {
+  return Array.isArray(value?.sentences) && value.sentences.some(s => s?.ja && s?.gap && s?.answer);
+}
+async function bunpro({only = null} = {}) {
   const d = join(raw, "bunpro"); mkdirSync(d, {recursive: true});
   const points = json(join(root, "tools", "bunpro-grammar.json"));
   let got = 0;
   for (const p of points) {
+    if (only !== null && p.order !== only) continue;
     const file = join(d, String(p.order).padStart(4, "0") + ".json");
-    if (existsSync(file)) continue;
+    if (existsSync(file)) { try { if (hasBunproSentences(json(file))) continue; } catch {} }
     let page = null;
     for (let i = 0; i < 3 && !page; i++) {
       try { const r = await fetch("https://bunpro.jp/grammar_points/" + p.slug, {headers: {"user-agent": "Mozilla/5.0"}}); if (r.ok) page = await r.text(); else if (r.status === 404) break; } catch {}
@@ -47,8 +52,10 @@ async function bunpro() {
     }
     const data = page && /<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/.exec(page);
     if (!data) { console.log("missing", p.order, p.title); continue; }
-    const pp = JSON.parse(data[1]).props?.pageProps || {};
+    let pp;
+    try { pp = JSON.parse(data[1]).props?.pageProps || {}; } catch { console.log("invalid page", p.order, p.title); continue; }
     const sentences = (pp.included?.studyQuestions || []).map(bunproSentence).filter(Boolean);
+    if (!hasBunproSentences({sentences})) { console.log("no sentences", p.order, p.title); continue; }
     writeFileSync(file, JSON.stringify({order: p.order, title: p.title, level: p.level, meaning: pp.reviewable?.meaning || p.hint || "",
       structure: pp.reviewable?.casual_structure || "", sentences}));
     if (++got % 25 === 0) console.log("bunpro", got, p.title);
@@ -135,7 +142,11 @@ async function push() {
 }
 
 const cmd = process.argv[2], main = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
-if (main && cmd === "bunpro") await bunpro();
+if (main && cmd === "bunpro") {
+  const arg = process.argv[3];
+  if (arg !== undefined && !/^[1-9]\d*$/.test(arg)) throw new Error("Usage: bunpro [order]");
+  await bunpro({only: arg === undefined ? null : Number(arg)});
+}
 else if (main && cmd === "tatoeba") await tatoeba();
 else if (main && cmd === "build") await build();
 else if (main && cmd === "push") await push();
