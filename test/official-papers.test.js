@@ -95,3 +95,10 @@ test("a token GitHub refuses still reaches the private gist: the progress gist p
   assert.equal(again.reason, "unchanged", "the id is kept: no pointer needed again");
   assert.ok(!calls.some(([u]) => u.includes("aaaabbbbccccddddeeee12")));
 });
+
+test("a known private gist can be read without any saved token", async () => {
+ const m = new Map([[OFFICIAL_KEY,JSON.stringify({gist:"known"})]]), store={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)};
+ const fetchImpl=async (url,opts)=>{assert.ok(!opts.headers.authorization); assert.ok(!url.includes("/gists?")); return new Response(JSON.stringify(url.includes("/commits?")?[{committed_at:"new"}]:{files:{[paperFile(paper.id)]:{content:JSON.stringify(paper)}}}));};
+ const result=await syncOfficial({token:"",store,caches:memoryCaches(),force:true,fetchImpl});
+ assert.equal(result.fetched,1); assert.ok(result.papers[paper.id]);
+});

@@ -24,3 +24,9 @@ This change is staged on a separate branch. It does not contain private texts, p
 ## Local validation
 
 Run `npm test`, `npm run check`, then the private commands above with the owner's source files. All generated materials stay under private/. Do not publish them.
+
+## Follow-up after owner approval to merge
+
+- Reworked 16 flagged N2 exam items, including explanations and distractors; 15 are released from the Quick round exclusion list after the source edits. The 湿気 question remains excluded pending migration of the legacy inventory target しっき to しっけ. Every affected paper has a new per-paper edition. Independent native validation remains outstanding.
+- Excluded ambiguous homophone spellings cannot be offered as homophone distractors. The genuinely interchangeable spellings remain excluded rather than claiming a uniquely right answer.
+- If a private gist pointer or cached ID is known, its read-only sync works even after removing a dead token. Progress writes still require valid authorization.

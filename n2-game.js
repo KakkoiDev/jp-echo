@@ -258,7 +258,7 @@ export function gamePool({inventory, examples = new Map(), sets = [], sat = new 
       solution: {word: w.text, reading: w.reading, meaning: w.answer, ja: ex?.ja || "", en: ex?.en || ""}});
     // Homophones: the same reading, different words (問題2 表記). Spellings
     // that share the meaning are not wrong choices.
-    const same = (byReading.get(w.reading) || []).filter(o => o.text !== w.text && !sameSense(gloss(o.answer), own));
+    const same = (byReading.get(w.reading) || []).filter(o => o.text !== w.text && !sameSense(gloss(o.answer), own) && !apartWords.get(w.text)?.has(o.text) && !EXCLUDED["h:" + idOf(o)]);
     if (same.length && ex && plain(ex.ja).includes(w.text)) {
       const shared = [...new Set((kanji || []).flatMap(k => byKanji.get(k) || []))].filter(o => o.text !== w.text && !same.includes(o) && o.reading !== w.reading && !sameSense(gloss(o.answer), own));
       pool.push({id: "h:" + id, kind: "homophone", target: w.target, dimension: "meaning", prompt: w.reading,
