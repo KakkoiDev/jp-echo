@@ -79,7 +79,9 @@ test("points reward speed hard, punish mistakes hard, and a blind guess always l
   // A blind guess among four, even instant: ¼ × 300 − ¾ × 200 < 0.
   assert.ok(.25 * 300 + .75 * -200 < 0);
   assert.equal(recallsMiss({target: ["word", "a", "b"]}, "right"), false, "picking right is not recalling");
-  assert.equal(recallsMiss({target: ["word", "a", "b"]}, "timeout"), true);
+  assert.equal(recallsMiss({target: ["word", "a", "b"]}, "timeout"), false, "a timeout measures speed, not a failed recall");
+  assert.equal(recallsMiss({target: ["word", "a", "b"]}, "wrong"), true);
+  assert.equal(recallsMiss({target: ["word", "a", "b"]}, "dontknow"), true);
 });
 
 test("the day counts toward 1,000, the ranking and chart follow, and the boss opens on a set not sat yet", () => {

@@ -16,8 +16,8 @@
 //   exam        short authored questions (問題1–5, 7) from sets the learner
 //               has already sat, so an unseen set stays unseen for a mock
 //
-// Recognition is not recall: a right answer saves nothing, but a miss, a
-// timeout or "I don't know" saves a missed recall check (source "game"), so
+// Recognition is not recall: a right answer or timeout saves no recall check;
+// a wrong answer or "I don't know" saves a missed recall check (source "game"), so
 // game misses join Today's checks, Evening recall and the Night Radio.
 // Pure (no DOM, no storage): test/n2-game.test.js holds it.
 import {READINGS as KANJI_READINGS} from "./kanji-readings.js";
@@ -1106,7 +1106,9 @@ export function scoreAnswer({outcome, ms = 0, seconds = 10, streak = 0}) {
 
 // What a miss saves: a missed recall check of the question's own dimension.
 // An unreviewed card (practice) writes no recall evidence.
-export const recallsMiss = (q, outcome) => outcome !== "right" && !!q.target && !q.practice;
+// A timeout is speed evidence, not evidence that the learner did not know
+// the answer. It still counts in the game and comes back next round.
+export const recallsMiss = (q, outcome) => ["wrong", "dontknow"].includes(outcome) && !!q.target && !q.practice;
 
 // The device's game memory: best score, rounds, when each question was last
 // seen. Kept small: the most recent 20 000 questions.
