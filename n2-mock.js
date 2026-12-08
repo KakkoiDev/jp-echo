@@ -1415,28 +1415,33 @@ async function game() {
   $("game-queue-open").onclick = learningQueue;
   // The Reading page (owner, 8 Dec, reading.js): the owner's texts of a level, ranked by text-level.js, in New and Read.
   // It opens on the rank's level; a text moves to Read from the reader or its row, and back the same way.
-  let readingLevel = "", readingTab = "new", readingList = [], readingOpen = null;
+  let readingLevel = "", readingTab = "new", readingList = [], readingOpen = null, readingRequest = 0, readingLoading = false;
   const READ_FURIGANA = "echo-reading-furigana";
   function paintReadingCount() {
     const counts = readingCounts(), total = Object.values(counts).reduce((a, b) => a + b, 0);
-    $("game-shelf-open").hidden = !total;
+    $("game-shelf-open").hidden = false;
     const lv = rankOf(readGame()), have = counts[lv] || 0;
-    $("game-shelf-count").textContent = total ? lv + " · " + have : "";
+    $("game-shelf-count").textContent = total ? lv + " · " + have : "Sync needed";
   }
   async function readingPanel(level = readingLevel || rankOf(readGame())) {
+    const request = ++readingRequest;
     readingLevel = level;
+    readingList = []; readingLoading = true; readingOpen = null;
     mode("reading"); $("game-title").textContent = "Reading";
     $("game-back").href = "?view=game"; $("game-back").setAttribute("aria-label", "Back to Quick round home"); $("game-back").onclick = e => { e.preventDefault(); home(); };
     const counts = readingCounts();
     for (const b of $("game-shelf-level").querySelectorAll("button")) b.querySelector("small").textContent = counts[b.dataset.value] ? String(counts[b.dataset.value]) : "–";
     setSeg("game-shelf-level", level); setSeg("game-shelf-tab", readingTab);
-    readingList = await readingTexts(level);
+    paintReading();
+    const texts = await readingTexts(level).catch(() => []);
+    if (request !== readingRequest || root.dataset.mode !== "reading") return;
+    readingList = texts; readingLoading = false;
     paintReading();
   }
   function paintReading() {
     const st = readGame(), {fresh, read} = readingShelf(readingList, st), shown = readingTab === "new" ? fresh : read;
     $("game-shelf-new-n").textContent = String(fresh.length); $("game-shelf-read-n").textContent = String(read.length);
-    $("game-shelf-lead").textContent = !readingList.length ? "No " + readingLevel + " texts on this device yet. They come from your private gist with the sync token (tools/reading-texts.mjs)."
+    $("game-shelf-lead").textContent = readingLoading ? "Loading " + readingLevel + " texts…" : !readingList.length ? "No " + readingLevel + " texts on this device yet. Open Menu → Settings → Sync now. If progress sync fails, replace the token in Echo Settings → Backup; private texts may still be available."
       : readingTab === "new" ? (fresh.length ? readingLevel + " texts you have not read, shortest first. Tap one to read it; tap a word for its ?." : "Every " + readingLevel + " text is read. Read again from Read, or try the next level.")
       : (read.length ? "What you have read, the latest first. ↺ puts a text back in New." : "Nothing read yet at " + readingLevel + ".");
     $("game-shelf-list").replaceChildren(...shown.map(t => {
@@ -2507,14 +2512,14 @@ async function game() {
     $("game-flag").dataset.on = "true"; $("game-play").dataset.flagged = "true";
     $("game-tag").hidden = false; $("game-tag").textContent = "Flagged"; $("game-tag").dataset.tone = "";
     if (sound()) { sfx.flag(); buzz(10); }
-    toast("Flagged, saved as shown", "no points");
+    toast("Flagged for content review", "no points");
     index++; saveRound(); index--;
     timer = setTimeout(() => { index++; ask(); }, PAUSE.right);
   };
   $("game-review-flag").onclick = () => {
     const m = misses[reviewAt]; if (!m) return;
     if (!paperReview) writeGame(flagCard(readGame(), m.q.id)); // flagged in the review: it does not come back next round either
-    quickFlag(cardOf(m.q, m.picked)); toast("Flagged, saved as shown");
+    quickFlag(cardOf(m.q, m.picked)); toast("Flagged for content review");
     review(reviewAt + 1);
   };
   reportPause = () => {
@@ -3369,7 +3374,7 @@ async function exam() {
     $("intro-plan").replaceChildren(...parts.map(([a, b, ja, en], i) => el("li", {}, el("span", {lang: "ja", class: "n2-meter-ja", text: ja}), el("span", {text: en + " · " + (b - a) + (b - a === 1 ? " question" : " questions")}), el("span", {class: "n2-meter-n", text: minutes(i === 0 && written ? "written" : "listening") + " min"}))));
     $("intro-copy").textContent = paper.drill?.tag ? "Unseen passages that all hinge on one thing: " + TAG[paper.drill.tag].hint + ". Find the line that decides each answer; the reasons come at the end."
       : paper.drill ? (paper.drill.section === "listening" ? "One section, timed. Play each script once, as the hall does. Mark a question unsure with the flag; read why each answer is right at the end." : "One section, timed: about the pace the real paper leaves for reading. Mark a question unsure with the flag; read why each answer is right at the end.")
-      : adaptive ? "Questions written for your weak points. Topics come from your saved evidence." : native ? "One sitting, timed like the real paper, with a break before listening. Mark a question unsure with the flag." : "The publisher's booklet opens beside the answer sheet. Its audio needs internet.";
+      : adaptive ? "Questions written for your weak points. Topics come from your saved evidence." : native ? "One sitting, timed like the real paper, with a break before listening. Mark a question unsure with " + (state.boss ? "?" : "the flag") + "." : "The publisher's booklet opens beside the answer sheet. Its audio needs internet.";
     $("start").textContent = "Start · " + minutes(firstPhase) + " min";
     if (state.boss) { $("intro-title").textContent = "The boss · written at " + bossShare(); }
     // The pace the day needs (owner, 1 Dec), on any sitting whose written part has vocabulary.
@@ -3381,7 +3386,7 @@ async function exam() {
   $("start").onclick = () => start(firstPhase);
   $("listen").onclick = () => start("listening");
   $("listen").textContent = "Start listening · " + minutes("listening") + " min";
-  $("guess").innerHTML = flagSvg;
+  $("guess").innerHTML = state.boss ? "?" : flagSvg;
   $("guess").onclick = () => { if (!answering(state) || tick()) return; state.guesses[state.index] = !state.guesses[state.index]; persist(); renderExam(); };
   $("prev").onclick = () => move(state.index - 1);
   $("next").onclick = () => { const [, end] = range(); state.index === end - 1 ? openGrid() : move(state.index + 1); };

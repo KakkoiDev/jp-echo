@@ -89,3 +89,21 @@ test("the screens: a Menu item, New and Read, a reader with furigana and a way b
   assert.ok(src("../sw.js").includes('"./reading.js"'));
   assert.ok(src("../.gitignore").includes("\nprivate/\n"));
 });
+
+test("mixed spellings are counted as the listed whole word, not as a harder fragment", () => {
+  const entries = {"友": {id: 1, jlpt: "N3"}, "子": {id: 2, jlpt: "N3"}, "友達": {id: 3, jlpt: "N5"}, "子供": {id: 4, jlpt: "N5"}};
+  const word = id => Object.values(entries).find(w => w.id === id);
+  const wordSpans = text => [...text.matchAll(/友達|子供|友|子/g)].map(m => ({start: m.index, end: m.index + m[0].length, id: entries[m[0]].id}));
+  const kanji = new Map([["友", "N5"], ["子", "N5"]]);
+  const result = textLevel("友だちと子ども。", {wordSpans, word, kanji});
+  assert.equal(result.by.words, "N5");
+  assert.equal(result.by.kanji, "N5", "count the printed kanji, not the normalized spelling");
+  assert.equal(result.kanjiWords, 2);
+});
+test("the Reading shelf remains reachable before sync and rejects stale level loads", () => {
+  const js = src("../n2-mock.js"), html = src("../n2-mock.html");
+  assert.ok(js.includes('$("game-shelf-open").hidden = false'));
+  assert.ok(html.includes('id="game-shelf-open" type="button">'));
+  assert.ok(js.includes('request !== readingRequest || root.dataset.mode !== "reading"'));
+  assert.ok(js.includes("Sync now. If progress sync fails"));
+});

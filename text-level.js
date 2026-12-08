@@ -17,6 +17,17 @@ export const LEVELS = ["N5", "N4", "N3", "N2", "N1"];
 // an N1 passage a rare kanji is the difficulty).
 export const LEVEL_RULES = Object.freeze({words: .85, kanji: .97, slack: 2, namesUpTo: "N3", sentence: {N5: 28, N4: 38, N3: 55, N2: 75, N1: Infinity}});
 const KANJI = /[一-鿿々]/;
+// Normalize only known lexical spelling variants for the word signal. The kanji
+// signal still measures the text as actually printed; a mixed spelling must not
+// be penalized as an isolated, more advanced kanji word.
+const MIXED_SPELLINGS = Object.freeze({"友だち": "友達", "子ども": "子供"});
+export function lexicalText(body, {wordSpans, word}) {
+  return body.replace(/友だち|子ども/g, surface => {
+    const canonical = MIXED_SPELLINGS[surface];
+    const listedWhole = form => wordSpans(form).some(s => s.start === 0 && s.end === form.length && LEVELS.includes(word(s.id)?.jlpt));
+    return !listedWhole(surface) && listedWhole(canonical) ? canonical : surface;
+  });
+}
 const rank = level => { const i = LEVELS.indexOf(level); return i < 0 ? LEVELS.length : i; };
 // A jōyō kanji no level brings (阪, 岡, 崎, 熊: places and names) reads at its school grade (kanji-readings.js):
 // graded readers were put past N1 by 大阪 and 福岡 (8 Dec).
@@ -40,8 +51,9 @@ export function textLevel(text = "", {wordSpans, word, kanji = new Map()}) {
   const mean = sentences.length ? body.length / sentences.length : body.length;
   const wordCounts = Array(LEVELS.length + 1).fill(0), kanjiCounts = Array(LEVELS.length + 1).fill(0), unknownWords = new Map(), rareKanji = new Map();
   let words = 0, chars = 0;
-  for (const s of wordSpans(body)) {
-    const surface = body.slice(s.start, s.end);
+  const lexical = lexicalText(body, {wordSpans, word});
+  for (const s of wordSpans(lexical)) {
+    const surface = lexical.slice(s.start, s.end);
     if (!KANJI.test(surface)) continue;
     // A word on no list (日本人, 冬休み, 十二, ３時, 雨が降る) reads at the level of its hardest kanji; digits are N5.
     const w = word(s.id), listed = rank(w?.jlpt);
