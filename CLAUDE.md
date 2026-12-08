@@ -1251,6 +1251,22 @@ Before considering the change complete:
   validator: the harder of the share of kanji words on the lists and the
   share of kanji, each up to a level (`LEVEL_RULES`); grammar is not counted,
   so it rates N2 text a little easy. Past N1 is "N1+", kept off the page.
+- **Bunpro and Tatoeba sentences, and the decks follow the rank (owner, 8 Dec,
+  v375).** `tools/example-sentences.mjs` takes each Bunpro grammar point's
+  practice sentences (its public pages' data: the gap, the answer, the answers
+  Bunpro accepts, the wrong ones with Bunpro's reason, the English) and
+  Tatoeba's Japanese–English pairs, and pushes `bunpro-<level>.json` and
+  `tatoeba-<level>.json` (one short sentence a listed word, at its level or
+  under) to the private gist. They are the owner's, never committed.
+  `bunproCards` (n2-game.js) makes gap cards of the rank's points, the
+  grammar every rank under N2 lacked: `item` per point, no recall target, an
+  accepted answer never a wrong choice. `withTatoeba` gives a word card with
+  no sentence Tatoeba's. Both are added to each level's pool as it loads
+  (`privateCards`, n2-mock.js), after the kept pool; the gist is looked at
+  before any pool is built. The Menu's Grammar and Kanji decks are the
+  rank's: N2's as before, otherwise Bunpro's points and the level's kanji,
+  each deck's place kept per level. An index saved before these files is
+  looked at again at once (`syncOfficial`).
 - Bump `CACHE` in `sw.js` (and the `styles.css?v=` query) with any shipped
   change to precached files; `test/pwa.test.js` follows the current name.
 

@@ -21,6 +21,9 @@ const FILE = /^official-(n[1-5]-official-\d{4})(-pages)?\.json$/;
 // The Reading page's texts (reading.js, tools/reading-texts.mjs): one file a level, in the same gist.
 export const readingFile = level => "reading-" + String(level).toLowerCase() + ".json";
 const READING = /^reading-(n[1-5])\.json$/;
+// Example sentences (tools/example-sentences.mjs): Bunpro's practice sentences by grammar point, and a Tatoeba sentence
+// for each word of a level's list. Same gist, same cache.
+const SENTENCES = /^(bunpro|tatoeba)-(n[1-5])\.json$/;
 const url = name => new URL("./official/" + name, globalThis.location?.href || "https://echo.local/").href;
 // Look at most this often for a newer gist.
 export const OFFICIAL_EVERY_MS = 60 * 60_000;
@@ -38,7 +41,10 @@ const headers = token => ({accept: "application/vnd.github+json", "x-github-api-
 export async function syncOfficial({token, force = false, now = Date.now(), fetchImpl = globalThis.fetch?.bind(globalThis), store = deviceStore(), caches = globalThis.caches} = {}) {
   const index = officialIndex(store);
   if (!token || !fetchImpl) return {...index, changed: false};
-  if (!force && index.checked && now - index.checked < OFFICIAL_EVERY_MS) return {...index, changed: false};
+  // An index saved before the reading files existed (v373) is looked at again at once, and downloaded whole: the
+  // hourly wait and the unchanged-gist check kept the Reading page from ever appearing (owner, 8 Dec).
+  const old = index.checked && (!index.reading || !index.sentences);
+  if (!force && !old && index.checked && now - index.checked < OFFICIAL_EVERY_MS) return {...index, changed: false};
   try {
     let gist = null;
     for (let page = 1; page <= 5 && !gist; page++) {
@@ -50,19 +56,20 @@ export async function syncOfficial({token, force = false, now = Date.now(), fetc
     }
     const save = next => { try { store?.setItem(OFFICIAL_KEY, JSON.stringify(next)); } catch {} return next; };
     if (!gist) return {...save({...index, checked: now}), changed: false};
-    if (gist.updated_at === index.updated && !force) return {...save({...index, checked: now}), changed: false};
+    if (gist.updated_at === index.updated && !force && !old) return {...save({...index, checked: now}), changed: false};
     const full = await (await fetchImpl(GIST_API + "/gists/" + gist.id, {headers: headers(token), cache: "no-store"})).json();
-    const cache = caches ? await caches.open(OFFICIAL_CACHE) : null, papers = {}, reading = {};
+    const cache = caches ? await caches.open(OFFICIAL_CACHE) : null, papers = {}, reading = {}, sentences = {};
     for (const [name, f] of Object.entries(full.files || {})) {
-      const m = FILE.exec(name), r = READING.exec(name);
-      if (!m && !r) continue;
+      const m = FILE.exec(name), r = READING.exec(name), x = SENTENCES.exec(name);
+      if (!m && !r && !x) continue;
       const text = !f.truncated && typeof f.content === "string" ? f.content : await (await fetchImpl(f.raw_url, {cache: "no-store"})).text();
       const doc = JSON.parse(text);
       if (cache) await cache.put(url(name), new Response(text, {headers: {"content-type": "application/json"}}));
-      if (r) reading[r[1].toUpperCase()] = doc.texts?.length || 0;
+      if (x) (sentences[x[1]] ||= []).push(x[2].toUpperCase());
+      else if (r) reading[r[1].toUpperCase()] = doc.texts?.length || 0;
       else if (!m[2]) papers[m[1]] = {level: doc.level, year: doc.year, title: doc.title, questions: doc.questions?.length || 0, pages: !!full.files[pagesFile(m[1])]};
     }
-    return {...save({papers, reading, updated: gist.updated_at, gist: gist.id, checked: now}), changed: true};
+    return {...save({papers, reading, sentences, updated: gist.updated_at, gist: gist.id, checked: now}), changed: true};
   } catch { return {...index, changed: false}; }
 }
 // A paper (questions, tracks) or its pictures ({page: data URL}), from this device; null when not here.
@@ -74,3 +81,6 @@ export const officialPages = (id, caches) => read(pagesFile(id), caches);
 // A level's reading texts on this device ([] when none), and how many each level has.
 export const readingTexts = async (level, caches) => (await read(readingFile(level), caches))?.texts || [];
 export const readingCounts = (index = officialIndex()) => index.reading || {};
+// A level's Bunpro grammar points ([]) or Tatoeba sentences by word ({}), from this device.
+export const bunproPoints = async (level, caches) => (await read("bunpro-" + String(level).toLowerCase() + ".json", caches))?.points || [];
+export const tatoebaWords = async (level, caches) => (await read("tatoeba-" + String(level).toLowerCase() + ".json", caches))?.words || {};

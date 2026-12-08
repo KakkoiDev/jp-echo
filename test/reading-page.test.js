@@ -45,6 +45,10 @@ test("the reading files come from the private gist with the papers, one per leve
   assert.deepEqual(readingCounts(officialIndex(store)), {N4: 1});
   assert.equal((await readingTexts("N4", caches))[0].id, "tadoku-1");
   assert.deepEqual(await readingTexts("N1", caches), []);
+  // A device that synced before the reading files (v373: no `reading` in its index) looks again at once.
+  const m2 = new Map([["echo-official", JSON.stringify({papers: {}, updated: "x", checked: Date.now()})]]), store2 = {getItem: k => m2.get(k) ?? null, setItem: (k, v) => m2.set(k, v)};
+  await syncOfficial({token: "t", fetchImpl, store: store2, caches});
+  assert.deepEqual(readingCounts(officialIndex(store2)), {N4: 1});
 });
 
 test("the level validator tells a first reader from a newspaper", () => {

@@ -381,6 +381,33 @@ function gapCards(grammar, confusablePair, authored = {}) {
       answer: q.needle, wrong: own || wrong, near: own ? [] : wrong.filter(w => Math.abs(w.length - q.needle.length) <= 1), seconds: SECONDS.gap, solution: q.solution, needle: q.needle}];
   });
 }
+// Bunpro's practice sentences (owner, 8 Dec: "use the example sentences from Bunpro"; private, from the owner's gist:
+// official-papers.js bunproPoints): grammar at every rank, which had none below N2. One gap card per sentence, up to
+// BUNPRO_PER_POINT a point, all one item (`item`), so a point climbs and rests as one and its sentences take turns.
+// Wrong choices: Bunpro's own wrong answers for that sentence first (forms a learner picks), then other points'
+// answers; never an answer Bunpro accepts (`also`) or one inside the answer (わたしだ for だ). No recall target: the
+// N2 record moves only by N2's own cards.
+export const BUNPRO_PER_POINT = 4;
+export function bunproCards(points = [], level = "N5") {
+  const answers = [...new Set(points.flatMap(p => (p.sentences || []).map(s => s.answer)))];
+  return points.flatMap((p, pi) => (p.sentences || []).filter(s => s.en && s.gap?.split(GAP).length === 2).slice(0, BUNPRO_PER_POINT).flatMap((s, i) => {
+    const accepted = new Set([s.answer, ...(s.also || []).map(a => a.text)]);
+    const fits = w => w && !accepted.has(w) && !w.includes(s.answer) && !s.answer.includes(w);
+    const own = [...new Set((s.wrong || []).map(w => w.text).filter(fits))];
+    const others = [1, 2, 3, 5, 8, 13, 21, 34, 55].map(d => answers[(pi * 7 + i + d * 11) % answers.length]).filter(fits);
+    const wrong = [...new Set([...own, ...others])];
+    if (wrong.length < 3) return [];
+    return [{id: "bp:" + level + ":" + p.order + "#" + i, kind: "gap", item: "bp:" + level + ":" + p.title, level, target: null, dimension: "grammar",
+      prompt: p.title, sentence: s.gap, en: s.en, answer: s.answer, wrong, near: own.slice(0, 3), seconds: SECONDS.gap, needle: s.answer,
+      why: (s.wrong || []).filter(w => w.why && wrong.includes(w.text)).map(w => ({text: w.text, why: w.why})),
+      solution: {word: p.title, meaning: p.meaning || "", ja: s.ja, en: s.en}}];
+  }));
+}
+// A word card with no sentence of its own takes Tatoeba's (official-papers.js tatoebaWords: {word: [ja, en]}), so the
+// word is met in a sentence and its review has an example, at every level.
+export function withTatoeba(pool = [], words = {}) {
+  return pool.map(q => { const w = q.solution?.word, pair = w && !q.solution?.ja && words[w]; return pair ? {...q, solution: {...q.solution, ja: pair[0], en: pair[1], source: "Tatoeba"}} : q; });
+}
 function partGapCards(parts) {
   const apart = new Map();
   for (const group of AFFIX_CONFUSABLE) for (const t of group) apart.set(t, new Set([...(apart.get(t) || []), ...group]));
