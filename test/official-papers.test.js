@@ -60,7 +60,7 @@ test("the screens and the tool: real recording, booklet pages, nothing official 
 test("Sync now says why the private gist was not reached, one file's failure never stops the others, and an unchanged file is not downloaded again", async () => {
   const m = new Map(), store = {getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v)};
   const all = new Map(), caches = {open: async n => { if (!all.has(n)) all.set(n, new Map()); const c = all.get(n); return {put: async (k, r) => c.set(k, await r.text()), match: async k => c.has(k) ? new Response(c.get(k)) : undefined}; }};
-  assert.match((await syncOfficial({token: "t", store, caches, force: true, fetchImpl: async () => new Response("", {status: 401})})).reason, /refused the sync token \(HTTP 401\)/);
+  assert.match((await syncOfficial({token: "t", store, caches, force: true, fetchImpl: async () => new Response("", {status: 401})})).reason, /refused the sync token \(HTTP 401: expired or revoked/);
   assert.match((await syncOfficial({token: "t", store, caches, force: true, fetchImpl: async () => new Response("[]")})).reason, /no gist named/);
   const calls = [], gistDoc = {files: {[paperFile(paper.id)]: {truncated: true, raw_url: "https://raw/p1"}, "reading-n5.json": {truncated: true, raw_url: "https://raw/r1"}}};
   let broken = true;

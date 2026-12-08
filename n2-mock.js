@@ -1,7 +1,7 @@
 import {dateKey, parseGoalDate, firstPassEnd, goalKey, readGoal, writeGoal, shortDate, longDate} from "./jlpt-goal.js";
 import {bookIds,bookName,EDITION,SETS_EDITION,editionOf,form,realisticRows,realisticPaperId,setFile,instructionFor,instructionEn,solutionOf,whyReadings,listeningShape,listeningScript} from "./n2-forms.js";
 import {access,currentAttempts,download,prefix,report,scored,n2Adapter} from "./n2-progress.js";
-import {startAutoSync,markDirty,gistSettings} from "./sync.js";
+import {startAutoSync,markDirty,gistSettings,syncState} from "./sync.js";
 import {LEVEL_EXAM,examOf as examRules,SKILLS,SKILL_JA,SECTIONS,PASS_TOTAL,SECTION_MIN,SECTION_MAX,estimate,sprintCheckpoint,nextExamDate,daysUntil,recallQueue,recallRecord,recallId,dailyGoal,coverage,localDay,todayPlan,measuredPace,capMinutes,DAY_MINUTES,EXAM_CHECKLIST,goalDates,formatMinutes,shortenPlan,maintenancePlan,resultsMonth,doneToday,markDone,scoreSeries,scoreCaption,examHeadLine,nextKicker,checkpointLine,mockTileState,historyKind,answering,resultPractice} from "./n2-study.js";
 import {mountTransport,setTransport,collapseRow,collapseChevronSvg,scoreChart,flagSvg,chevronLeftSvg,chevronRightSvg,replaySvg,planSteps,loadMeter,evidenceRow,pauseRing,openReportSheet,mountReportButtons} from "./components.js";
 import {screenSnapshot,REPORT_REASONS,createReport,fileReport,reportSyncLine,reportsAdapter,reportHistory,screenOf,appVersion,servingVersion,deviceInfo} from "./reports.js";
@@ -1949,12 +1949,17 @@ async function game() {
       const done = [];
       if (gistSettings().on && autoSync) {
         line("Syncing your progress…");
-        try { await autoSync.syncNow(); done.push("progress synced"); } catch { done.push("progress not synced (no connection?)"); }
+        // syncNow may join a sync already running, whose error it does not throw: the saved error says it (owner, 8 Dec:
+        // "progress synced" showed beside a refused token).
+        try { const r = await autoSync.syncNow(); const err = syncState().lastError; done.push(r && !r.skipped && !err ? "progress synced" : "progress not synced: " + (err || r?.skipped || "no answer")); }
+        catch (e) { done.push("progress not synced: " + (e.message || "no connection")); }
       } else done.push("progress sync is off (Echo's Settings → Backup)");
       let fresh = false;
-      if (settings.gistToken) {
+      // The token as saved now, not as it was when the page opened.
+      const token = gistSettings().token;
+      if (token) {
         line("Fetching papers, texts and sentences…");
-        const got = await syncOfficial({token: settings.gistToken, force: true});
+        const got = await syncOfficial({token, force: true});
         fresh = got.changed;
         done.push(got.failed?.length || (got.reason && got.reason !== "unchanged") ? "private gist: " + got.reason
           : got.fetched ? got.fetched + " new file" + (got.fetched > 1 ? "s" : "") + " from the private gist" : "papers, texts and sentences up to date");

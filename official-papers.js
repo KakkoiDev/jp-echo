@@ -53,7 +53,7 @@ export async function syncOfficial({token, force = false, now = Date.now(), fetc
   try {
     for (let page = 1; page <= 10 && !gist; page++) {
       const r = await fetchImpl(GIST_API + "/gists?per_page=100&page=" + page, {headers: headers(token), cache: "no-store"});
-      if (!r.ok) return {...index, changed: false, reason: "GitHub refused the sync token (HTTP " + r.status + ")"};
+      if (!r.ok) return {...index, changed: false, reason: "GitHub refused the sync token (HTTP " + r.status + (r.status === 401 ? ": expired or revoked, save a new one in Echo's Settings → Backup" : "") + ")"};
       const list = await r.json();
       seen += list.length;
       gist = list.find(g => g.description === OFFICIAL_GIST) || null;
