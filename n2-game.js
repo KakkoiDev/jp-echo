@@ -1975,10 +1975,10 @@ export function setRank(state = {}, rank, now = Date.now()) {
   return RANKS.includes(rank) ? {...state, rank, rankAt: new Date(now).toISOString()} : state;
 }
 // Start over (owner, 8 Dec: "I want to start the game fresh from N5"): a new game at START_RANK, in Auto. Kept: the
-// Sound switch, flagged cards (they rest for a reason) and the player's own words. `freshAt` marks the new game: a
+// Sound switch, flagged cards (they rest for a reason), the player's own words and the texts read (reading.js). `freshAt` marks the new game: a
 // sync keeps the save with the later freshAt whole (mergeGame, sync.js), so another device's old progress cannot
 // come back, and the boss sittings from before it are no longer the game's (sinceFresh).
-export const FRESH_KEEP = Object.freeze(["sound", "flags", "study"]);
+export const FRESH_KEEP = Object.freeze(["sound", "flags", "study", "read"]);
 export function freshStart(state = {}, now = Date.now()) {
   const at = new Date(now).toISOString();
   const kept = Object.fromEntries(FRESH_KEEP.filter(k => state[k] !== undefined).map(k => [k, state[k]]));

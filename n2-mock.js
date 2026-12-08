@@ -16,7 +16,8 @@ import {signposts} from "./n2-connectives.js";
 import {coachFor, roundPace, paceLine, paceAdvice, PACE, EXAM_DAY} from "./exam-coach.js";
 import {createLevels} from "./jlpt-levels.js";
 import {createSets, levelRows, SET_LEVELS, setLevel, heldOut} from "./jlpt-sets.js";
-import {isOfficial, officialLevel, officialYear, officialIds, officialPaper, officialPages, syncOfficial} from "./official-papers.js";
+import {isOfficial, officialLevel, officialYear, officialIds, officialPaper, officialPages, syncOfficial, readingTexts, readingCounts} from "./official-papers.js";
+import {readingShelf, setRead, isRead, readMinutes} from "./reading.js";
 import {spokenWord,radioItems,examplesFromDecks,examplesFromSets,dayQueue,daySteps,chooseExample,radioEvent,DayPlayer,RECALL_PAUSES} from "./day-radio.js";
 import {TAG,TAGS,HELD_OUT,CAUSES,comprehensionStats,weakestTag,tagDrill,drillExposure,attemptTags,tagsOf,sourceOf} from "./n2-comprehension.js";
 import {exampleSegments,patternNeedles,delayedChecks,checkItems,checkAsk,contextNote,checkSegments,grammarMore,checkDetail,audioGrade,delayedAccuracy,CHECK_SOURCE,WHY_LINE,evidenceFor,evidenceLine} from "./n2-delayed.js";
@@ -1325,7 +1326,7 @@ async function game() {
     else if (m === "home" && pushedScreen) { pushedScreen = false; quietPop = true; history.back(); }
     // Each screen opens at its top (UX audit: Exam day opened scrolled past its back button after the Menu).
     root.scrollTop = 0; document.scrollingElement && (document.scrollingElement.scrollTop = 0);
-    if (tapped) hideTap(); closeMenu(); root.dataset.mode = m; $("game-rank").hidden = m !== "home"; if (m !== "done") { root.dataset.best = "false"; root.dataset.late = "false"; } if (m !== "review") root.dataset.held = "false"; for (const [id, on] of [["game-home", "home"], ["game-settings", "settings"], ["game-radio", "radio"], ["game-examday", "examday"], ["game-queue", "queue"], ["game-fixes", "fixes"], ["game-album", "album"], ["game-deck", "deck"], ["game-play", "play"], ["game-review", "review"], ["game-done", "done"]]) $(id).hidden = m !== on; };
+    if (tapped) hideTap(); closeMenu(); root.dataset.mode = m; $("game-rank").hidden = m !== "home"; if (m !== "done") { root.dataset.best = "false"; root.dataset.late = "false"; } if (m !== "review") root.dataset.held = "false"; for (const [id, on] of [["game-home", "home"], ["game-settings", "settings"], ["game-radio", "radio"], ["game-examday", "examday"], ["game-queue", "queue"], ["game-fixes", "fixes"], ["game-album", "album"], ["game-deck", "deck"], ["game-shelf", "reading"], ["game-reader", "reader"], ["game-play", "play"], ["game-review", "review"], ["game-done", "done"]]) $(id).hidden = m !== on; };
   // The game's own settings, inside the game (owner, 26 Nov): leaving for
   // Echo's Settings pulled the player out of the app. They write the same
   // keys Echo's Settings does (jp-echo-settings), each on change.
@@ -1370,7 +1371,7 @@ async function game() {
     const menu = $("game-menu"), open = menu.hidden;
     menu.hidden = !open; $("game-menu-open").setAttribute("aria-expanded", String(open));
     if (open) { try { $("game-album-count").textContent = String(kanjiFamilies({order: albumOrder(), pool: albumCards(), state: readGame()}).length || ""); } catch { $("game-album-count").textContent = ""; }
-      const n = studyList(readGame()).filter(e => !e.done).length; $("game-queue-count").textContent = n ? String(n) : ""; $("game-deck-where").textContent = deckPlace("grammar") ? (deckPlace("grammar") + 1) + " / " + inventory.grammar.length : ""; $("game-kanji-where").textContent = deckPlace("kanji") && decks.kanji.items ? (deckPlace("kanji") + 1) + " / " + decks.kanji.items.length : deckPlace("kanji") ? String(deckPlace("kanji") + 1) : ""; menu.scrollIntoView({block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}); }
+      const n = studyList(readGame()).filter(e => !e.done).length; $("game-queue-count").textContent = n ? String(n) : ""; paintReadingCount(); $("game-deck-where").textContent = deckPlace("grammar") ? (deckPlace("grammar") + 1) + " / " + inventory.grammar.length : ""; $("game-kanji-where").textContent = deckPlace("kanji") && decks.kanji.items ? (deckPlace("kanji") + 1) + " / " + decks.kanji.items.length : deckPlace("kanji") ? String(deckPlace("kanji") + 1) : ""; menu.scrollIntoView({block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}); }
   };
   document.addEventListener("click", event => { if (!event.target.closest?.("#game-menu, #game-menu-open")) closeMenu(); });
   // The pile (toFix): every card a miss left waiting, looked up among all the cards a round can ask.
@@ -1407,6 +1408,71 @@ async function game() {
     paintWords();
   }
   $("game-queue-open").onclick = learningQueue;
+  // The Reading page (owner, 8 Dec, reading.js): the owner's texts of a level, ranked by text-level.js, in New and Read.
+  // It opens on the rank's level; a text moves to Read from the reader or its row, and back the same way.
+  let readingLevel = "", readingTab = "new", readingList = [], readingOpen = null;
+  const READ_FURIGANA = "echo-reading-furigana";
+  function paintReadingCount() {
+    const counts = readingCounts(), total = Object.values(counts).reduce((a, b) => a + b, 0);
+    $("game-shelf-open").hidden = !total;
+    const lv = rankOf(readGame()), have = counts[lv] || 0;
+    $("game-shelf-count").textContent = total ? lv + " · " + have : "";
+  }
+  async function readingPanel(level = readingLevel || rankOf(readGame())) {
+    readingLevel = level;
+    mode("reading"); $("game-title").textContent = "Reading";
+    $("game-back").href = "?view=game"; $("game-back").setAttribute("aria-label", "Back to Quick round home"); $("game-back").onclick = e => { e.preventDefault(); home(); };
+    const counts = readingCounts();
+    for (const b of $("game-shelf-level").querySelectorAll("button")) b.querySelector("small").textContent = counts[b.dataset.value] ? String(counts[b.dataset.value]) : "–";
+    setSeg("game-shelf-level", level); setSeg("game-shelf-tab", readingTab);
+    readingList = await readingTexts(level);
+    paintReading();
+  }
+  function paintReading() {
+    const st = readGame(), {fresh, read} = readingShelf(readingList, st), shown = readingTab === "new" ? fresh : read;
+    $("game-shelf-new-n").textContent = String(fresh.length); $("game-shelf-read-n").textContent = String(read.length);
+    $("game-shelf-lead").textContent = !readingList.length ? "No " + readingLevel + " texts on this device yet. They come from your private gist with the sync token (tools/reading-texts.mjs)."
+      : readingTab === "new" ? (fresh.length ? readingLevel + " texts you have not read, shortest first. Tap one to read it; tap a word for its ?." : "Every " + readingLevel + " text is read. Read again from Read, or try the next level.")
+      : (read.length ? "What you have read, the latest first. ↺ puts a text back in New." : "Nothing read yet at " + readingLevel + ".");
+    $("game-shelf-list").replaceChildren(...shown.map(t => {
+      const open = el("button", {class: "qr-it qr-word-row qr-reading-row", type: "button", "data-ui": "button"}, el("span", {class: "qr-tx"}, el("span", {lang: "ja", text: t.title}),
+        el("small", {text: [t.source + (t.author ? " · " + t.author : ""), "about " + readMinutes(t) + " min", t.chars + " characters"].join(" · ")})));
+      open.onclick = () => readText(t);
+      const done = isRead(st, t.id), move = el("button", {class: "qr-ib qr-q", type: "button", "data-ui": "button", "aria-label": done ? "Back to New: " + t.title : "Mark as read: " + t.title, text: done ? "↺" : "✓"});
+      move.onclick = () => { writeGame(setRead(readGame(), t.id, !done)); state = readGame(); paintReading(); };
+      return el("div", {class: "qr-reading-item"}, open, move);
+    }));
+  }
+  for (const b of $("game-shelf-level").querySelectorAll("button")) b.onclick = () => readingPanel(b.dataset.value);
+  for (const b of $("game-shelf-tab").querySelectorAll("button")) b.onclick = () => { readingTab = b.dataset.value; setSeg("game-shelf-tab", readingTab); paintReading(); };
+  $("game-shelf-open").onclick = () => readingPanel(rankOf(readGame()));
+  const furiganaOn = () => { try { return localStorage.getItem(READ_FURIGANA) !== "off"; } catch { return true; } };
+  async function readText(t) {
+    readingOpen = t;
+    mode("reader"); $("game-title").textContent = t.title;
+    $("game-back").setAttribute("aria-label", "Back to Reading"); $("game-back").onclick = e => { e.preventDefault(); readingPanel(readingLevel); };
+    $("game-reader-meta").textContent = [t.level, t.source + (t.author ? " · " + t.author : ""), "about " + readMinutes(t) + " min", t.license].filter(Boolean).join(" · ");
+    $("game-reader-source").href = t.url || "#"; $("game-reader-source").hidden = !t.url;
+    $("game-reader-text").dataset.furigana = String(furiganaOn()); $("game-reader-furigana").setAttribute("aria-pressed", String(furiganaOn()));
+    paintReaderMark();
+    const paras = String(t.text || "").split(/\n+/).filter(Boolean);
+    $("game-reader-text").replaceChildren(...paras.map(p => el("p", {text: p})));
+    const resolve = await furigana();
+    if (!resolve || readingOpen !== t) return;
+    $("game-reader-text").replaceChildren(...paras.map(p => el("p", {}, ...exampleNodes(resolve(p).text, []))));
+  }
+  function paintReaderMark() {
+    const done = readingOpen && isRead(readGame(), readingOpen.id);
+    $("game-reader-mark").textContent = done ? "Back to New" : "Mark as read";
+  }
+  $("game-reader-mark").onclick = () => {
+    if (!readingOpen) return;
+    const done = isRead(readGame(), readingOpen.id);
+    writeGame(setRead(readGame(), readingOpen.id, !done)); state = readGame();
+    if (done) paintReaderMark(); else readingPanel(readingLevel);
+  };
+  // Furigana on or off, for every text, kept on this device.
+  $("game-reader-furigana").onclick = () => { const on = !furiganaOn(); try { localStorage.setItem(READ_FURIGANA, on ? "on" : "off"); } catch {} $("game-reader-text").dataset.furigana = String(on); $("game-reader-furigana").setAttribute("aria-pressed", String(on)); };
   // The decks (owner, 5 Dec): read straight through, one card after another, never asked, never scored. Where the
   // reader stopped is kept on this device, per deck. One panel (#game-deck) for both.
   // The grammar deck: every N2 pattern, its meaning, the deck's sentence with furigana and its English, the pieces,
@@ -1489,7 +1555,7 @@ async function game() {
   };
   const exact = (lib, surface) => /^[ぁ-ゖァ-ヺー]+$/.test(surface) ? lib.WORDS.find(w => w.w === surface) || lib.WORDS.find(w => w.r === surface && /^[ぁ-ゖァ-ヺー]+$/.test(w.w)) : null;
   async function tapWord(event) {
-    const block = event.target.closest?.("#game-card p, #game-card div, #game-review p, #game-review li, #game-review div");
+    const block = event.target.closest?.("#game-card p, #game-card div, #game-review p, #game-review li, #game-review div, #game-reader-text p");
     if (!block || event.target.closest("button, a, input, #game-choices") || !/[぀-ヿ一-鿿]/.test(block.textContent)) { hideTap(); return; }
     const caret = caretAt(event.clientX, event.clientY), lib = await loadWords();
     if (!caret || !lib) return;

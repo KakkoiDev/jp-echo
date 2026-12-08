@@ -1234,6 +1234,21 @@ Before considering the change complete:
   recording, one track a 問題, streamed from the Internet Archive
   (`#real-audio`); a question that needs the booklet shows its page images
   (`#figure`, `q.page`). Never copy official content anywhere public.
+- **Reading (owner, 8 Dec, v374).** Quick round's Menu has 読 Reading (shown
+  once the device holds texts): the texts of a level, opening on the rank's,
+  in New (shortest first) and Read (latest first); a text moves either way
+  from its row (✓ / ↺) or the reader. The reader shows furigana (a switch,
+  kept on the device) and a tapped word goes to the learning queue. What was
+  read is `read` in the game state, `{id: {t, on}}` (reading.js): the later
+  mark wins in `mergeGame`, and Start over keeps it (`FRESH_KEEP`). The texts
+  are private like the papers: `tools/reading-texts.mjs` scrapes Tadoku's
+  free readers, Aozora's children's stories and Wikipedia intros into
+  `private/reading/`, ranks each with `text-level.js` and pushes
+  `reading-n5.json` … `reading-n1.json` to the same secret gist;
+  `syncOfficial` caches them (`readingTexts`, `readingCounts`). The
+  validator: the harder of the share of kanji words on the lists and the
+  share of kanji, each up to a level (`LEVEL_RULES`); grammar is not counted,
+  so it rates N2 text a little easy. Past N1 is "N1+", kept off the page.
 - Bump `CACHE` in `sw.js` (and the `styles.css?v=` query) with any shipped
   change to precached files; `test/pwa.test.js` follows the current name.
 

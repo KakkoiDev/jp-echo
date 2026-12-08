@@ -2545,6 +2545,13 @@ body[data-view=game] .n2-game{position:fixed;inset:0;box-sizing:border-box;width
 .n2-game .qr-wordask{position:fixed;z-index:41;min-width:30px;height:30px;padding:0 9px;border-radius:15px;border:1px solid var(--seal-edge);background:var(--washi);color:var(--seal-deep);font:600 15px/1 var(--ui);white-space:nowrap;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .n2-game .qr-wordask[data-added=true]{border-color:var(--chip-learn-bd);background:var(--chip-learn-bg);color:var(--chip-learn-fg);font-size:13px}
 .qr-word-row .qr-tx>span{font-family:var(--display);font-size:18px}
+/* The Reading page (reading.js): a row opens the text, its side button moves it between New and Read. */
+.qr-reading-item{display:flex;align-items:center;gap:4px}.qr-reading-item+.qr-reading-item{border-top:1px solid var(--hairline)}
+.qr-reading-item .qr-reading-row{flex:1;min-width:0;border:0;background:transparent;text-align:left;font:inherit;color:inherit}
+.qr-reader-meta{margin:0 0 12px;color:var(--ink-muted)}
+.qr-reader{font-family:var(--display);font-size:18px;line-height:2.1;color:var(--sumi)}.qr-reader p{margin:0 0 .9em}
+.qr-reader rt{font-size:.5em;color:var(--ink-muted)}.qr-reader[data-furigana=false] rt{visibility:hidden}
+#game-reader-furigana[aria-pressed=false]{color:var(--ink-muted)}
 .qr-words-empty{padding:12px 16px;margin:0}
 .qr-it svg{color:var(--ink-muted);flex:none}
 .qr-sw{width:52px;height:32px;border-radius:16px;background:var(--track);position:relative;flex:none;border:0;padding:0}
