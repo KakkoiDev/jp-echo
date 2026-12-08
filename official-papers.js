@@ -36,41 +36,64 @@ export function officialIndex(store = deviceStore()) {
 export const officialIds = (level, index = officialIndex()) => Object.keys(index.papers || {}).filter(id => officialLevel(id) === level).sort((a, b) => officialYear(a) - officialYear(b));
 
 const headers = token => ({accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", ...(token ? {authorization: "Bearer " + token} : {})});
-// Finds the owner's private-papers gist and brings its files to this device when it changed. Never throws: no token,
-// no gist or no network leaves what the device already holds.
+// Finds the owner's private-papers gist and brings its files to this device when they changed. Never throws: no token,
+// no gist or no network leaves what the device already holds. `reason` says what stopped it (Settings → Sync now
+// shows it; owner, 8 Dec: "private gist not reached"). Each file is fetched on its own: one that fails is named in
+// `failed` and the rest still arrive. A file whose address (raw_url, one a revision) is the one already kept, and is
+// still in the cache, is not downloaded again: after the first sync a Sync now costs a few small requests.
 export async function syncOfficial({token, force = false, now = Date.now(), fetchImpl = globalThis.fetch?.bind(globalThis), store = deviceStore(), caches = globalThis.caches} = {}) {
   const index = officialIndex(store);
-  if (!token || !fetchImpl) return {...index, changed: false};
+  if (!token || !fetchImpl) return {...index, changed: false, reason: "no sync token on this device"};
   // An index saved before the reading files existed (v373) is looked at again at once, and downloaded whole: the
   // hourly wait and the unchanged-gist check kept the Reading page from ever appearing (owner, 8 Dec).
   const old = index.checked && (!index.reading || !index.sentences);
-  if (!force && !old && index.checked && now - index.checked < OFFICIAL_EVERY_MS) return {...index, changed: false};
+  if (!force && !old && index.checked && now - index.checked < OFFICIAL_EVERY_MS) return {...index, changed: false, reason: "checked within the hour"};
+  const save = next => { try { store?.setItem(OFFICIAL_KEY, JSON.stringify(next)); } catch {} return next; };
+  let gist = null, seen = 0;
   try {
-    let gist = null;
-    for (let page = 1; page <= 5 && !gist; page++) {
+    for (let page = 1; page <= 10 && !gist; page++) {
       const r = await fetchImpl(GIST_API + "/gists?per_page=100&page=" + page, {headers: headers(token), cache: "no-store"});
-      if (!r.ok) break;
+      if (!r.ok) return {...index, changed: false, reason: "GitHub refused the sync token (HTTP " + r.status + ")"};
       const list = await r.json();
+      seen += list.length;
       gist = list.find(g => g.description === OFFICIAL_GIST) || null;
       if (list.length < 100) break;
     }
-    const save = next => { try { store?.setItem(OFFICIAL_KEY, JSON.stringify(next)); } catch {} return next; };
-    if (!gist) return {...save({...index, checked: now}), changed: false};
-    if (gist.updated_at === index.updated && !force && !old) return {...save({...index, checked: now}), changed: false};
-    const full = await (await fetchImpl(GIST_API + "/gists/" + gist.id, {headers: headers(token), cache: "no-store"})).json();
-    const cache = caches ? await caches.open(OFFICIAL_CACHE) : null, papers = {}, reading = {}, sentences = {};
-    for (const [name, f] of Object.entries(full.files || {})) {
-      const m = FILE.exec(name), r = READING.exec(name), x = SENTENCES.exec(name);
-      if (!m && !r && !x) continue;
-      const text = !f.truncated && typeof f.content === "string" ? f.content : await (await fetchImpl(f.raw_url, {cache: "no-store"})).text();
-      const doc = JSON.parse(text);
-      if (cache) await cache.put(url(name), new Response(text, {headers: {"content-type": "application/json"}}));
+  } catch { return {...index, changed: false, reason: "no connection to GitHub"}; }
+  if (!gist) return {...save({...index, checked: now}), changed: false, reason: "no gist named “" + OFFICIAL_GIST + "” among this token's " + seen + " gists"};
+  if (gist.updated_at && gist.updated_at === index.updated && !force && !old) return {...save({...index, checked: now}), changed: false, reason: "unchanged"};
+  let full;
+  try { const r = await fetchImpl(GIST_API + "/gists/" + gist.id, {headers: headers(token), cache: "no-store"}); if (!r.ok) throw new Error("HTTP " + r.status); full = await r.json(); }
+  catch (e) { return {...index, changed: false, reason: "the gist could not be read (" + (e.message || "no connection") + ")"}; }
+  const cache = caches ? await caches.open(OFFICIAL_CACHE).catch(() => null) : null, kept = index.files || {};
+  const papers = {}, reading = {}, sentences = {}, files = {}, failed = [];
+  let fetched = 0;
+  for (const [name, f] of Object.entries(full.files || {})) {
+    const m = FILE.exec(name), r = READING.exec(name), x = SENTENCES.exec(name);
+    if (!m && !r && !x) continue;
+    try {
+      let summary = f.raw_url && kept[name]?.raw === f.raw_url && kept[name].summary && (!cache || await cache.match(url(name))) ? kept[name].summary : null;
+      if (!summary) {
+        let text = !f.truncated && typeof f.content === "string" ? f.content : "";
+        if (!text) { const res = await fetchImpl(f.raw_url, {cache: "no-store"}); if (!res.ok) throw new Error("HTTP " + res.status); text = await res.text(); }
+        const doc = JSON.parse(text);
+        if (cache) await cache.put(url(name), new Response(text, {headers: {"content-type": "application/json"}}));
+        summary = x ? {kind: "sentences"} : r ? {kind: "reading", count: doc.texts?.length || 0}
+          : m[2] ? {kind: "pages"} : {kind: "paper", level: doc.level, year: doc.year, title: doc.title, questions: doc.questions?.length || 0};
+        fetched++;
+      }
+      files[name] = {raw: f.raw_url, summary};
       if (x) (sentences[x[1]] ||= []).push(x[2].toUpperCase());
-      else if (r) reading[r[1].toUpperCase()] = doc.texts?.length || 0;
-      else if (!m[2]) papers[m[1]] = {level: doc.level, year: doc.year, title: doc.title, questions: doc.questions?.length || 0, pages: !!full.files[pagesFile(m[1])]};
-    }
-    return {...save({papers, reading, sentences, updated: gist.updated_at, gist: gist.id, checked: now}), changed: true};
-  } catch { return {...index, changed: false}; }
+      else if (r) reading[r[1].toUpperCase()] = summary.count;
+      else if (!m[2]) papers[m[1]] = {level: summary.level, year: summary.year, title: summary.title, questions: summary.questions, pages: !!full.files[pagesFile(m[1])]};
+    } catch { failed.push(name); if (kept[name]) files[name] = kept[name]; }
+  }
+  // A file that failed keeps what the device had of it.
+  for (const name of failed) { const k = kept[name]?.summary; const x = SENTENCES.exec(name), r = READING.exec(name), m = FILE.exec(name);
+    if (!k) continue; if (x) (sentences[x[1]] ||= []).push(x[2].toUpperCase()); else if (r) reading[r[1].toUpperCase()] = k.count; else if (m && !m[2]) papers[m[1]] = index.papers?.[m[1]]; }
+  // `updated` only moves when everything arrived, so a partial sync is tried again on the next look.
+  const next = save({papers, reading, sentences, files, updated: failed.length ? index.updated : gist.updated_at, gist: gist.id, checked: now});
+  return {...next, changed: fetched > 0, fetched, failed, reason: failed.length ? failed.length + " file" + (failed.length > 1 ? "s" : "") + " failed: " + failed.join(", ") : ""};
 }
 // A paper (questions, tracks) or its pictures ({page: data URL}), from this device; null when not here.
 async function read(name, caches = globalThis.caches) {

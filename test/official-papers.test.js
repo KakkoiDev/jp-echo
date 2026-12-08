@@ -56,3 +56,24 @@ test("the screens and the tool: real recording, booklet pages, nothing official 
   assert.deepEqual(problems(paper), []);
   assert.deepEqual(problems({...paper, questions: [{...paper.questions[0], choices: ["1 みち", "b", "c", "d"]}]}).map(p => p.split(": ")[1]), ["numbered choice"]);
 });
+
+test("Sync now says why the private gist was not reached, one file's failure never stops the others, and an unchanged file is not downloaded again", async () => {
+  const m = new Map(), store = {getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v)};
+  const all = new Map(), caches = {open: async n => { if (!all.has(n)) all.set(n, new Map()); const c = all.get(n); return {put: async (k, r) => c.set(k, await r.text()), match: async k => c.has(k) ? new Response(c.get(k)) : undefined}; }};
+  assert.match((await syncOfficial({token: "t", store, caches, force: true, fetchImpl: async () => new Response("", {status: 401})})).reason, /refused the sync token \(HTTP 401\)/);
+  assert.match((await syncOfficial({token: "t", store, caches, force: true, fetchImpl: async () => new Response("[]")})).reason, /no gist named/);
+  const calls = [], gistDoc = {files: {[paperFile(paper.id)]: {truncated: true, raw_url: "https://raw/p1"}, "reading-n5.json": {truncated: true, raw_url: "https://raw/r1"}}};
+  let broken = true;
+  const fetchImpl = async u => { calls.push(u);
+    if (u.includes("/gists?")) return new Response(JSON.stringify([{id: "g", description: OFFICIAL_GIST, updated_at: "t1"}]));
+    if (u.includes("/gists/g")) return new Response(JSON.stringify(gistDoc));
+    if (u === "https://raw/r1" && broken) return new Response("", {status: 500});
+    return new Response(u === "https://raw/p1" ? JSON.stringify(paper) : JSON.stringify({texts: [{id: "x"}]})); };
+  const first = await syncOfficial({token: "t", store, caches, force: true, fetchImpl});
+  assert.deepEqual(first.failed, ["reading-n5.json"]); assert.equal(first.fetched, 1); assert.ok(first.papers["n5-official-2012"], "the paper arrived though the reading file failed");
+  assert.notEqual(first.updated, "t1", "a partial sync is tried again");
+  broken = false; calls.length = 0;
+  const second = await syncOfficial({token: "t", store, caches, force: true, fetchImpl});
+  assert.deepEqual(second.failed, []); assert.equal(second.fetched, 1); assert.ok(!calls.includes("https://raw/p1"), "the paper, unchanged, is not downloaded again");
+  assert.deepEqual(second.reading, {N5: 1});
+});

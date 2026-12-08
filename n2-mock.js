@@ -16,7 +16,7 @@ import {signposts} from "./n2-connectives.js";
 import {coachFor, roundPace, paceLine, paceAdvice, PACE, EXAM_DAY} from "./exam-coach.js";
 import {createLevels} from "./jlpt-levels.js";
 import {createSets, levelRows, SET_LEVELS, setLevel, heldOut} from "./jlpt-sets.js";
-import {isOfficial, officialLevel, officialYear, officialIds, officialPaper, officialPages, syncOfficial, readingTexts, readingCounts, bunproPoints, tatoebaWords, officialIndex} from "./official-papers.js";
+import {isOfficial, officialLevel, officialYear, officialIds, officialPaper, officialPages, syncOfficial, readingTexts, readingCounts, bunproPoints, tatoebaWords} from "./official-papers.js";
 import {readingShelf, setRead, isRead, readMinutes} from "./reading.js";
 import {spokenWord,radioItems,examplesFromDecks,examplesFromSets,dayQueue,daySteps,chooseExample,radioEvent,DayPlayer,RECALL_PAUSES} from "./day-radio.js";
 import {TAG,TAGS,HELD_OUT,CAUSES,comprehensionStats,weakestTag,tagDrill,drillExposure,attemptTags,tagsOf,sourceOf} from "./n2-comprehension.js";
@@ -1954,10 +1954,11 @@ async function game() {
       let fresh = false;
       if (settings.gistToken) {
         line("Fetching papers, texts and sentences…");
-        const before = JSON.stringify(officialIndex()), got = await syncOfficial({token: settings.gistToken, force: true});
-        fresh = got.changed && JSON.stringify({...officialIndex(), checked: 0}) !== JSON.stringify({...JSON.parse(before || "{}"), checked: 0});
-        done.push(got.changed ? "papers, texts and sentences up to date" : "private gist not reached");
-      }
+        const got = await syncOfficial({token: settings.gistToken, force: true});
+        fresh = got.changed;
+        done.push(got.failed?.length || (got.reason && got.reason !== "unchanged") ? "private gist: " + got.reason
+          : got.fetched ? got.fetched + " new file" + (got.fetched > 1 ? "s" : "") + " from the private gist" : "papers, texts and sentences up to date");
+      } else done.push("private gist: no sync token on this device");
       if (registration?.waiting) { line("Updating Echo…"); applyUpdate(); return; }
       if (fresh) { line("New content: reloading…"); location.reload(); return; }
       line(done.join(" · ") + " · " + clockAt(Date.now()));

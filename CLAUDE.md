@@ -1272,7 +1272,11 @@ Before considering the change complete:
   person asked), syncs the progress gist (`autoSync.syncNow`), and fetches
   the private gist with `force` (no hourly wait); new private files reload
   the page so the pools are rebuilt. Updates are still never applied
-  without a tap.
+  without a tap. `syncOfficial` returns a `reason` the row shows (token
+  refused with its HTTP code, gist not among the token's, files that
+  failed); each file is fetched on its own, a failure keeps the rest and
+  what the device had, and a file whose `raw_url` is the one kept (and still
+  cached) is not downloaded again (`index.files`, v377).
 - Bump `CACHE` in `sw.js` (and the `styles.css?v=` query) with any shipped
   change to precached files; `test/pwa.test.js` follows the current name.
 
