@@ -388,19 +388,24 @@ function gapCards(grammar, confusablePair, authored = {}) {
 // answers; never an answer Bunpro accepts (`also`) or one inside the answer (わたしだ for だ). No recall target: the
 // N2 record moves only by N2's own cards.
 export const BUNPRO_PER_POINT = 4;
+// Bunpro's notes to its own reviewers ("(Correct example)", "(An example of past)") are not the sentence's English.
+const cleanEn = en => String(en || "").replace(/\s*\((?:correct|incorrect|an? example|example)[^)]*\)\s*$/i, "").trim();
 export function bunproCards(points = [], level = "N5") {
   const answers = [...new Set(points.flatMap(p => (p.sentences || []).map(s => s.answer)))];
   return points.flatMap((p, pi) => (p.sentences || []).filter(s => s.en && s.gap?.split(GAP).length === 2).slice(0, BUNPRO_PER_POINT).flatMap((s, i) => {
     const accepted = new Set([s.answer, ...(s.also || []).map(a => a.text)]);
     const fits = w => w && !accepted.has(w) && !w.includes(s.answer) && !s.answer.includes(w);
     const own = [...new Set((s.wrong || []).map(w => w.text).filter(fits))];
-    const others = [1, 2, 3, 5, 8, 13, 21, 34, 55].map(d => answers[(pi * 7 + i + d * 11) % answers.length]).filter(fits);
-    const wrong = [...new Set([...own, ...others])];
+    // Filler looks like the answer (owner's check, 8 Dec: 安い / 楽しい / 食べる for 綺麗（　）。's です gave it away):
+    // kana with kana, kanji with kanji, about the same length, nearest in Bunpro's order first.
+    const kana = a => /^[ぁ-ゖァ-ヺー]+$/.test(a), alike = w => kana(w) === kana(s.answer) && Math.abs(w.length - s.answer.length) <= 1;
+    const others = answers.filter(w => fits(w) && alike(w)).sort((a, b) => Math.abs(answers.indexOf(a) - pi * 4) - Math.abs(answers.indexOf(b) - pi * 4));
+    const wrong = [...new Set([...own, ...others])].slice(0, 6);
     if (wrong.length < 3) return [];
     return [{id: "bp:" + level + ":" + p.order + "#" + i, kind: "gap", item: "bp:" + level + ":" + p.title, level, target: null, dimension: "grammar",
-      prompt: p.title, sentence: s.gap, en: s.en, answer: s.answer, wrong, near: own.slice(0, 3), seconds: SECONDS.gap, needle: s.answer,
+      prompt: p.title, sentence: s.gap, en: cleanEn(s.en), answer: s.answer, wrong, near: own.slice(0, 3), seconds: SECONDS.gap, needle: s.answer,
       why: (s.wrong || []).filter(w => w.why && wrong.includes(w.text)).map(w => ({text: w.text, why: w.why})),
-      solution: {word: p.title, meaning: p.meaning || "", ja: s.ja, en: s.en}}];
+      solution: {word: p.title, meaning: p.meaning || "", ja: s.ja, en: cleanEn(s.en)}}];
   }));
 }
 // A word card with no sentence of its own takes Tatoeba's (official-papers.js tatoebaWords: {word: [ja, en]}), so the

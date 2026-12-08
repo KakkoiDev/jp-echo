@@ -111,8 +111,12 @@ async function build() {
   const listOf = l => l === "N2" ? json(join(root, "n2-inventory.json")).words : json(join(root, "levels", manifest.version, l.toLowerCase() + ".json")).words;
   const lists = Object.fromEntries(LEVELS.map(l => [l, listOf(l).map(([w]) => w).filter(w => /[一-鿿]/.test(w) && !/[〜～]/.test(w))]));
   const all = new Set(Object.values(lists).flat());
-  const short = pairs.filter(p => p.ja.length >= TATOEBA_CHARS[0] && p.ja.length <= TATOEBA_CHARS[1])
+  // Matching words in 150,000 sentences takes minutes: kept in raw/tatoeba-short.json until the lists change.
+  const cacheFile = join(raw, "tatoeba-short.json"), listKey = [...all].length + ":" + pairs.length;
+  const cached = existsSync(cacheFile) ? json(cacheFile) : null;
+  const short = cached?.key === listKey ? cached.pairs : pairs.filter(p => p.ja.length >= TATOEBA_CHARS[0] && p.ja.length <= TATOEBA_CHARS[1])
     .map(p => ({...p, words: wordSpans(p.ja).map(s => p.ja.slice(s.start, s.end)).filter(w => all.has(w))})).filter(p => p.words.length);
+  if (cached?.key !== listKey) writeFileSync(cacheFile, JSON.stringify({key: listKey, pairs: short}));
   const levelCache = new Map(), levelOf = p => levelCache.get(p.id) || (levelCache.set(p.id, level(p.ja)), levelCache.get(p.id));
   for (const l of LEVELS) files["tatoeba-" + l.toLowerCase() + ".json"] = {level: l, words: pickSentences(short, lists[l].map(w => ({word: w, level: l})), levelOf)};
   for (const [name, doc] of Object.entries(files)) writeFileSync(join(out, name), JSON.stringify(doc));
