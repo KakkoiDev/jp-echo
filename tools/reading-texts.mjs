@@ -223,6 +223,14 @@ async function build() {
     const {title, text} = matchaText(readFileSync(f, "utf8")), id = f.split("/").pop().replace(".html", "");
     if (text.length >= MIN_CHARS) texts.push({id: "matcha-" + id, title, source: "MATCHA", license: "© MATCHA, personal study", url: "https://matcha-jp.com/easy/" + id, text: cut(text)});
   }
+  // Echo's own graded stories (owner, 8 Dec: "then make the stories yourself"): written for N5 and N4, kept only at the
+  // level the validator gives them (private/reading/raw/echo/*.json: [{title, text, level}]).
+  for (const f of files(join(raw, "echo"), ".json")) for (const [i, st] of json(f).entries()) {
+    const id = "echo-" + f.split("/").pop().replace(".json", "") + "-" + (i + 1);
+    // Spaces between words came and went within a story: none, so every story reads the same way.
+    const text = String(st.text || "").replace(/(?<=[぀-ヿ一-鿿々、。「」！？])[ 　]+(?=[぀-ヿ一-鿿々、。「」！？])/g, "");
+    if (text.length >= MIN_CHARS) texts.push({id, title: st.title.replace(/[ 　]+/g, ""), source: "Echo", license: "Written for Echo", url: "", text, publisher: st.level});
+  }
   for (const w of files(join(raw, "wikipedia"), ".json").map(json)) {
     const text = cut(w.text.split("\n").filter(Boolean).join("\n"), 2500);
     if (text.length >= MIN_CHARS) texts.push({id: "wiki-" + w.id, title: w.title, source: "Wikipedia", license: "CC BY-SA 4.0", url: w.url, text});
@@ -256,5 +264,16 @@ const cmd = process.argv[2], main = process.argv[1] && import.meta.url === pathT
 if (main && cmd === "fetch") { await fetchTadoku(); await fetchMatcha(); await fetchAozora(); await fetchWikipedia(); }
 else if (main && cmd === "fetch-matcha") await fetchMatcha();
 else if (main && cmd === "build") await build();
+// check <file.json>: each story's level by the validator, and the words and kanji above the level it was written for.
+else if (main && cmd === "check") {
+  const {wordSpans, word} = await import("../words.js"), {READINGS} = await import("../kanji-readings.js");
+  const kanji = kanjiTable(json(join(root, "levels", "manifest.json")).kanji, READINGS), order = [...LEVELS, "N1+"];
+  for (const st of json(process.argv[3])) {
+    const r = textLevel(st.text, {wordSpans, word, kanji}), aim = order.indexOf(st.level || "N5");
+    const over = [...new Set(wordSpans(st.text.replace(/\s/g, "")).map(s => word(s.id)).filter(w => w && /[一-鿿]/.test(w.w) && order.indexOf(w.jlpt || "N1+") > aim).map(w => w.w + "(" + (w.jlpt || "–") + ")"))];
+    const hardKanji = [...new Set([...st.text].filter(c => /[一-鿿]/.test(c) && order.indexOf(kanji.get(c) || "N1+") > aim).map(c => c + "(" + (kanji.get(c) || "–") + ")"))];
+    console.log((order.indexOf(r.level) <= aim ? "ok  " : "OVER") + " " + r.level + " (aim " + (st.level || "N5") + ") " + st.title + " · " + st.text.length + " chars" + (over.length ? " · words: " + over.join(" ") : "") + (hardKanji.length ? " · kanji: " + hardKanji.join(" ") : ""));
+  }
+}
 else if (main && cmd === "push") await push();
-else if (main) console.log("node tools/reading-texts.mjs fetch | build | push");
+else if (main) console.log("node tools/reading-texts.mjs fetch | build | push | check <stories.json>");

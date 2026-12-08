@@ -1242,7 +1242,9 @@ Before considering the change complete:
   read is `read` in the game state, `{id: {t, on}}` (reading.js): the later
   mark wins in `mergeGame`, and Start over keeps it (`FRESH_KEEP`). The texts
   are private like the papers: `tools/reading-texts.mjs` scrapes Tadoku's
-  free readers, Aozora's children's stories and Wikipedia intros into
+  free readers, MATCHA's easy Japanese, Aozora's children's stories,
+  Wikipedia intros and Echo's own graded stories (written for N5 and N4,
+  `private/reading/raw/echo/`, each passing `reading-texts.mjs check`) into
   `private/reading/`, ranks each with `text-level.js` and pushes
   `reading-n5.json` … `reading-n1.json` to the same secret gist;
   `syncOfficial` caches them (`readingTexts`, `readingCounts`). The
