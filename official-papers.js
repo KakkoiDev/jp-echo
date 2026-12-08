@@ -5,11 +5,13 @@
 // keeps the papers in Cache Storage (OFFICIAL_CACHE) and an index in localStorage (OFFICIAL_KEY). The listening is the
 // real recording, streamed from where the owner's tool found it; a booklet picture is a page image in its own file.
 // A paper is `<level>-official-<year>` (n2-official-2012); jlpt-sets.js's SET_ID knows the form.
-import {GIST_API} from "./gist-backup.js";
+import {GIST_API, parseGistId} from "./gist-backup.js";
 
 export const OFFICIAL_GIST = "Echo private papers";
 export const OFFICIAL_CACHE = "jp-echo-official";
 export const OFFICIAL_KEY = "echo-official";
+// A file in the progress gist (sync.js) naming the private gist, so a device whose token cannot list gists finds it.
+export const POINTER_FILE = "echo-private.json";
 export const OFFICIAL_ID = /^n([1-5])-official-(\d{4})$/;
 export const isOfficial = id => OFFICIAL_ID.test(String(id || ""));
 export const officialLevel = id => { const m = OFFICIAL_ID.exec(String(id || "")); return m ? "N" + m[1] : ""; };
@@ -41,7 +43,7 @@ const headers = token => ({accept: "application/vnd.github+json", "x-github-api-
 // shows it; owner, 8 Dec: "private gist not reached"). Each file is fetched on its own: one that fails is named in
 // `failed` and the rest still arrive. A file whose address (raw_url, one a revision) is the one already kept, and is
 // still in the cache, is not downloaded again: after the first sync a Sync now costs a few small requests.
-export async function syncOfficial({token, force = false, now = Date.now(), fetchImpl = globalThis.fetch?.bind(globalThis), store = deviceStore(), caches = globalThis.caches} = {}) {
+export async function syncOfficial({token, home = "", force = false, now = Date.now(), fetchImpl = globalThis.fetch?.bind(globalThis), store = deviceStore(), caches = globalThis.caches} = {}) {
   const index = officialIndex(store);
   if (!token || !fetchImpl) return {...index, changed: false, reason: "no sync token on this device"};
   // An index saved before the reading files existed (v373) is looked at again at once, and downloaded whole: the
@@ -49,21 +51,32 @@ export async function syncOfficial({token, force = false, now = Date.now(), fetc
   const old = index.checked && (!index.reading || !index.sentences);
   if (!force && !old && index.checked && now - index.checked < OFFICIAL_EVERY_MS) return {...index, changed: false, reason: "checked within the hour"};
   const save = next => { try { store?.setItem(OFFICIAL_KEY, JSON.stringify(next)); } catch {} return next; };
-  let gist = null, seen = 0;
+  // A secret gist is readable by anyone who has its id: a token GitHub refuses (401) is dropped and the request made
+  // again without it (owner, 8 Dec: "fix so that I can use the same key"). Listing the token's gists needs the token.
+  const get = async u => { const r = await fetchImpl(u, {headers: headers(token), cache: "no-store"}); return r.status === 401 ? fetchImpl(u, {headers: headers(""), cache: "no-store"}) : r; };
+  let gist = null, seen = 0, refused = 0;
   try {
     for (let page = 1; page <= 10 && !gist; page++) {
       const r = await fetchImpl(GIST_API + "/gists?per_page=100&page=" + page, {headers: headers(token), cache: "no-store"});
-      if (!r.ok) return {...index, changed: false, reason: "GitHub refused the sync token (HTTP " + r.status + (r.status === 401 ? ": expired or revoked, save a new one in Echo's Settings → Backup" : "") + ")"};
+      if (!r.ok) { refused = r.status; break; }
       const list = await r.json();
       seen += list.length;
       gist = list.find(g => g.description === OFFICIAL_GIST) || null;
       if (list.length < 100) break;
     }
+    // Not listed (a refused token): the id this device found before, or the one the progress gist points to
+    // (POINTER_FILE, put there by the maintainer: CLAUDE.md, v379), then its last revision's time.
+    if (!gist) {
+      let id = index.gist || "";
+      if (!id && parseGistId(home)) { const r = await get(GIST_API + "/gists/" + parseGistId(home)); if (r.ok) { try { id = JSON.parse((await r.json()).files?.[POINTER_FILE]?.content || "{}").gist || ""; } catch {} } }
+      if (id) { const r = await get(GIST_API + "/gists/" + id + "/commits?per_page=1"); if (r.ok) { const c = await r.json(); gist = {id, updated_at: Array.isArray(c) && c[0]?.committed_at || ""}; } }
+    }
   } catch { return {...index, changed: false, reason: "no connection to GitHub"}; }
+  if (!gist && refused) return {...index, changed: false, reason: "GitHub refused the sync token (HTTP " + refused + (refused === 401 ? ": expired or revoked, save a new one in Echo's Settings → Backup" : "") + ")"};
   if (!gist) return {...save({...index, checked: now}), changed: false, reason: "no gist named “" + OFFICIAL_GIST + "” among this token's " + seen + " gists"};
   if (gist.updated_at && gist.updated_at === index.updated && !force && !old) return {...save({...index, checked: now}), changed: false, reason: "unchanged"};
   let full;
-  try { const r = await fetchImpl(GIST_API + "/gists/" + gist.id, {headers: headers(token), cache: "no-store"}); if (!r.ok) throw new Error("HTTP " + r.status); full = await r.json(); }
+  try { const r = await get(GIST_API + "/gists/" + gist.id); if (!r.ok) throw new Error("HTTP " + r.status); full = await r.json(); }
   catch (e) { return {...index, changed: false, reason: "the gist could not be read (" + (e.message || "no connection") + ")"}; }
   const cache = caches ? await caches.open(OFFICIAL_CACHE).catch(() => null) : null, kept = index.files || {};
   const papers = {}, reading = {}, sentences = {}, files = {}, failed = [];

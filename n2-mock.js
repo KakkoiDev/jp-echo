@@ -1215,7 +1215,7 @@ const RUN_CHEVRON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none"
 async function game() {
   // The real papers, reading texts and sentences from the owner's private gist (official-papers.js), before any pool
   // is built: looked for at most hourly, never waited on for more than a few seconds.
-  await Promise.race([syncOfficial({token: settings.gistToken}), new Promise(r => setTimeout(r, 4000))]);
+  await Promise.race([syncOfficial({token: settings.gistToken, home: settings.gistUrl}), new Promise(r => setTimeout(r, 4000))]);
   show("game");
   if (params.get("view") !== "game") history.replaceState(history.state, "", "?view=game");
   // Home first (owner, 3 Dec): the screen shows at once, Play with a spinner while the cards are set up; a tap on it
@@ -1959,7 +1959,7 @@ async function game() {
       const token = gistSettings().token;
       if (token) {
         line("Fetching papers, texts and sentences…");
-        const got = await syncOfficial({token, force: true});
+        const got = await syncOfficial({token, home: gistSettings().gist, force: true});
         fresh = got.changed;
         done.push(got.failed?.length || (got.reason && got.reason !== "unchanged") ? "private gist: " + got.reason
           : got.fetched ? got.fetched + " new file" + (got.fetched > 1 ? "s" : "") + " from the private gist" : "papers, texts and sentences up to date");

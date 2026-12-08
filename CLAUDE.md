@@ -1277,6 +1277,12 @@ Before considering the change complete:
   failed); each file is fetched on its own, a failure keeps the rest and
   what the device had, and a file whose `raw_url` is the one kept (and still
   cached) is not downloaded again (`index.files`, v377).
+  A token GitHub refuses (401) still reaches the private gist (owner, 8 Dec,
+  v379): a secret gist reads without a token, so a refused request is made
+  again without it, and the gist is found by the id the device kept or by
+  `echo-private.json` (`POINTER_FILE`) in the progress gist, `{gist: <id>}`,
+  which the maintainer writes with `gh api -X PATCH gists/<progress id>`.
+  Never commit either id. Progress sync still needs a token that works.
 - Bump `CACHE` in `sw.js` (and the `styles.css?v=` query) with any shipped
   change to precached files; `test/pwa.test.js` follows the current name.
 

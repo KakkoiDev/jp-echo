@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync, existsSync} from "node:fs";
-import {syncOfficial, officialIds, officialPaper, isOfficial, officialLevel, OFFICIAL_GIST, OFFICIAL_KEY, paperFile} from "../official-papers.js";
+import {syncOfficial, officialIds, officialPaper, isOfficial, officialLevel, OFFICIAL_GIST, OFFICIAL_KEY, POINTER_FILE, paperFile} from "../official-papers.js";
 import {setLevel, setForm, levelRows} from "../jlpt-sets.js";
 import {bossSet} from "../n2-game.js";
 import {problems} from "../tools/official-papers.mjs";
@@ -50,7 +50,7 @@ test("the screens and the tool: real recording, booklet pages, nothing official 
   assert.ok(js.includes("bossIds = [...officialIds(level), ...bossIds];"), "real papers lead every level's bosses");
   assert.ok(js.includes('isOfficial(boss.id) ? "Real JLPT " + officialYear(boss.id)'));
   assert.ok(js.includes("const real = paper.official && listening ? paper.tracks?.[q.track] : \"\";") && html.includes('id="real-audio"') && html.includes('id="figure"'));
-  assert.ok(js.includes("syncOfficial({token: settings.gistToken})"));
+  assert.ok(js.includes("syncOfficial({token: settings.gistToken, home: settings.gistUrl})"));
   assert.ok(src("../.gitignore").includes("\nprivate/\n"), "the downloads and transcriptions are never committed");
   assert.ok(src("../sw.js").includes('"./official-papers.js"'));
   assert.deepEqual(problems(paper), []);
@@ -76,4 +76,22 @@ test("Sync now says why the private gist was not reached, one file's failure nev
   const second = await syncOfficial({token: "t", store, caches, force: true, fetchImpl});
   assert.deepEqual(second.failed, []); assert.equal(second.fetched, 1); assert.ok(!calls.includes("https://raw/p1"), "the paper, unchanged, is not downloaded again");
   assert.deepEqual(second.reading, {N5: 1});
+});
+
+test("a token GitHub refuses still reaches the private gist: the progress gist points to it and a secret gist reads without the token", async () => {
+  const m = new Map(), store = {getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v)};
+  const all = new Map(), caches = {open: async n => { if (!all.has(n)) all.set(n, new Map()); const c = all.get(n); return {put: async (k, r) => c.set(k, await r.text()), match: async k => c.has(k) ? new Response(c.get(k)) : undefined}; }};
+  const calls = [];
+  const fetchImpl = async (u, o) => { const auth = !!o?.headers?.authorization; calls.push([u, auth]);
+    if (auth) return new Response("", {status: 401});
+    if (u.endsWith("/gists/aaaabbbbccccddddeeee12")) return new Response(JSON.stringify({files: {[POINTER_FILE]: {content: JSON.stringify({gist: "priv456"})}}}));
+    if (u.includes("/gists/priv456/commits")) return new Response(JSON.stringify([{committed_at: "c1"}]));
+    if (u.endsWith("/gists/priv456")) return new Response(JSON.stringify({files: {[paperFile(paper.id)]: {content: JSON.stringify(paper)}}}));
+    return new Response("", {status: 404}); };
+  const got = await syncOfficial({token: "dead", home: "https://gist.github.com/me/aaaabbbbccccddddeeee12", store, caches, force: true, fetchImpl});
+  assert.equal(got.reason, ""); assert.equal(got.fetched, 1); assert.ok(got.papers["n5-official-2012"]); assert.equal(got.gist, "priv456");
+  calls.length = 0;
+  const again = await syncOfficial({token: "dead", store, caches, now: Date.now() + 7200_000, fetchImpl});
+  assert.equal(again.reason, "unchanged", "the id is kept: no pointer needed again");
+  assert.ok(!calls.some(([u]) => u.includes("aaaabbbbccccddddeeee12")));
 });
