@@ -16,7 +16,7 @@ import {signposts} from "./n2-connectives.js";
 import {coachFor, roundPace, paceLine, paceAdvice, PACE, EXAM_DAY} from "./exam-coach.js";
 import {createLevels} from "./jlpt-levels.js";
 import {createSets, levelRows, SET_LEVELS, setLevel, heldOut} from "./jlpt-sets.js";
-import {isOfficial, officialLevel, officialYear, officialIds, officialPaper, officialPages, syncOfficial, readingTexts, readingCounts, bunproPoints, tatoebaWords} from "./official-papers.js";
+import {isOfficial, officialLevel, officialYear, officialIds, officialPaper, officialPages, syncOfficial, readingTexts, readingCounts, bunproPoints, tatoebaWords, officialIndex} from "./official-papers.js";
 import {readingShelf, setRead, isRead, readMinutes} from "./reading.js";
 import {spokenWord,radioItems,examplesFromDecks,examplesFromSets,dayQueue,daySteps,chooseExample,radioEvent,DayPlayer,RECALL_PAUSES} from "./day-radio.js";
 import {TAG,TAGS,HELD_OUT,CAUSES,comprehensionStats,weakestTag,tagDrill,drillExposure,attemptTags,tagsOf,sourceOf} from "./n2-comprehension.js";
@@ -1935,6 +1935,34 @@ async function game() {
   };
   $("game-update-now").onclick = () => { $("game-update-now").disabled = true; applyUpdate(); };
   $("game-set-version").onclick = () => { if (!applyUpdate()) checkUpdate(true); };
+  // Sync now (owner, 8 Dec: "make a force sync in Settings, tired of waiting for updates"): one tap does every wait
+  // at once: the new version (installed, then applied, the person having asked), the progress gist, and the private
+  // gist's papers, texts and sentences with no hourly wait. New private files rebuild the pools by reloading.
+  let syncing = false;
+  $("game-set-sync").onclick = async () => {
+    if (syncing) return; syncing = true;
+    const line = text => { $("game-sync-line").textContent = text; };
+    try {
+      line("Checking for a new version…");
+      await checkUpdate(true);
+      for (let i = 0; i < 40 && registration?.installing && !registration.waiting; i++) await new Promise(r => setTimeout(r, 250));
+      const done = [];
+      if (gistSettings().on && autoSync) {
+        line("Syncing your progress…");
+        try { await autoSync.syncNow(); done.push("progress synced"); } catch { done.push("progress not synced (no connection?)"); }
+      } else done.push("progress sync is off (Echo's Settings → Backup)");
+      let fresh = false;
+      if (settings.gistToken) {
+        line("Fetching papers, texts and sentences…");
+        const before = JSON.stringify(officialIndex()), got = await syncOfficial({token: settings.gistToken, force: true});
+        fresh = got.changed && JSON.stringify({...officialIndex(), checked: 0}) !== JSON.stringify({...JSON.parse(before || "{}"), checked: 0});
+        done.push(got.changed ? "papers, texts and sentences up to date" : "private gist not reached");
+      }
+      if (registration?.waiting) { line("Updating Echo…"); applyUpdate(); return; }
+      if (fresh) { line("New content: reloading…"); location.reload(); return; }
+      line(done.join(" · ") + " · " + clockAt(Date.now()));
+    } finally { syncing = false; }
+  };
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && root.dataset.mode === "home") checkUpdate(); });
   checkUpdate();
   // Board 11 · A: the one Sound switch, a quiet icon in Home's head; seal when off.

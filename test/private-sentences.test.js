@@ -45,3 +45,11 @@ test("the game takes them at every rank, and the Menu's decks follow the rank", 
   assert.ok(js.includes(': levelKanji[level] || ""'), "kanji deck: the rank's kanji");
   assert.ok(js.includes('$("game-title").textContent = d.title + " · " + level'));
 });
+
+test("Settings → Sync now: the new version, the progress and the private gist at once, no hourly wait", () => {
+  const js = src("../n2-mock.js"), html = src("../n2-mock.html");
+  assert.ok(html.includes('id="game-set-sync"') && html.includes('id="game-sync-line"'));
+  const handler = js.slice(js.indexOf('$("game-set-sync").onclick'), js.indexOf('$("game-set-sync").onclick') + 2000);
+  assert.ok(handler.includes("checkUpdate(true)") && handler.includes("autoSync.syncNow()") && handler.includes("syncOfficial({token: settings.gistToken, force: true})"));
+  assert.ok(handler.indexOf("applyUpdate()") > 0, "a waiting version is applied: the person asked for it");
+});

@@ -1267,6 +1267,12 @@ Before considering the change complete:
   rank's: N2's as before, otherwise Bunpro's points and the level's kanji,
   each deck's place kept per level. An index saved before these files is
   looked at again at once (`syncOfficial`).
+- **Sync now (owner, 8 Dec, v376).** Quick round's Settings → App has one
+  "Sync now" row: it checks for a new version and applies a waiting one (the
+  person asked), syncs the progress gist (`autoSync.syncNow`), and fetches
+  the private gist with `force` (no hourly wait); new private files reload
+  the page so the pools are rebuilt. Updates are still never applied
+  without a tap.
 - Bump `CACHE` in `sw.js` (and the `styles.css?v=` query) with any shipped
   change to precached files; `test/pwa.test.js` follows the current name.
 
