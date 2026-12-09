@@ -31,15 +31,14 @@ export function caseSpec(spec,n){
    return body+"\n"+q(c,"change","この文章で説明されている新しい対応はどれか。");
  }).join("\n@@\n");
  const medium=cases.slice(4,7).map((c,i)=>{
-   let body=text(c,n+i),parts=body.split("\n");while(parts.length<6)parts.push("");
-   // The existing composer requires six fields with each question's cue
-   // located within the corresponding paragraph; supply exact standalone facts.
-   const pre=c.setting+"当初の方針は、"+c.old+"。";
-   const problem=c.problem+"。";
-   const change=c.change+"。";
-   const result=c.result+"。";
-   const extra=body.replace(c.setting,"");
-   return [pre,"従来の方法には一定の利点があった。",problem,change,result,c.caveat+"。\n"+extra,c.oldA,c.problemA,c.changeA,c.resultA].map(x=>x.replace(/\n/g,"")).join("|");
+   const intro=c.setting+"この取り組みの担当者は、実施後にどのような変化が起きたかを調べた。";
+   const old="当初、"+c.old+"。当初の方針には、それまでの経験から一定の合理性があった。";
+   const problem=c.problem+"。この点は実施前には十分に検討されていなかった。";
+   const change=c.change+"。新しい方針を現場で実施する際には、従来の方法との違いを関係者に説明した。";
+   const result=c.result+"。この結果は、以前の方式とは異なる条件を設けたことによって得られたものである。";
+   let limit=c.caveat+"。今回の結果をそのまま他の事例に適用するのではなく、どのような条件で効果が得られたのかも検討する必要がある。";
+   if([intro,old,problem,change,result,limit].join("").length<430)limit+="今後の評価では、当初の目的に照らして変更の効果を継続的に確かめることになる。";
+   return [intro,old,problem,change,result,limit,c.oldA,c.problemA,c.changeA,c.resultA].join("|");
  }).join("\n");
  const paired=(a,b,kind,style)=>{
    const body=kind==="compare"?"Ａ\n"+text(a,style).slice(0,440)+"\n\nＢ\n"+text(b,style+1).slice(0,440):text(a,style)+"\n\n一方、別の場面では次のような取り組みが行われた。\n"+text(b,style+1);
