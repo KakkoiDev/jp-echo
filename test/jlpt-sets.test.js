@@ -314,7 +314,7 @@ test("N1 practice drafts are complete but never promotion bosses", () => {
   const idx = shipped("N1");
   assert.equal(idx.practiceOnly, true);
   assert.deepEqual(promotionPaperIds(idx), []);
-  assert.ok(Object.keys(idx.sets).length >= 2);
+  assert.equal(Object.keys(idx.sets).length, 10);
   for (const id of Object.keys(idx.sets)) {
     const paper = read("../sets/n1/" + idx.edition + "/" + id + ".json");
     assert.equal(paper.reviewStatus, "draft");
