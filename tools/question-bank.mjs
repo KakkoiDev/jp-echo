@@ -3,7 +3,7 @@
 //   node tools/question-bank.mjs out <units.json> <folder>       what the solvers get: closed.txt (no texts), open.txt,
 //                                                                lines.txt, and key.json (never give a solver this one)
 //   node tools/question-bank.mjs score <folder> [--limit 0.5]    reads closed-*.json, open.json and lines.json back
-//   node tools/question-bank.mjs add <folder> <units.json> …     the units that passed, into n2-bank.json
+//   node tools/question-bank.mjs add <folder> <units.json> … [--limit 0.35]   the units that passed, into n2-bank.json
 // The solvers are AI readers or people; nothing here calls a model. Choices are shuffled for them.
 import {readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync} from "node:fs";
 import {join} from "node:path";
@@ -54,11 +54,20 @@ export function scoreUnits(key, closed, open) {
   return {missing: [...new Set(gaps)], rates: closed.map(a => ids.filter(id => a[id] === key[id]).length / (ids.length || 1)),
     misread: ids.filter(id => open[id] !== key[id]), guessed: closed.length ? ids.filter(id => closed.every(a => a[id] === key[id])) : []};
 }
+// What to leave out: every unit misread or unanswered, then guessed ones only until each solver is at the limit. A few
+// guessed units belong in the bank: with none, the sensible-looking choice is never right, and that is a hint too.
+export function leaveOut(key, closed, open, limit = LIMIT) {
+  const s = scoreUnits(key, closed, open), out = new Set([...s.missing, ...s.misread]), over = () => { const ids = Object.keys(key).filter(id => !out.has(id)); return closed.some(a => ids.filter(id => a[id] === key[id]).length > limit * ids.length); };
+  for (const id of s.guessed) { if (!over()) break; out.add(id); }
+  return out;
+}
+export const LIMIT = .35;
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [cmd, ...args] = process.argv.slice(2), pct = x => Math.round(x * 100) + "%";
   const results = dir => { const files = readdirSync(dir), shut = files.filter(f => /^closed-.*\.json$/.test(f)).map(f => read(join(dir, f)));
-    return scoreUnits(read(join(dir, "key.json")), shut, existsSync(join(dir, "open.json")) ? read(join(dir, "open.json")) : {}); };
+    return [read(join(dir, "key.json")), shut, existsSync(join(dir, "open.json")) ? read(join(dir, "open.json")) : {}]; };
+  const at = args.indexOf("--limit"), limit = at >= 0 ? Number(args.splice(at, 2)[1]) : 0;
   if (cmd === "lint" && args.length) {
     let failed = 0;
     for (const f of args) { const units = unitsOf(read(f)), bad = lintUnits(units); failed += bad.length; console.log(f + ": " + (bad.length ? "\n" + bad.map(b => `  ${b.id || "batch"}: ${b.text}`).join("\n") : units.length + " units, no problem")); }
@@ -68,12 +77,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     for (const k of ["closed", "open", "lines"]) writeFileSync(join(args[1], k + ".txt"), h[k]);
     writeFileSync(join(args[1], "key.json"), JSON.stringify(h.key)); console.log("written to " + args[1]);
   } else if (cmd === "score" && args[0]) {
-    const s = results(args[0]), at = args.indexOf("--limit"), limit = at > 0 ? Number(args[at + 1]) : 0;
+    const s = scoreUnits(...results(args[0]));
     if (s.missing.length) { console.error("no answer for " + s.missing.join(", ")); process.exit(2); }
     console.log(`without the text: ${s.rates.map(pct).join(", ")} (chance 25%)\nread wrong with the text: ${s.misread.join(", ") || "none"}\nguessed by every solver: ${s.guessed.join(", ") || "none"}`);
     process.exit(s.misread.length || (limit && s.rates.some(r => r > limit)) ? 1 : 0);
   } else if (cmd === "add" && args.length >= 2) {
-    const s = results(args[0]), out = new Set([...s.missing, ...s.misread, ...s.guessed]), url = new URL("../n2-bank.json", import.meta.url), bank = read(url), key = read(join(args[0], "key.json"));
+    const out = leaveOut(...results(args[0]), limit || LIMIT), url = new URL("../n2-bank.json", import.meta.url), bank = read(url), key = read(join(args[0], "key.json"));
     const lines = existsSync(join(args[0], "lines.json")) ? read(join(args[0], "lines.json")) : {}, all = args.slice(1).flatMap(f => unitsOf(read(f)));
     if (lintUnits(all).some(b => b.id)) { console.error("lint the units first"); process.exit(1); }
     const good = all.filter(u => key[u.id] && !out.has(u.id)).map(u => { const rows = unitLines(u.text), traps = Object.fromEntries(Object.entries(u.traps).map(([n, t]) => {

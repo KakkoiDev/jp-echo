@@ -1328,12 +1328,13 @@ Before considering the change complete:
   `mix` (synced, `mergeMix`), a quick reply heard marks its paper exposed. When a word
   was said or a text read is on the device only (`echo-n2-drills`). Under N2 the day's
   reading is one bank text and there is no mini-boss: both are made of N2 papers.
-- **The question bank (`n2-bank.json`, v385).** 66 short texts, N5 to N1, written by
-  AI writers, each solved with its text by a solver who never saw the key (66 of 66).
-  Every wrong choice names the line that rules it out (`traps`; `also` holds other
-  lines a blind reader accepted). Without their texts two solvers still got 79% and
-  71% (N1 95% and 90%, N5 60% and 40%): it teaches reading for evidence, it does
-  **not** measure reading, so no paper is assembled from it. Not read by a native.
+- **The question bank (`n2-bank.json`, v385, turned round v387).** 66 short texts, N5 to
+  N1, written by AI writers; every one was read right with its text by AI readers who
+  never saw the key. Every wrong choice names the line that rules it out (`traps`;
+  `also` holds other lines a blind reader accepted). The first drafts scored 79% and
+  71% without their texts; after 39 were given another right answer and a new text,
+  27% and 29% (chance 25%). Not read by a native: it feeds Rule it out, which pays
+  nothing, and no paper yet.
 - **Cards after the audit (v386, `test/question-bank.test.js`).** Every N5 word has a
   sentence (`n5-sentences.json`, precached, `gamePool({sentences})`), so N5 words are
   met in one as N2's are; a deck's own sentence still comes first. A reading's wrong
@@ -1343,7 +1344,7 @@ Before considering the change complete:
 - **New reading units go through `tools/question-bank.mjs`** (docs/QUESTION-BANK.md):
   lint, two solvers without the text, one with it, one for the ruling lines, then add.
   A unit every solver guesses is turned round once (another choice made right, a new
-  text), then dropped.
+  text); a few guessed ones stay, or the sensible choice would never be right.
 - Bump `CACHE` in `sw.js` (and the `styles.css?v=` query) with any shipped
   change to precached files; `test/pwa.test.js` follows the current name.
 

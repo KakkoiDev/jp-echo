@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import {lintUnits, handouts, scoreUnits} from "../tools/question-bank.mjs";
+import {lintUnits, handouts, scoreUnits, leaveOut} from "../tools/question-bank.mjs";
 import {gamePool} from "../n2-game.js";
 const read = f => JSON.parse(fs.readFileSync(new URL(f, import.meta.url), "utf8"));
 
@@ -19,6 +19,9 @@ test("solvers never see the key; a unit misread with the text, or guessed by all
   const wrong = n => n % 4 + 1, k = h.key, s = scoreUnits(k, [{[ids[0]]: k[ids[0]], [ids[1]]: k[ids[1]], [ids[2]]: wrong(k[ids[2]])}, {[ids[0]]: k[ids[0]], [ids[1]]: wrong(k[ids[1]]), [ids[2]]: wrong(k[ids[2]])}], {...k, [ids[2]]: wrong(k[ids[2]])});
   assert.deepEqual(s.guessed, [ids[0]]); assert.deepEqual(s.misread, [ids[2]]); assert.deepEqual(s.missing, []);
   assert.deepEqual(scoreUnits(k, [{}], k).missing, ids, "an unanswered unit is never counted as passed");
+  const four = Object.fromEntries(["a", "b", "c", "d"].map(id => [id, 1])), solver = {a: 1, b: 1, c: 2, d: 2};
+  assert.deepEqual([...leaveOut(four, [solver, solver], four, .35)], ["a"], "guessed units go only until the rate is at the limit");
+  assert.deepEqual([...leaveOut(four, [solver, solver], {...four, d: 3}, 1)], ["d"], "a unit misread with its text always goes");
 });
 
 test("cards (v386): every N5 word is met in a sentence, no reading trap starts with a voiced sound it lacks, N1 meanings are short", () => {
