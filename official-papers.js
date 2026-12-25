@@ -48,7 +48,8 @@ export async function syncOfficial({token, home = "", force = false, now = Date.
   if (!fetchImpl || (!token && !index.gist && !parseGistId(home))) return {...index, changed: false, reason: "no sync token or known private gist on this device"};
   // An index saved before the reading files existed (v373) is looked at again at once, and downloaded whole: the
   // hourly wait and the unchanged-gist check kept the Reading page from ever appearing (owner, 8 Dec).
-  const old = index.checked && (!index.reading || !index.sentences);
+  // A device that has no private gist (most people) has neither: it waits the hour like any other.
+  const old = index.checked && (index.gist || index.updated) && (!index.reading || !index.sentences);
   if (!force && !old && index.checked && now - index.checked < OFFICIAL_EVERY_MS) return {...index, changed: false, reason: "checked within the hour"};
   const save = next => { try { store?.setItem(OFFICIAL_KEY, JSON.stringify(next)); } catch {} return next; };
   // A secret gist is readable by anyone who has its id: a token GitHub refuses (401) is dropped and the request made

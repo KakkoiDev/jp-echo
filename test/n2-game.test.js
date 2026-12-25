@@ -418,7 +418,7 @@ test("audit P0: a flag earns nothing, ends the combo, and the round's right coun
   const flag = mock.slice(mock.indexOf('$("game-flag").onclick'), mock.indexOf('$("game-review-flag").onclick'));
   assert.match(flag, /flagged\+\+; streak = 0; marks\[index\] = "fl"; head\(\);/);
   assert.doesNotMatch(flag, /recallRecord|rights\+\+|score \+=/);
-  assert.match(mock, /misses: scoredN - rights, scored: scoredN, special: miniRound \|\| readingRound, recovery: recoveryRound\}/, "flags and practice are out of the accuracy");
+  assert.match(mock, /misses: scoredN - rights, scored: scoredN, special, recovery: recoveryRound\}/, "flags and practice are out of the accuracy");
   assert.match(mock, /\$\("game-done-line"\)\.textContent = cleared \? [^\n]*: late \? rights \+ " of " \+ round\.length/);
   assert.match(mock, /choicesFor\(q, Math\.random, roundLevel\)/, "the round's level picks the choices");
 });
@@ -493,7 +493,7 @@ test("Quick round progress travels in the N2 gist file: rounds and runs union, m
   const progress = src("../n2-progress.js"), mock = src("../n2-mock.js");
   assert.match(progress, /nights:readNights\(\),game:readGameStore\(\),goal:readGoal\(\)/, "in the gist file");
   assert.match(progress, /nights:readNights\(\),game:readGameStore\(\)\};/, "and the N2 export");
-  assert.match(mock, /JSON\.stringify\(\{\.\.\.state, updatedAt: new Date\(\)\.toISOString\(\)\}\)\); markDirty\("n2"\);/);
+  assert.match(mock, /JSON\.stringify\(\{\.\.\.state, updatedAt: new Date\(\)\.toISOString\(\)\}\)\); unsaved = null; markDirty\("n2"\);/);
 });
 
 test("the game has its own settings, and switching Open Echo on Quick round on goes there at once", () => {
@@ -886,7 +886,7 @@ test("the game screen settles bosses on Home, shows coverage where there is no b
   const js = src("../n2-mock.js");
   assert.match(js, /const exam = run\.rank && !\(st\.bossLog \|\| \[\]\)\.some\(e => e\.key === run\.at\) \? examOf\(run\) : null;/, "runs from before the rules are left alone");
   assert.match(js, /applyBoss\(st, \{key: run\.at, rank: run\.rank, total: exam\.total, sectionsOk: exam\.sections\.every\(x => x\.ok\), levels: bossLevels\}\)/);
-  assert.match(js, /const byKanji = !boss && !missing\.includes\(rankOf\(st\)\) && rankKanji \? kanjiCoverage\(rankKanji, st\) : null;/, "with no boss to open, Home counts kanji, not words");
+  assert.match(js, /const byKanji = !boss && !bossComing && !missing\.includes\(rankOf\(st\)\) && rankKanji \? kanjiCoverage\(rankKanji, st\) : null;/, "with no boss to open, Home counts kanji, not words");
   assert.match(js, /kanjiFirst = pools\[0\] && level !== "N2" && rankKanji \? \{order: rankKanji, examples: \[\.\.\.lower, \.\.\.n2Pool\.filter\(q => q\.kanji\)\]\} : null;/, "N2 is picked as it always was");
   assert.match(js, /nextRound\(\{pool: playable, review, glyphs, kana, kanji: kanjiFirst && /);
   assert.match(js, /if \(pools\[0\] && ahead && isCovered\(levelCoverage\(pool, readGame\(\)\)\)\)/);
@@ -1125,7 +1125,7 @@ test("the exam screen sits a paper of any level, and the game opens each rank's 
   assert.match(js, /const levelSet = isLevelSet\(year\);\s*const native = bookIds\.includes\(year\) \|\| adaptive \|\| levelSet;/);
   assert.match(js, /const paper = \{id: key, book: id, level, title: [^;]+, edition, practiceOnly: set\.reviewStatus === "draft", minutes: LEVEL_EXAM\[level\]\.minutes, questions: levelRows\(set\)\};/, "the paper names its level and its clocks");
   assert.match(js, /params\.get\("boss"\) === "1" && \(realistic\(year\) \|\| levelSet\)\) state\.boss = true;/);
-  assert.match(js, /else \{ bossIds = promotionPaperIds\(\(await gameSets\.index\(level\)\) \|\| gameSets\.ready\(level\)\); gameSets\.keep\(level\)\.catch\(\(\) => \{\}\); \}/, "only eligible papers are kept for the boss");
+  assert.match(js, /bossIds = promotionPaperIds\(gameSets\.ready\(level\)\);/, "a boss is one of the papers held whole, never of the list alone");
   assert.ok(js.includes("if (paper.practiceOnly) state.boss = false;"));
   assert.match(js, /el\("b", \{text: e\.passTotal \?\? PASS_TOTAL\}\)/, "results show the level's pass line");
   assert.ok(sw.includes('"./jlpt-sets.js"'));

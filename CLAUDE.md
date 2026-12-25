@@ -1283,6 +1283,24 @@ Before considering the change complete:
   `echo-private.json` (`POINTER_FILE`) in the progress gist, `{gist: <id>}`,
   which the maintainer writes with `gh api -X PATCH gists/<progress id>`.
   Never commit either id. Progress sync still needs a token that works.
+- **The audit of 25 Dec (v383, `test/audit-25dec.test.js`).** A new player's first
+  answer writes `START_RANK` with no `rankAt` (`rememberAnswer`): a rank nobody
+  chose gives way in `mergeGame` to a save from before ranks. The league merged is
+  the latest one *at the rank set last*, so a boss beaten on one device is not
+  undone by a round another played before it synced. A round is recorded on its
+  last answer (`settle`, called by `keepPlace`), before the review; `done` only
+  shows it. A save the device refuses is kept in memory (`unsaved`) and said
+  (`#game-unsaved`). No card starts while the page is hidden (`ask`). Home is up
+  before the private gist is asked; only a device that never looked waits for it.
+  Below N2 the boss is one of `gameSets.ready(level)`, never of the index;
+  `bossComing` says it is downloading. An index may name `hidden` papers
+  (`listedPapers`, jlpt-sets.js): off the list, their files kept for sittings
+  already begun (N1 4–10, which can be answered without their texts).
+- **Every new or revised paper passes `tools/paper-gate.mjs`** besides its
+  validator: template text, recycled choices, the key longest by length, answers
+  spoken word for word, sentences copied from another paper. `--closed-out`
+  writes the paper without its texts for a solver; what it gets right without
+  them is measured with `--closed`. Set the limit from the official papers.
 - Bump `CACHE` in `sw.js` (and the `styles.css?v=` query) with any shipped
   change to precached files; `test/pwa.test.js` follows the current name.
 

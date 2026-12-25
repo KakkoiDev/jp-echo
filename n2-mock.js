@@ -11,11 +11,11 @@ import {speakOnce,speakAndWait,japaneseVoices,RadioPlayer,NoiseBed,voiceForSpeak
 import {RADIO_DEFAULTS,RADIO_PHASE_COPY,clockAt,radioPhase,radioPlan,radioSteps} from "./radio.js";
 import {readNights, nightComparison, comparisonLine, eveningRecall, EVENING_SOURCE, nightPlan, nightRecord, keepNight, NIGHT_KEY} from "./n2-night.js";
 import {leagueOf, leagueLevel, leagueName, leagueLine, leagueNext, leagueHint, addLp, setLeagueMode, TIERS, LEAGUE_SPAN, leagueProgress, pts} from "./n2-league.js";
-import {grammarDeck, kanjiDeck, grammarFrequency, byKanjiFrequency, addStudy, removeStudy, studyList, mineCards, MINE_DONE, dialogCards, miniExam, skipBoss, exposedPapers, stepAfter, STEP_LABEL, nextRung, miniPlayed, READING, readingBlock, readingDue, readingDone, MINI, miniDue, miniDone, miniBonus, speedSeconds, bossWritten, kanaCards, kanjiCards, askableKanji, SPRINT, sprintCards, sprintRound, kanjiOrderOf, skillWeights, kindWeights, flagCard, endRest, bossCards, bossQueue, miniTransfers, addMiniBack, miniQueue, bossReview, partRows, cutUnderline, provedBy, PROVED_MS, heardGap, grammarBlockCard, grammarCoverage, kanjiCoverage, levelCoverage, isCovered, aheadLevel, applyBoss, verdictLine, rankOf, setRank, freshStart, sinceFresh, rankLevels, hasBoss, RANKS, inSlump, itemLevel, levelAfter, ITEM_LEVEL, gamePool, choicesFor, pickRound, nextRound, levelOf, bonusPoints, atBedtime, bossProgress, BOSS_AT, STRETCH, toFix, fixWord, kanjiFamilies, takeBoss, resting, runTable, runClock, answerSpeech, patternVoice, BOSS_MINUTES, DIFFICULTY, difficultyOf, scoreAnswer, recallsMiss, rememberAnswer, rememberRound, today as gameToday, lastDays, ranking, bossSet, GAME_KEY, GAME_SOURCE, KIND_LABEL, REVIEW_SECONDS, DAILY_ROUNDS, PAUSE, bunproCards, withTatoeba} from "./n2-game.js";
+import {grammarDeck, kanjiDeck, grammarFrequency, byKanjiFrequency, addStudy, removeStudy, studyList, mineCards, MINE_DONE, dialogCards, miniExam, skipBoss, exposedPapers, stepAfter, STEP_LABEL, nextRung, miniPlayed, READING, readingBlock, readingDue, readingDone, MINI, miniDue, miniDone, miniBonus, speedSeconds, bossWritten, kanaCards, kanjiCards, askableKanji, SPRINT, sprintCards, sprintRound, kanjiOrderOf, skillWeights, kindWeights, flagCard, endRest, bossCards, bossQueue, miniTransfers, addMiniBack, miniQueue, fixWaits, bossReview, partRows, cutUnderline, provedBy, PROVED_MS, heardGap, grammarBlockCard, grammarCoverage, kanjiCoverage, levelCoverage, isCovered, aheadLevel, applyBoss, verdictLine, rankOf, setRank, freshStart, sinceFresh, rankLevels, hasBoss, RANKS, inSlump, itemLevel, levelAfter, ITEM_LEVEL, gamePool, choicesFor, pickRound, nextRound, levelOf, bonusPoints, atBedtime, bossProgress, BOSS_AT, STRETCH, toFix, fixWord, kanjiFamilies, takeBoss, resting, runTable, runClock, answerSpeech, patternVoice, BOSS_MINUTES, DIFFICULTY, difficultyOf, scoreAnswer, recallsMiss, rememberAnswer, rememberRound, today as gameToday, lastDays, ranking, bossSet, GAME_KEY, GAME_SOURCE, KIND_LABEL, REVIEW_SECONDS, DAILY_ROUNDS, PAUSE, bunproCards, withTatoeba} from "./n2-game.js";
 import {signposts} from "./n2-connectives.js";
 import {coachFor, roundPace, paceLine, paceAdvice, PACE, EXAM_DAY} from "./exam-coach.js";
 import {createLevels} from "./jlpt-levels.js";
-import {createSets, levelRows, SET_LEVELS, setLevel, setForm, heldOut, promotionPaperIds} from "./jlpt-sets.js";
+import {createSets, levelRows, SET_LEVELS, setLevel, setForm, heldOut, listedPapers, expectedRows, promotionPaperIds} from "./jlpt-sets.js";
 import {officialIndex, isOfficial, officialLevel, officialYear, officialIds, officialPaper, officialPages, syncOfficial, readingTexts, readingCounts, bunproPoints, tatoebaWords} from "./official-papers.js";
 import {readingShelf, setRead, isRead, readMinutes} from "./reading.js";
 import {spokenWord,radioItems,examplesFromDecks,examplesFromSets,dayQueue,daySteps,chooseExample,radioEvent,DayPlayer,RECALL_PAUSES} from "./day-radio.js";
@@ -1201,21 +1201,21 @@ const sfx = (() => {
 const buzz = pattern => { try { navigator.vibrate?.(pattern); } catch {} };
 const PAUSE_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>';
 const PLAY_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>';
-function readGame() { try { return JSON.parse(localStorage.getItem(GAME_KEY) || "{}"); } catch { return {}; } }
+// A save the device refused (storage full, private mode) is kept here, so the game goes on from it and says so
+// (#game-unsaved) until a save goes through.
+let unsaved = null;
+function readGame() { if (unsaved) return structuredClone(unsaved); try { return JSON.parse(localStorage.getItem(GAME_KEY) || "{}"); } catch { return {}; } }
 // A read-only look at the game state, parsed once per stored version (boot audit, 3 Dec: sound() parsed the whole
 // state, 150 KB, on every card). Never mutate what it returns; readGame() gives a copy to change.
 let peeked = {raw: null, value: {}};
 function peekGame() { let raw = null; try { raw = localStorage.getItem(GAME_KEY) || "{}"; } catch { return {}; } if (raw !== peeked.raw) { let value = {}; try { value = JSON.parse(raw); } catch {} peeked = {raw, value}; } return peeked.value; }
 // Every save is stamped and marked for the gist sync (the N2 file carries it).
-function writeGame(state) { try { localStorage.setItem(GAME_KEY, JSON.stringify({...state, updatedAt: new Date().toISOString()})); markDirty("n2"); } catch {} }
+function writeGame(state) { try { localStorage.setItem(GAME_KEY, JSON.stringify({...state, updatedAt: new Date().toISOString()})); unsaved = null; markDirty("n2"); $("game-unsaved").hidden = true; return true; } catch { unsaved = state; $("game-unsaved").hidden = false; return false; } }
 const gameLevels = createLevels();
 // Board 13: the parts as a ruled list, the piece in the Mincho, its gloss beside it; repeats as ×2.
 const partList = parts => partRows(parts).flatMap(r => [el("b", {lang: "ja"}, r.text, ...(r.times > 1 ? [el("small", {text: "×" + r.times})] : [])), el("span", {text: r.gloss})]);
 const RUN_CHEVRON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
 async function game() {
-  // The real papers, reading texts and sentences from the owner's private gist (official-papers.js), before any pool
-  // is built: looked for at most hourly, never waited on for more than a few seconds.
-  await Promise.race([syncOfficial({token: settings.gistToken, home: settings.gistUrl}), new Promise(r => setTimeout(r, 4000))]);
   show("game");
   if (params.get("view") !== "game") history.replaceState(history.state, "", "?view=game");
   // Home first (owner, 3 Dec): the screen shows at once, Play with a spinner while the cards are set up; a tap on it
@@ -1224,6 +1224,11 @@ async function game() {
   const settingUp = () => { $("game-play-sub").textContent = "Setting up the cards…"; };
   if (params.get("panel") !== "radio") { $("game").dataset.mode = "home"; for (const id of ["game-settings", "game-radio", "game-examday", "game-queue", "game-fixes", "game-album", "game-deck", "game-play", "game-review", "game-done"]) $(id).hidden = true; $("game-home").hidden = false; }
   playButton.setAttribute("aria-busy", "true"); playButton.onclick = settingUp;
+  // The real papers, reading texts and sentences from the owner's private gist (official-papers.js): looked for at most
+  // hourly, once Home is up. Only a device that has never looked waits for them before its pools are built, and for a
+  // few seconds at most; any other goes on with what it holds, and new files join at the next start or Sync now.
+  const looked = !!officialIndex().checked, privateFiles = syncOfficial({token: settings.gistToken, home: settings.gistUrl});
+  if (!looked) await Promise.race([privateFiles, new Promise(r => setTimeout(r, 4000))]);
   await materials();
   const data = await report();
   const sat = new Set(data.attempts.map(a => a.book).filter(id => /^n2-set-\d+$/.test(id || "")));
@@ -1269,7 +1274,7 @@ async function game() {
   const bossAll = bossPaper ? bossCards({set: bossPaper, pool: n2Pool, keys: bossKeys,
     missed: bossPaper.questions.map((q, i) => lastBoss.answers?.[i] !== q.key || lastBoss.guesses?.[i] ? i : -1).filter(i => i >= 0)}) : [];
   // kanjiFirst: the rank's kanji in order and, as examples, the cards of the other levels at hand.
-  let pool = n2Pool, lower = [], missing = [], kanjiFirst = null, rankKanji = "", bossIds = [], bossLevels = ["N2"], glyphs = [], kana = [];
+  let pool = n2Pool, lower = [], missing = [], kanjiFirst = null, rankKanji = "", bossIds = [], bossComing = false, bossLevels = ["N2"], glyphs = [], kana = [];
   // Kanji by meaning (kanjiCards): every kanji the levels bring, KANJIDIC's English (kanjiTable, above).
   async function loadRank() {
     const {level, review} = rankLevels(rankOf(readGame())), wanted = [level, ...review];
@@ -1285,8 +1290,19 @@ async function game() {
     // The real papers (official-papers.js), when the owner's private gist has them, come first at every level, and
     // give a level with no paper of Echo's (N1) its boss.
     bossLevels = (await Promise.all(RANKS.map(async l => l === "N2" || officialIds(l).length || promotionPaperIds((await gameSets.index(l)) || gameSets.ready(l)).length ? l : null))).filter(Boolean);
+    bossComing = false;
     if (level === "N2") bossIds = bookIds.filter(id => realistic(id));
-    else { bossIds = promotionPaperIds((await gameSets.index(level)) || gameSets.ready(level)); gameSets.keep(level).catch(() => {}); }
+    else {
+      // Only the papers this device holds whole (ready): a boss offered from the list alone opened on nothing offline.
+      bossIds = promotionPaperIds(gameSets.ready(level));
+      bossComing = !bossIds.length && promotionPaperIds(await gameSets.index(level)).length > 0;
+      gameSets.keep(level).then(() => {
+        if (!bossComing || level !== rankOf(readGame())) return;
+        const held = promotionPaperIds(gameSets.ready(level)); if (!held.length) return;
+        bossIds = [...officialIds(level), ...held]; bossComing = false;
+        if (!$("game-home").hidden) home();
+      }).catch(() => {});
+    }
     bossIds = [...officialIds(level), ...bossIds];
     pool = pools[0] || n2Pool; lower = pools[0] ? pools.slice(1).filter(Boolean).flat() : [];
     // Levels of word cards are played kanji first; N2, with its grammar and exam cards, as it always was.
@@ -1387,9 +1403,9 @@ async function game() {
     mode("fixes"); $("game-title").textContent = "To fix";
     $("game-back").href = "?view=game"; $("game-back").setAttribute("aria-label", "Back to Quick round home"); $("game-back").onclick = e => { e.preventDefault(); home(); };
     const pile = fixPile(readGame());
-    $("game-fixes-lead").textContent = pile.length ? "Each miss waits here until you answer it right. They come back by themselves in your next rounds: just play." : "Nothing to fix. A miss waits here until you answer it right.";
+    $("game-fixes-lead").textContent = pile.length ? "Each miss waits here until you answer it right. They come back by themselves in your next rounds: just play." + (pile.some(fixWaits) ? " Long ones (sentence order, same meaning) wait for the mini-boss." : "") : "Nothing to fix. A miss waits here until you answer it right.";
     $("game-fixes-list").replaceChildren(...pile.map(q => el("div", {class: "qr-it qr-word-row"}, el("span", {class: "qr-tx"}, el("span", {lang: "ja", text: fixWord(q)}),
-      el("small", {text: [q.solution?.reading && q.solution.reading !== fixWord(q) ? q.solution.reading : "", q.solution?.meaning || "", KIND_LABEL[q.kind] || ""].filter(Boolean).join(" · ")})))));
+      el("small", {text: [q.solution?.reading && q.solution.reading !== fixWord(q) ? q.solution.reading : "", q.solution?.meaning || "", KIND_LABEL[q.kind] || "", fixWaits(q) ? "waits for the mini-boss" : ""].filter(Boolean).join(" · ")})))));
   }
   $("game-fix").onclick = e => { e.preventDefault(); fixesPanel(); };
   // What you know (kanjiFamilies): the rank's kanji met, each with its words and how far each word has climbed.
@@ -1468,14 +1484,18 @@ async function game() {
     list.replaceChildren();
     const idx = level === "N2" ? {sets: themes} : (await gameSets.index(level)) || gameSets.ready(level);
     if (request !== papersRequest || $("game-papers").hidden) return;
-    const entries = Object.entries(idx?.sets || {}).filter(([id]) => level === "N2" ? realistic(id) : setLevel(id) === level);
-    const full = entries.filter(([id]) => level === "N2" || setForm(id) === "boss").length;
-    lead.textContent = full + " full papers" + (idx?.practiceOnly ? " · practice drafts, not rank bosses" : "") + (entries.length ? "" : " · no papers available offline");
-    list.replaceChildren(...entries.map(([id, theme]) => {
-      const name = el("span", {lang:"ja", text:theme});
-      const meta = el("small", {text:idx?.practiceOnly ? "100 questions · draft" : "Mock paper"});
-      return el("a", {class:"qr-it qr-word-row", href:"?book="+encodeURIComponent(id)+"&from=papers"}, el("span", {class:"qr-tx"}, name, meta));
-    }));
+    const entries = listedPapers(idx).filter(([id]) => level === "N2" ? realistic(id) : setLevel(id) === level && setForm(id) === "boss");
+    lead.textContent = entries.length ? entries.length + " full papers" + (idx?.practiceOnly ? " · practice drafts, not rank bosses" : "") : "No papers available offline.";
+    // Each row: its number, its length, and how the last sitting went.
+    const length = level === "N2" ? BLUEPRINT.reduce((n, b) => n + b.count, 0) : expectedRows(level).length, papersById = new Map(data.papers.map(p => [p.id, p]));
+    const sitting = id => {
+      const mine = data.attempts.filter(a => a.book === id).sort((x, y) => (y.startedAt || "").localeCompare(x.startedAt || ""));
+      const open = mine.find(unfinished), last = mine.find(a => a.phase === "results"), paper = last && papersById.get(last.paper || last.book), score = paper && estimate(paper, last);
+      return open ? "in progress" : score?.complete ? "last " + score.total + " of 180" : last ? "sat" : "not sat";
+    };
+    list.replaceChildren(...entries.map(([id, theme]) => el("a", {class: "qr-it qr-word-row", href: "?book=" + encodeURIComponent(id) + "&from=papers"}, el("span", {class: "qr-tx"},
+      el("span", {}, el("span", {class: "qr-n", text: id.split("-").pop().padStart(2, "0") + " "}), el("span", {lang: "ja", text: theme})),
+      el("small", {text: [length + " questions", idx?.practiceOnly ? "draft" : "", sitting(id)].filter(Boolean).join(" · ")})))));
   }
   $("game-papers-open").onclick = () => papersPanel(rankOf(readGame()));
   $("game-papers-level").querySelectorAll("[data-value]").forEach(b => b.onclick = () => papersPanel(b.dataset.value));
@@ -1688,6 +1708,7 @@ async function game() {
     navigator.wakeLock?.request("screen").then(w => { nightWake = w; }).catch(() => {});
   }
   function stopNight() { nightPlayer.stop(); nightNoise.stop(); try { nightWake?.release(); } catch {} nightWake = null; $("game-night").hidden = true; }
+  $("game-unsaved-retry").onclick = () => { if (unsaved) writeGame(unsaved); };
   $("game-radio-open").onclick = radioPanel;
   // Starting the Night Radio ends the rest: Home is the game again when you come back.
   $("game-home-radio").onclick = () => { writeGame(endRest(readGame())); radioPanel(); };
@@ -1804,8 +1825,8 @@ async function game() {
     const stretch = b.left <= STRETCH.left && !open && !rest, first = !all.length && !clock.started && !b.done;
     // A rank with no boss yet: the run card shows how much of the level is known.
     // The count is kanji, not words (owner, 26 Nov); words only if the kanji list could not be had.
-    const byKanji = !boss && !missing.includes(rankOf(st)) && rankKanji ? kanjiCoverage(rankKanji, st) : null;
-    const cover = byKanji ? {...byKanji, seen: byKanji.met, unit: "kanji"} : !boss && !missing.includes(rankOf(st)) ? {...levelCoverage(pool, st), unit: "words"} : null;
+    const byKanji = !boss && !bossComing && !missing.includes(rankOf(st)) && rankKanji ? kanjiCoverage(rankKanji, st) : null;
+    const cover = byKanji ? {...byKanji, seen: byKanji.met, unit: "kanji"} : !boss && !bossComing && !missing.includes(rankOf(st)) ? {...levelCoverage(pool, st), unit: "words"} : null;
     homeView = {open, rest, stretch, first, left: b.left, cover: !!cover};
     const showCount = countShown(clock, homeView), mockNo = boss ? mockName(boss) : "", clocks = bossClock();
     // Run card (board 1 · Home A/D), the boss card (B) or the rest above a quiet card (C).
@@ -1818,7 +1839,7 @@ async function game() {
     $("game-run-row").hidden = !rest && (stretch || showCount || first);
     $("game-run-points").textContent = rest ? pts(b.done) + " of " + pts(b.of) + " points" : "";
     $("game-run-points").dataset.neg = "false";
-    $("game-run-waits").textContent = boss && !rest ? mockNo + " waits" : "";
+    $("game-run-waits").textContent = boss && !rest ? mockNo + " waits" : bossComing && !rest ? "the " + rankOf(st) + " boss is downloading" : "";
     // The run clock, live, in the last hours of a bonus (board 1 · D).
     $("game-countdown").hidden = !showCount;
     $("game-run-line").textContent = stretch ? pts(b.left) + " points more, then a " + (clocks.written + clocks.listening) + "-minute boss." + (st.runStart ? " Run " + runNo + " began " + began(st.runStart) + "." : "")
@@ -1840,7 +1861,7 @@ async function game() {
     const pile = fixPile(st), fromBoss = pile.filter(q => q.from === "boss").length;
     $("game-fix").hidden = !pile.length || open;
     $("game-fix-count").textContent = String(pile.length);
-    $("game-fix-line").textContent = pile.length === 1 ? "it comes back in your rounds" : "they come back in your rounds";
+    $("game-fix-line").textContent = pile.every(fixWaits) ? "for your next mini-boss" : pile.length === 1 ? "it comes back in your rounds" : "they come back in your rounds";
     if (open) {
       $("game-boss-name").textContent = liveBoss ? "Boss in progress" : "Run " + runNo + " · boss open";
       $("game-boss-title").textContent = mockNo + " at half time";
@@ -2064,6 +2085,8 @@ async function game() {
     // The whole card, not its id (UX audit, 6 Dec: a reload lost the round when a card was not in the pools Home had
     // built yet: kana, kanji cards, your words, a mini-boss's or Today's reading's questions).
     items: round.map(q => ({...q, bonus: !!q.bonus, comeback: !!q.comeback})), misses: misses.map(m => ({id: m.q.id, picked: m.picked, from: m.from, to: m.to}))})); } catch {} };
+  // After each card: the place a resume picks up, or, after the last one, the round itself.
+  const keepPlace = () => { if (index + 1 >= round.length) { settle(); return; } index++; saveRound(); index--; };
   const clearRound = () => { try { localStorage.removeItem(ROUND_KEY); } catch {} };
   const readRound = () => {
     try {
@@ -2085,9 +2108,13 @@ async function game() {
   const gapCard = q => q.kind === "gap" || q.kind === "partgap";
   function ask() {
     if (tapped) hideTap();
-    clearTimeout(timer); locked = false;
+    clearTimeout(timer);
+    // No card starts, and no clock runs, while the page is hidden: it is asked when the player is back (audit, 25 Dec).
+    if (document.visibilityState === "hidden") { hiddenResume = ask; return; }
+    locked = false;
     current = round[index];
-    if (!current) { review(0); return; }
+    if (!current) { settle(); review(0); return; }
+    ended = null;
     // The same level that set this round's mix and clock picks its choices.
     const q = current, {choices, key} = choicesFor(q, Math.random, roundLevel);
     q.choices = choices; q.key = key;
@@ -2190,7 +2217,8 @@ async function game() {
       voiceWait = false; voicing(false); listenFails++;
       locked = true; marks[index] = "pr"; practiced++; head();
       $("game-combo").textContent = "The audio didn’t play: this one doesn’t count.";
-      timer = setTimeout(() => { index++; saveRound(); ask(); }, PAUSE.miss);
+      keepPlace();
+      timer = setTimeout(() => { index++; ask(); }, PAUSE.miss);
     });
   }
   async function answer(i, why) {
@@ -2249,7 +2277,7 @@ async function game() {
     // Rule two: a mistake is part of the game. Say so, then keep going.
     if (q.kind === "connective" || q.kind === "link") line.textContent = q.solution?.why || "";
     else if (outcome === "wrong") line.textContent = "Part of the game. Keep going.";
-    else if (outcome === "timeout") line.textContent = "Too slow this time. It comes back next round.";
+    else if (outcome === "timeout") line.textContent = miniRound || readingRound ? "Too slow this time. Keep going." : "Too slow this time. It comes back next round.";
     else if (outcome === "dontknow") line.textContent = "Fine. Keep going.";
     // Pieces are taught after a miss only (owner, 1 Dec: "the breakdown only if I made a mistake"); a right answer keeps its line.
     const teach = outcome !== "right";
@@ -2289,6 +2317,7 @@ async function game() {
       $("game-proved").hidden = false; line.textContent = "";
       if (sound()) { sfx.proved(); buzz(15); }
     }
+    keepPlace();
     if (recallsMiss(q, outcome)) {
       try {
         const id = recallId(q.dimension, q.target), previous = data.recall.find(r => r.id === id);
@@ -2298,7 +2327,6 @@ async function game() {
         data.recall = data.recall.filter(r => r.id !== id).concat(record);
       } catch {}
     }
-    index++; saveRound(); index--; // the next question is where a resume picks up
     timer = setTimeout(() => { index++; ask(); }, proved ? PROVED_MS : outcome === "right" ? (paid.jackpot && streak >= 10 ? 700 : PAUSE.right) : outcome === "dontknow" ? 600 : PAUSE.miss);
   }
   // The review (fix 9): 5 seconds a miss, read top to bottom in one glance.
@@ -2357,11 +2385,10 @@ async function game() {
       {kind: "exam", id: asked.id, prompt: asked.prompt, mondai: asked.mondai, answer: asked.answer}, asked.solution?.source || "", picked).q : asked;
     const sol = q.solution || {};
     mode("review");
-    if (!paperReview) clearRound();
     root.dataset.paper = String(!!paperReview);
     $("game-review-back").hidden = !paperReview;
     // Said plainly (UX audit, 6 Dec: "Review · 1 of 9 · back next round" was cryptic); a round's review can be skipped.
-    $("game-sub").textContent = paperReview ? "Boss review · " + (n + 1) + " of " + misses.length : "Missed · " + (n + 1) + " of " + misses.length + " · these come back next round";
+    $("game-sub").textContent = paperReview ? "Boss review · " + (n + 1) + " of " + misses.length : "Missed · " + (n + 1) + " of " + misses.length + (ended?.special ? " · what they test joins your rounds" : " · these come back next round");
     $("game-review-skip").hidden = !!paperReview;
     $("game-sub-right").replaceChildren(...(misses[n].from > misses[n].to ? [el("span", {class: "qr-chip", "data-tone": "seal", text: "Lv " + misses[n].from + " → " + misses[n].to})] : []));
     $("game-review-kind").textContent = KIND_LABEL[q.kind];
@@ -2429,31 +2456,40 @@ async function game() {
   // The word or pattern a paper question tests, as the voice says it.
   const examWord = target => answerSpeech({kind: "exam", target}) || "";
   const grammarVoice = (q, sol) => { const text = answerSpeech(q) || ""; return patternVoice(text, sol.ja ? exampleSegments(sol.ja, [q.needle || "", text].filter(Boolean)) : []); };
-  // Round end (fix 8): the number, the pips, one line, one big button.
-  function done() {
-    clearTimeout(timer); clearInterval(ticker);
-    // A mini-boss or Today's reading that ran out of time says how to pace (owner, 1 Dec).
-    const pace = miniRound || readingRound ? roundPace(marks.filter(m => m === "to").length) : "";
-    flagWhy();
+  // The round is written down on its last answer, before the review of its misses (audit, 25 Dec: a page closed or
+  // reloaded during the review lost the whole round). Once a round: `ended` holds what the round end shows.
+  let ended = null;
+  function settle() {
+    if (ended) return ended;
+    const special = miniRound || readingRound;
     // Right counts only answers that were right: a flag or a skip is never a win.
     const before = readGame().best || 0;
     // Accuracy over scored answers only: flags and practice are not evidence.
     const scoredN = round.length - flagged - practiced;
-    const wasMini = miniRound;
-    state = rememberRound(readGame(), {score, questions: round, misses: scoredN - rights, scored: scoredN, special: miniRound || readingRound, recovery: recoveryRound});
+    state = rememberRound(readGame(), {score, questions: round, misses: scoredN - rights, scored: scoredN, special, recovery: recoveryRound});
     // A mini-boss played resets its count; one not yet played stays due (miniDue) and leads every round end.
     // A mini-boss cleared (MINI.clear right) pays its bonus, with the jackpot's sound and the line saying so.
     let cleared = 0;
-    if (miniRound) { const won = miniBonus(miniPlayed(state), {right: rights, of: scoredN}); state = won.state; cleared = won.bonus; score += cleared; miniRound = false; }
-    if (readingRound) { state = readingDone(state, localDay()); readingRound = false; }
+    if (miniRound) { const won = miniBonus(miniPlayed(state), {right: rights, of: scoredN}); state = won.state; cleared = won.bonus; score += cleared; }
+    if (readingRound) state = readingDone(state, localDay());
     // One point system (owner, 8 Dec): the round's own points, a mini-boss's bonus included, fill the bar to the boss.
     const league = addLp(leagueOf(state, rankOf(state)), score);
     state = {...state, league: league.league};
     const leagueMoved = leagueLevel(league.league) !== rankOf(state);
     if (leagueMoved) state = setRank(state, leagueLevel(league.league));
-    writeGame(state);
+    const saved = writeGame(state);
     if (leagueMoved) loadRank().catch(() => {});
     clearRound();
+    // A mini-boss or Today's reading that ran out of time says how to pace (owner, 1 Dec).
+    ended = {before, cleared, league, special, saved, pace: special ? roundPace(marks.filter(m => m === "to").length) : ""};
+    return ended;
+  }
+  // Round end (fix 8): the number, the pips, one line, one big button.
+  function done() {
+    clearTimeout(timer); clearInterval(ticker);
+    flagWhy();
+    const {before, cleared, league, pace} = settle();
+    miniRound = false; readingRound = false; state = readGame();
     const best = score > before && score > 0;
     if (sound()) { cleared ? sfx.jackpot10() : best ? sfx.best() : sfx.round(); buzz(cleared ? [30, 40, 30, 40, 60] : best ? [30, 50, 30] : 20); }
     mode("done");
@@ -2473,7 +2509,7 @@ async function game() {
     $("game-done-pace").hidden = !pace || late; $("game-done-paceline").textContent = pace;
     const back = Math.max(0, round.length - rights - flagged - practiced);
     $("game-done-line").textContent = cleared ? "Mini-boss cleared · " + rights + " of " + round.length + " · +" + cleared.toLocaleString() + " bonus" : late ? rights + " of " + round.length + (back ? " · " + back + " saved for tonight" : "")
-      : rights + " of " + round.length + (warm ? " · part of the game" : (bestCombo > 1 ? " · best combo " + bestCombo : "") + (back ? " · " + back + " come back next" : "")) + (flagged ? " · " + flagged + " flagged" : "") + ((n => n > back ? " · " + n + " to fix in all" : "")(fixPile(state).length));
+      : rights + " of " + round.length + (warm ? " · part of the game" : (bestCombo > 1 ? " · best combo " + bestCombo : "") + (back && !ended.special ? " · " + back + " come back next" : "")) + (flagged ? " · " + flagged + " flagged" : "") + ((n => n > back ? " · " + n + " to fix in all" : "")(fixPile(state).length));
     const b = bossProgress(state), boss = bossNow();
     $("game-boss").hidden = !(boss && b.open) || late;
     const c = runClock(state.runStart); $("game-boss-clock").textContent = c.started && c.times > 1 ? "×" + c.times : ""; $("game-boss-clock").hidden = !(c.started && c.times > 1);
@@ -2536,7 +2572,7 @@ async function game() {
     $("game-tag").hidden = false; $("game-tag").textContent = "Flagged"; $("game-tag").dataset.tone = "";
     if (sound()) { sfx.flag(); buzz(10); }
     toast("Flagged for content review", "no points");
-    index++; saveRound(); index--;
+    keepPlace();
     timer = setTimeout(() => { index++; ask(); }, PAUSE.right);
   };
   $("game-review-flag").onclick = () => {
@@ -2977,7 +3013,8 @@ async function exam() {
   const storageKey = prefix + year;
   const bookUrl = official + year + "/pdf/N2";
   const attemptId = params.get("attempt");
-  let saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(storageKey) || "null"); } catch { warn("The unfinished attempt kept on this device could not be read; this sitting starts clean."); }
   if (attemptId && attemptId !== (saved?.id || "legacy-" + year)) {
     const archived = await access("history", "get", attemptId);
     if (!archived || archived.book !== year) throw new Error("This attempt is unavailable on this device.");

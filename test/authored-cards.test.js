@@ -337,7 +337,7 @@ test("the mini-boss: due every ten rounds, skipped until the next interval, ×2 
   const js = src("../n2-mock.js"), html = src("../n2-mock.html");
   assert.ok(html.includes('class="qr-btn" id="game-mini" type="button" hidden>'), "the seal start: something scored");
   assert.ok(js.includes("mini = !late && !reading && miniDue(state);") && js.includes('$("game-again").className = late || mini || reading ? "qr-lnk" : "qr-btn";'), "Next round becomes the link under it");
-  assert.ok(js.includes("if (miniRound) { const won = miniBonus(miniPlayed(state), {right: rights, of: scoredN}); state = won.state; cleared = won.bonus; score += cleared; miniRound = false; }"));
+  assert.ok(js.includes("if (miniRound) { const won = miniBonus(miniPlayed(state), {right: rights, of: scoredN}); state = won.state; cleared = won.bonus; score += cleared; }"));
   const {miniPlayed} = await import("../n2-game.js");
   assert.equal(miniPlayed({rounds: 30}).miniAt, 30, "played: its count restarts");
   assert.ok(js.includes("const league = addLp(leagueOf(state, rankOf(state)), score);"), "its points, bonus included, move the boss");

@@ -42,7 +42,7 @@ test("what you know: the rank's kanji met, in order, each with its words and the
   const state = {seen: {"m:変化": 1, "r:変化": 2}, step: {"変化": 2}, kj: {"変へん": [2, 2, 0, 0, 2], "化か": [1, 1, 0, 0, 2]}};
   const fam = kanjiFamilies({order: "化変更", pool, state});
   assert.deepEqual(fam.map(f => f.kanji), ["化", "変"], "met only, in the level's order");
-  assert.deepEqual(fam[1].words, [{word: "変化", reading: "", step: 2, of: 5, known: false}], "words never shown are left out");
+  assert.deepEqual(fam[1].words, [{word: "変化", reading: "", step: 2, of: 2, known: false}], "words never shown are left out; the rungs are the ones this pool can ask");
   assert.ok(src("../n2-mock.html").includes('id="game-album-open"'));
 });
 

@@ -34,7 +34,8 @@ export function currentAttempts() {
   const result=[];
   for(const key of Object.keys(localStorage).filter(key=>key.startsWith(prefix))){
     const id=key.slice(prefix.length);
-    const data=JSON.parse(localStorage.getItem(prefix+id)||"null");
+    // One attempt cut off while it was being saved must not close the whole page (audit, 25 Dec): it is left where it is.
+    let data=null;try{data=JSON.parse(localStorage.getItem(prefix+id)||"null")}catch{continue}
     if(data && data.phase!=="ready") result.push({...data,book:id,id:data.id||"legacy-"+id});
   }
   return result;

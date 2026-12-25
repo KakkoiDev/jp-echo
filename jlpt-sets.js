@@ -167,6 +167,10 @@ const deviceStore = () => { try { if (globalThis.localStorage) return globalThis
 const whole = i => !!i && typeof i.edition === "string" && /^[\w.-]+$/.test(i.edition) && !!i.sets && typeof i.sets === "object" && Object.keys(i.sets).every(id => SET_ID.test(id));
 export const promotionPaperIds = index => index?.practiceOnly ? [] : Object.keys(index?.sets || {}).filter(id => setForm(id) === "boss");
 
+// The papers a level's list offers. `hidden` in the index names papers kept on the site only so that a sitting already
+// begun on one still opens (N1 4–10, 25 Dec: written from a template, they can be answered without the texts).
+export const listedPapers = index => Object.entries(index?.sets || {}).filter(([id]) => !(index.hidden || []).includes(id));
+
 export function createSets({fetchImpl = (...args) => fetch(...args), base = "./sets/", store = deviceStore()} = {}) {
   const indexes = new Map(), kept = new Map();
   const dir = level => base + String(level).toLowerCase() + "/";
@@ -200,7 +204,7 @@ export function createSets({fetchImpl = (...args) => fetch(...args), base = "./s
     const today = await refresh(level), held = ready(level);
     if (!today) return {edition: held?.edition || "", sets: held ? Object.keys(held.sets) : [], ready: !!held};
     const got = await Promise.all(Object.keys(today.sets).map(id => file(level, id, today.edition)));
-    if (got.every(Boolean) && got.length) { try { store.setItem(READY_KEY, JSON.stringify({...record(), [level]: {edition: today.edition, sets: today.sets, ...(today.practiceOnly ? {practiceOnly: true} : {})}})); } catch { /* storage full: stay on the edition held */ } }
+    if (got.every(Boolean) && got.length) { try { store.setItem(READY_KEY, JSON.stringify({...record(), [level]: {edition: today.edition, sets: today.sets, ...(today.practiceOnly ? {practiceOnly: true} : {}), ...(today.hidden ? {hidden: today.hidden} : {})}})); } catch { /* storage full: stay on the edition held */ } }
     const now = ready(level);
     return {edition: now?.edition || "", sets: now ? Object.keys(now.sets) : [], ready: now?.edition === today.edition};
   }

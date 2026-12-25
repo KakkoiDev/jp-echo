@@ -147,7 +147,7 @@ test("the rounds do not say where these cards come from; the review opens from t
   // It is the round's review screen with its hold button, and it writes nothing.
   const body = js.slice(js.indexOf("function startPaperReview"), js.indexOf("function review(n)") > js.indexOf("function startPaperReview") ? js.indexOf("function review(n)") : js.indexOf("function done()"));
   assert.ok(body.includes("review(0);")); assert.ok(!/writeGame|rememberAnswer|rememberRound|access\(/.test(body));
-  assert.ok(js.includes("if (!paperReview) clearRound();"), "a round in progress is kept");
+  assert.ok(!js.slice(js.indexOf("function review(n)"), js.indexOf("function settle()")).includes("clearRound()"), "a round in progress is kept");
   assert.ok(html.includes('id="game-review-ask"') && html.includes('id="game-hold"'));
   // The row names what a tap opens.
   assert.ok(js.includes('...(sitting ? [el("span", {class: "qr-tiny qr-rkgo", text: "Boss review"})] : []),'));

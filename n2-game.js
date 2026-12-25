@@ -1153,6 +1153,9 @@ export function rememberAnswer(state = {}, {q, outcome, points = 0, fast = false
   // Practice (connectives until reviewed) is exposure only: it never moves
   // accuracy, the level, the day or boss counts, the run clock, wins or repeats.
   if (q.practice && !q.record) return {...state, seen, practiced: (state.practiced || 0) + 1};
+  // A new player's first scored answer writes down the level they started at: without it rankOf reads "answered, no
+  // rank" as a save from before ranks (N2). No rankAt: a rank nobody chose gives way in a sync (mergeGame).
+  if (!state.answered && !RANKS.includes(state.rank)) state = {...state, rank: START_RANK};
   const kj = kanjiAfter(state, {q, outcome, now});
   const gb = grammarAfter(state, {q, outcome, now});
   // The item record (owner, 26 Nov): how often each card was tried and missed.
@@ -1208,7 +1211,8 @@ export function today(state = {}, now = new Date()) {
 }
 export function lastDays(state = {}, n = 14, now = new Date()) {
   return Array.from({length: n}, (_, i) => {
-    const day = localDay(new Date(now.getTime() - (n - 1 - i) * 86_400_000));
+    // By the calendar, not by 24 hours: a clock change repeated or skipped a day.
+    const day = localDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() - (n - 1 - i), 12));
     return {day, answered: state.days?.[day]?.answered || 0, rounds: state.days?.[day]?.rounds || 0};
   });
 }
@@ -1319,6 +1323,8 @@ export function toFix({state = {}, pool = [], boss = []} = {}) {
   for (const q of boss) add(q, "boss");
   return out;
 }
+// Long cards (LONG_KINDS) never enter a round: a missed one waits for the mini-boss.
+export const fixWaits = q => LONG_KINDS.has(q.kind);
 // The word a pile row shows: the card's word or pattern, never a whole sentence.
 export const fixWord = q => String(q.solution?.word || (q.kind === "kanji" || q.kind === "kana" || q.kind === "link" ? q.prompt : q.answer) || q.prompt || "").slice(0, 24);
 
@@ -1670,7 +1676,7 @@ export function kanjiStates(state = {}) {
 // meaning, reading, listen, which word, which kanji). Known: the kanji (KANJI_KNOWN) or the word (KNOWN_LEVEL).
 // pool: the rank's cards (and any others whose words should count as examples). Returns met kanji only.
 export function kanjiFamilies({order = "", pool = [], state = {}} = {}) {
-  const states = kanjiStates(state), words = new Map(), rungs = LADDERS.word.length;
+  const states = kanjiStates(state), words = new Map(), top = topRungs(pool);
   for (const q of pool) {
     if (!LADDERS.word.includes(q.kind) || !q.kanji?.length) continue;
     const item = cardItem(q), w = words.get(item) || {word: q.solution?.word || q.prompt, reading: q.solution?.reading || "", kanji: new Set(q.kanji.map(k => [...k][0])), seen: false, level: 0};
@@ -1678,11 +1684,35 @@ export function kanjiFamilies({order = "", pool = [], state = {}} = {}) {
     words.set(item, w);
   }
   const byKanji = new Map();
-  for (const [item, w] of words) if (w.seen) for (const k of w.kanji) byKanji.set(k, [...(byKanji.get(k) || []), {word: w.word, reading: w.reading, step: Math.min(rungs, state.step?.[item] || 0), of: rungs, known: w.level >= KNOWN_LEVEL}]);
+  for (const [item, w] of words) if (w.seen) for (const k of w.kanji) byKanji.set(k, [...(byKanji.get(k) || []), {word: w.word, reading: w.reading, step: Math.min(top.get(item), state.step?.[item] || 0), of: top.get(item), known: w.level >= KNOWN_LEVEL}]);
   // The level's order first, then any other kanji its words carry (N2's words use N4's 森 too), in the order met.
   const rest = [...byKanji.keys()].filter(k => !order.includes(k)).sort((a, b) => (states.get(a)?.at || 0) - (states.get(b)?.at || 0));
   return [...new Set([...order, ...rest])].filter(k => states.get(k)?.met).map(k => ({kanji: k, known: knows(states.get(k)), weak: !!states.get(k).weak,
     words: (byKanji.get(k) || []).sort((a, b) => b.step - a.step || a.word.localeCompare(b.word))}));
+}
+// ---- The album: the level's kanji as a grid, and its words with no kanji ----
+// How far each word can climb with the cards this pool has: a word written in kana has no reading card, and only N2
+// words have which-kanji cards, so "of 5" could never fill.
+export function topRungs(pool = []) {
+  const top = new Map();
+  for (const q of pool) { const at = LADDERS.word.indexOf(q.kind); if (at >= 0) top.set(cardItem(q), Math.max(top.get(cardItem(q)) || 0, at + 1)); }
+  return top;
+}
+// kanji: every kanji of the level in its order, unmet ones too; fill (0 to 1) is its best word's climb.
+// kana: the level's words with no kanji, met ones first. pool: the rank's cards (kana comes from these alone);
+// examples: other levels' cards whose words also count under a kanji.
+export function albumGrid({order = "", pool = [], examples = [], state = {}} = {}) {
+  const all = [...pool, ...examples], families = new Map(kanjiFamilies({order, pool: all, state}).map(f => [f.kanji, f])), top = topRungs(all), kana = new Map();
+  const kanji = [...new Set(order)].map(k => {
+    const f = families.get(k);
+    return f ? {...f, met: true, fill: Math.max(0, ...f.words.map(w => w.step / w.of))} : {kanji: k, met: false, known: false, weak: false, words: [], fill: 0};
+  });
+  for (const q of pool) {
+    if (!LADDERS.word.includes(q.kind) || q.kanji?.length) continue;
+    const item = cardItem(q), of = top.get(item), w = kana.get(item) || {word: q.solution?.word || q.prompt, met: false, step: Math.min(of, state.step?.[item] || 0), of, level: 0};
+    w.met = w.met || !!state.seen?.[q.id]; w.level = Math.max(w.level, itemLevel(state, q.id)); kana.set(item, w);
+  }
+  return {kanji, kana: [...kana.values()].map(({level, ...w}) => ({...w, known: level >= KNOWN_LEVEL})).sort((a, b) => b.met - a.met)};
 }
 // order: a level's kanji (levels/manifest.json `kanji`), as a string.
 export function kanjiCoverage(order = "", state = {}) {
