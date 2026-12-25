@@ -404,10 +404,11 @@ export function bunproCards(points = [], level = "N5") {
     // Filler looks like the answer (owner's check, 8 Dec: 安い / 楽しい / 食べる for 綺麗（　）。's です gave it away):
     // kana with kana, kanji with kanji, about the same length, nearest in Bunpro's order first.
     const kana = a => /^[ぁ-ゖァ-ヺー]+$/.test(a), alike = w => kana(w) === kana(s.answer) && Math.abs(w.length - s.answer.length) <= 1;
-    const others = answers.filter(w => fits(w) && alike(w)).sort((a, b) => Math.abs(answers.indexOf(a) - pi * 4) - Math.abs(answers.indexOf(b) - pi * 4));
+    // Echo's own points (p.own) were written with their three wrong answers: another point's answer might be right too.
+    const others = p.own ? [] : answers.filter(w => fits(w) && alike(w)).sort((a, b) => Math.abs(answers.indexOf(a) - pi * 4) - Math.abs(answers.indexOf(b) - pi * 4));
     const wrong = [...new Set([...own, ...others])].slice(0, 6);
     if (wrong.length < 3) return [];
-    return [{id: "bp:" + level + ":" + p.order + "#" + i, kind: "gap", item: "bp:" + level + ":" + p.title, level, target: null, dimension: "grammar",
+    return [{id: (p.own ? "eg:" : "bp:") + level + ":" + p.order + "#" + i, kind: "gap", item: (p.own ? "eg:" : "bp:") + level + ":" + p.title, level, target: null, dimension: "grammar", ...(p.own ? {fixedWrong: true} : {}),
       prompt: p.title, sentence: s.gap, en: cleanEn(s.en), answer: s.answer, wrong, near: own.slice(0, 3), seconds: SECONDS.gap, needle: s.answer,
       why: (s.wrong || []).filter(w => w.why && wrong.includes(w.text)).map(w => ({text: w.text, why: w.why})),
       solution: {word: p.title, meaning: p.meaning || "", ja: s.ja, en: cleanEn(s.en)}}];

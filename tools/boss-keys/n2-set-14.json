@@ -1,16 +1,16 @@
 {
  "52": {
   "lines": [
-   "工事は各階ごとに午前9時から午後4時までで、作業中はその階の廊下が一時的に暗くなります。"
+   "また、12月を予定していた自転車置き場の照明の交換も、今回あわせて実施することになりました。"
   ],
-  "en": "While each floor is being worked on, its shared hallway will go dark briefly.",
+  "en": "The bicycle-parking lights planned for December will be replaced now too.",
   "solved": true
  },
  "53": {
   "lines": [
-   "また、二日目のグループ作業で使う事前課題（Ａ４一枚）は、前日の正午までに担当者宛てにメールで提出してください。"
+   "紙に出力して、研修初日の前日の終業時刻までに、人事部の山下の席へ直接お持ちください。"
   ],
-  "en": "Email your preparatory exercise to the organizer by noon the day before.",
+  "en": "Print it and bring it to Yamashita's desk by closing time the day before.",
   "solved": true
  },
  "54": {
@@ -22,9 +22,9 @@
  },
  "55": {
   "lines": [
-   "購入日から1年間有効で、ご家族やご友人と一緒にお使いいただけます。"
+   "何月に購入されても、期限はその年の12月31日です。"
   ],
-  "en": "The pass lasts a year and you can use it together with family or friends.",
+  "en": "Whatever month you buy it, it expires on 31 December of that year.",
   "solved": true
  },
  "56": {
@@ -144,7 +144,7 @@
  },
  "72": {
   "lines": [
-   "④手もみで作るうどん教室　1月24日（土）13:00〜15:30　受講料1,500円＋材料費500円　定員12名　※エプロン持参",
+   "④手もみで作るうどん教室　1月23日（土）13:00〜15:30　受講料1,500円＋材料費500円　定員12名　※エプロン持参",
    "・講座開始日の3日前を過ぎてからのキャンセルは、受講料の半額をいただきます（材料費は不要です）。"
   ],
   "en": "Tuition is ¥1,500; late cancellation costs half of tuition, no materials.",

@@ -1,9 +1,10 @@
 {
  "52": {
   "lines": [
-   "なお、点検の時間帯に大きな荷物の搬入を予定されている方は、16日までに管理室へご連絡ください。"
+   "また、点検後の20日から31日までは、東側で大きな荷物を運ぶ場合、事前の申し込みが必要です。",
+   "壁を保護する準備がありますので、該当する方は16日までに管理室へお申し出ください。"
   ],
-  "en": "Tell the office by the 16th if you're moving large items during inspection.",
+  "en": "To move large items on the 20th to 31st, tell the office by the 16th.",
   "solved": true
  },
  "53": {
@@ -17,10 +18,9 @@
  },
  "54": {
   "lines": [
-   "写真教室の先生は「まず、一番見せたいものを一つ決めなさい」と言った。",
-   "それ以外のものは、ぼかしたり、思い切って画面の外に出したりしていい。"
+   "大切なのは、どれを最初に、次にどれを見てほしいかを考え、その順に目が動くように置くことだ。"
   ],
-  "en": "Choose one focal point; blur the rest or leave it out of the frame.",
+  "en": "Think what should be seen first and next, and place things in that order.",
   "solved": true
  },
  "55": {
@@ -32,10 +32,10 @@
  },
  "56": {
   "lines": [
-   "欲しい物を買いすぎて月末に困ることもあるだろう。",
-   "しかし、その失敗こそが、お金には限りがあると体で覚える機会になる。"
+   "しかし私は、小学生のうちは定期的にお金を渡さなくてよいと考えている。",
+   "それより、欲しい物が出るたびに親子で必要かどうかを話し合い、必要なら親が支払う。"
   ],
-  "en": "Spending too much teaches children firsthand that their money is limited.",
+  "en": "No regular money; talk over each wish, and parents pay if it is needed.",
   "solved": true
  },
  "57": {

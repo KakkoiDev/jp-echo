@@ -1,5 +1,5 @@
 import {dateKey, parseGoalDate, firstPassEnd, goalKey, readGoal, writeGoal, shortDate, longDate} from "./jlpt-goal.js";
-import {bookIds,bookName,EDITION,SETS_EDITION,editionOf, sameQuestions,form,realisticRows,realisticPaperId,setFile,instructionFor,instructionEn,solutionOf,whyReadings,listeningShape,listeningScript} from "./n2-forms.js";
+import {bookIds,bookName,EDITION,SETS_EDITION,editionOf, sameQuestions, asSat,form,realisticRows,realisticPaperId,setFile,instructionFor,instructionEn,solutionOf,whyReadings,listeningShape,listeningScript} from "./n2-forms.js";
 import {access,currentAttempts,download,prefix,report,scored,n2Adapter} from "./n2-progress.js";
 import {startAutoSync,markDirty,gistSettings,syncState} from "./sync.js";
 import {LEVEL_EXAM,examOf as examRules,SKILLS,SKILL_JA,SECTIONS,PASS_TOTAL,SECTION_MIN,SECTION_MAX,estimate,sprintCheckpoint,nextExamDate,daysUntil,recallQueue,recallRecord,recallId,dailyGoal,coverage,localDay,todayPlan,measuredPace,capMinutes,DAY_MINUTES,EXAM_CHECKLIST,goalDates,formatMinutes,shortenPlan,maintenancePlan,resultsMonth,doneToday,markDone,scoreSeries,scoreCaption,examHeadLine,nextKicker,checkpointLine,mockTileState,historyKind,answering,resultPractice} from "./n2-study.js";
@@ -7,6 +7,7 @@ import {mountTransport,setTransport,collapseRow,collapseChevronSvg,scoreChart,fl
 import {screenSnapshot,REPORT_REASONS,createReport,fileReport,fileOnce,reportSyncLine,reportsAdapter,reportHistory,screenOf,appVersion,servingVersion,deviceInfo} from "./reports.js";
 import {poolKey,readPool,keepPool} from "./pool-cache.js";
 import {recognitionFactory} from "./speech.js";
+import {standing, paperSentence} from "./n2-standing.js";
 import {doubtAfter, paperDoubts, doubtNote, doubtReportId, addDoubt, doubted, doubtCount} from "./n2-doubt.js";
 import {FIRST_STEPS, firstSteps, gentleRound, cushioned, SAY_IT, sayCards, heardRight, mixAfter, mixPairs, mixRound, mixDone, MIX_DONE, ruleUnits, unitLines, rulesOut, onePlayCards} from "./n2-modes.js";
 import {speakOnce,speakAndWait,japaneseVoices,RadioPlayer,NoiseBed,voiceForSpeaker,spokenChunks} from "./speech.js";
@@ -1265,7 +1266,9 @@ async function game() {
   const grammarCards = n2Cards.filter(grammarBlockCard), n2Pool = n2Cards.filter(q => !grammarBlockCard(q));
   // The owner's private sentences (official-papers.js), added after the kept pool so the cache stays as it was:
   // Bunpro's grammar gap cards and a Tatoeba sentence for a word card with none.
-  const privateCards = async (cards, level) => withTatoeba([...cards, ...bunproCards(await bunproPoints(level), level)], await tatoebaWords(level));
+  // The private gist's points when this device holds them, else Echo's own (jlpt-levels.js grammarPoints).
+  const pointsFor = async level => { const own = await bunproPoints(level); return own.length ? own : gameLevels.grammarPoints(level); };
+  const privateCards = async (cards, level) => withTatoeba([...cards, ...bunproCards(await pointsFor(level), level)], await tatoebaWords(level));
   n2Pool.splice(0, n2Pool.length, ...await privateCards(n2Pool, "N2"));
   const levelPools = new Map([["N2", n2Pool]]);
   // The other levels' word lists as a reviewer read them (level-review.json): meanings, accepted readings, drops.
@@ -1280,7 +1283,7 @@ async function game() {
   const n2KanjiOrder = kanjiOrderOf(n2Pool);
   const mixWeights = kindWeights(bossPaper ? skillWeights({paper: bossPaper, attempt: lastBoss}) : null);
   const bossAll = bossPaper ? bossCards({set: bossPaper, pool: n2Pool, keys: bossKeys,
-    missed: bossPaper.questions.map((q, i) => lastBoss.answers?.[i] !== q.key || lastBoss.guesses?.[i] ? i : -1).filter(i => i >= 0)}) : [];
+    missed: bossPaper.questions.map((q, i) => asSat(lastBoss.book, lastBoss.paper, i) && (lastBoss.answers?.[i] !== q.key || lastBoss.guesses?.[i]) ? i : -1).filter(i => i >= 0)}) : [];
   // kanjiFirst: the rank's kanji in order and, as examples, the cards of the other levels at hand.
   let pool = n2Pool, lower = [], missing = [], kanjiFirst = null, rankKanji = "", bossIds = [], bossComing = false, bossLevels = ["N2"], glyphs = [], kana = [];
   // Kanji by meaning (kanjiCards): every kanji the levels bring, KANJIDIC's English (kanjiTable, above).
@@ -1361,7 +1364,7 @@ async function game() {
   // Echo's Settings pulled the player out of the app. They write the same
   // keys Echo's Settings does (jp-echo-settings), each on change.
   // Board 11 · B: Settings, pushed from Home. Switches and segments save on change.
-  const setSwitch = (id, on) => $(id).setAttribute("aria-pressed", String(!!on));
+  const setSwitch = (id, on) => $(id).setAttribute("aria-checked", String(!!on));
   const setSeg = (id, value) => { for (const b of $(id).querySelectorAll("button")) b.setAttribute("aria-checked", String(b.dataset.value === String(value))); };
   const FRESH_ARCHIVE = "echo-n2-game-before-fresh";
   let freshArmed = 0;
@@ -1468,7 +1471,21 @@ async function game() {
   }
   for (const b of $("game-album-tab").querySelectorAll("button")) b.onclick = () => { albumTab = b.dataset.value; albumPanel(); };
   // Progress: the 14 days, the last boss by section and the runs, off Home since 25 Dec (home() paints them).
-  function progressPanel() { mode("progress"); pushed("Progress"); }
+  // Where the player stands at the rank (n2-standing.js): counts of what was answered, never a forecast.
+  function paintStanding() {
+    const rank = rankOf(readGame()), held = !missing.includes(rank);
+    const s = standing({rank, pool: held ? pool : [], kanjiOrder: held ? albumOrder() : "", state: readGame(), attempts: data.attempts.filter(sinceFresh(readGame())), papers: new Map(data.papers.map(p => [p.id, p]))});
+    $("game-standing-title").textContent = rank + " so far";
+    $("game-standing-rows").replaceChildren(...(s.rows.length ? s.rows.map(r => el("div", {class: "qr-stand"},
+      el("div", {class: "qr-row"}, el("span", {text: r.name}), el("span", {class: "qr-tiny qr-n", text: num(r.known) + " known · " + num(r.met) + " met of " + num(r.items)})),
+      el("div", {class: "qr-meter qr-meter-thin qr-meter-two", "aria-hidden": "true"}, el("i", {style: "width:" + r.met / r.items * 100 + "%"}), el("i", {style: "width:" + r.known / r.items * 100 + "%"}))))
+      : [el("p", {class: "qr-standline", text: rank + " needs a connection once before it can be counted."})]));
+    $("game-standing-asks").hidden = !s.asks.length;
+    $("game-standing-asklist").replaceChildren(...s.asks.map(a => el("div", {class: "qr-row qr-standask"}, el("span", {text: a.ask}), el("span", {class: "qr-tiny qr-n", text: Math.round(a.share * 100) + "% of " + num(a.tried)}))));
+    $("game-standing-paper").textContent = paperSentence(s.paper, rank);
+    $("game-standing-sit").onclick = () => papersPanel(rank);
+  }
+  function progressPanel() { mode("progress"); pushed("Progress"); paintStanding(); }
   $("game-progress-open").onclick = progressPanel;
   $("game-album-open").onclick = e => { e.preventDefault(); albumPanel(); };
   function learningQueue() {
@@ -1590,7 +1607,7 @@ async function game() {
     grammar: {key: DECK_KEY, title: "Grammar deck", items: null, size: () => inventory.grammar.length,
       build: async level => {
         // Below N2 the rank's grammar is Bunpro's points (official-papers.js), each with its first sentence.
-        if (level !== "N2") return (await bunproPoints(level)).map(p => { const st = p.sentences?.[0] || {}; return {key: p.title, name: p.title, meaning: p.meaning || "", ja: st.ja || "", en: st.en || "", voice: st.ja || p.title, pieces: [], literal: "", apart: []}; });
+        if (level !== "N2") return (await pointsFor(level)).map(p => { const st = p.sentences?.[0] || {}; return {key: p.title, name: p.title, meaning: p.meaning || "", ja: st.ja || "", en: st.en || "", voice: st.ja || p.title, pieces: [], literal: "", apart: []}; });
         const [examples, blocks] = await Promise.all([deckExamples(), json("./n2-grammar-blocks.json").catch(() => null)]); const [papers, newspaper] = await Promise.all([Promise.all(Array.from({length: 19}, (_, i) => json("./n2-sets/n2-set-" + (i + 2) + ".json").catch(() => null))).then(list => list.filter(Boolean)), json("./n2-grammar-frequency.json").then(f => f.pn).catch(() => ({}))]);
         return grammarDeck({inventory, examples, blocks, frequency: grammarFrequency({inventory, papers, newspaper})}); }},
     kanji: {key: KANJI_DECK_KEY, title: "Kanji deck", items: null, size: () => decks.kanji.items?.length || 0,
@@ -1768,7 +1785,7 @@ async function game() {
   $("game-night-start").onclick = startNight;
   $("game-night-stop").onclick = stopNight;
   const segClick = (id, fn) => { for (const b of $(id).querySelectorAll("button")) b.onclick = () => { setSeg(id, b.dataset.value); fn(b.dataset.value); }; };
-  const switchClick = (id, fn) => { $(id).onclick = () => { const on = $(id).getAttribute("aria-pressed") !== "true"; setSwitch(id, on); fn(on); }; };
+  const switchClick = (id, fn) => { $(id).onclick = () => { const on = $(id).getAttribute("aria-checked") !== "true"; setSwitch(id, on); fn(on); }; };
   segClick("game-day-mode", v => { $("game-day-start").href = $("game-day-start").dataset[v]; });
   segClick("game-night-hours", v => { savePreference("radioHours", Number(v)); $("game-night-until").textContent = "Until " + clockAt(Date.now() + Number(v) * 3600_000) + " · keep the phone on its charger, screen on"; });
   switchClick("game-night-noise", on => savePreference("radioNoise", on));
@@ -2468,7 +2485,7 @@ async function game() {
   }
   function startPaperReview(sitting, paper) {
     const set = sameQuestions(sitting.book, sitting.paper) ? sitting.book : "";
-    const items = bossReview({paper, attempt: sitting, keys: bossKeys, source: set});
+    const items = bossReview({paper, attempt: sitting, keys: Object.fromEntries(Object.entries(bossKeys).filter(([k]) => set && k.startsWith(set + "#") && asSat(set, sitting.paper, Number(k.split("#")[1])))), source: set});
     if (!items.length) return false;
     clearTimeout(timer); stopScript();
     paperReview = {href: "?book=" + encodeURIComponent(sitting.book) + "&attempt=" + encodeURIComponent(sitting.id)};

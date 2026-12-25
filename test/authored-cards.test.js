@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {readFileSync, existsSync} from "node:fs";
 import {gamePool, choicesFor, nextRound, rememberAnswer, answerSpeech, SECONDS, KIND_LABEL, KIND_SKILL, orderStar, LONG_KINDS} from "../n2-game.js";
 import {CONNECTIVES, OVERLAP, jobOf} from "../n2-connectives.js";
-import {SET_EDITIONS, SETS_EDITION, editionOf, realisticPaperId, sameQuestions} from "../n2-forms.js";
+import {SET_EDITIONS, SETS_EDITION, TURNED, asSat, editionOf, realisticPaperId, sameQuestions} from "../n2-forms.js";
 
 const read = p => JSON.parse(readFileSync(new URL(p, import.meta.url), "utf8"));
 const src = p => readFileSync(new URL(p, import.meta.url), "utf8");
@@ -83,22 +83,28 @@ test("the audited word pieces reach the cards of their word", () => {
 
 test("the papers' sentences have their English, shown in the review of a paper's question", () => {
   const {en} = read("../n2-sets/en.json"), want = read("../tools/content/exam-sentences.json");
-  assert.deepEqual(Object.keys(en).sort(), Object.keys(want).sort()); assert.equal(Object.keys(en).length, 798);
-  for (const [k, v] of Object.entries(en)) assert.ok(v.length >= 6 && v.length <= 140 && !/[ぁ-んァ-ヶ一-龯]/.test(v), k);
-  assert.match(en["n2-set-2#31"], /Now that/);
+  assert.deepEqual(Object.keys(en).sort(), Object.keys(want).sort()); assert.equal(Object.keys(en).length, 890);
+  for (const [k, v] of Object.entries(en)) assert.ok(v.length >= 6 && v.length <= 260 && !/[ぁ-んァ-ヶ一-龯]/.test(v), k);
+  assert.match(en["n2-set-2#31"], /now that/);
   assert.ok(src("../n2-mock.js").includes('examEn?.en?.[source] || ""].filter(Boolean).join(" · ")'));
 });
 
 test("a paper revised on its own has its own edition; the others keep theirs and their sittings", () => {
-  assert.equal(editionOf("n2-set-21"), SETS_EDITION); assert.equal(realisticPaperId("n2-set-21"), "n2-set-21@" + SETS_EDITION);
+  assert.equal(editionOf("n2-set-99"), SETS_EDITION); assert.equal(realisticPaperId("n2-set-21"), "n2-set-21@2026.12-r2");
   // Only the choices were reworded on 25 Dec: a sitting on the edition before keeps its lines and its misses.
   assert.ok(sameQuestions("n2-set-11", "n2-set-11@" + SETS_EDITION) && sameQuestions("n2-set-8", "n2-set-8@2026.11-r7") && sameQuestions("n2-set-8", realisticPaperId("n2-set-8")) && !sameQuestions("n2-set-8", "n2-set-8@2026.11-r6"));
-  assert.deepEqual(Object.keys(SET_EDITIONS).sort(), [...Array(19).keys()].map(i => "n2-set-" + (i + 2)).concat("n2-set-24").sort());
-  assert.equal(realisticPaperId("n2-set-8"), "n2-set-8@2026.12-r1");
+  assert.deepEqual(Object.keys(SET_EDITIONS).sort(), [...Array(24).keys()].map(i => "n2-set-" + (i + 2)).sort());
+  assert.ok(sameQuestions("n2-set-21", "n2-set-21@" + SETS_EDITION), "a paper first revised in v390 keeps the sittings before it");
+  // A turned text has another right answer: an older sitting of it takes no line or card from the new one.
+  assert.ok(TURNED.length > 60 && TURNED.every(k => /^n2-set-\d+#5[2-6]$/.test(k)));
+  const [turned, at] = TURNED[0].split("#");
+  assert.ok(asSat(turned, realisticPaperId(turned), +at) && !asSat(turned, turned + "@2026.12-r1", +at) && asSat(turned, turned + "@2026.12-r1", 0) && !asSat(turned, turned + "@2020", 0));
+  assert.equal(realisticPaperId("n2-set-8"), "n2-set-8@2026.12-r2");
+  assert.ok(sameQuestions("n2-set-8", "n2-set-8@2026.12-r1"), "v390 lengthened the sentences and kept the points: the sitting before still counts");
   const q = (n, i) => read("../n2-sets/n2-set-" + n + ".json").questions[i];
   // A second natural answer is gone from each of the eight.
   assert.ok(!q(4, 33).choices.includes("ものの")); assert.ok(!q(10, 19).choices.includes("交換")); assert.ok(!q(14, 39).choices.includes("に先立って")); assert.ok(!q(20, 36).choices.includes("を通して"));
-  for (const [n, i, lead] of [[5, 46, "母が"], [8, 42, "ここ十年で"], [8, 45, "ついでにこの手紙を"], [9, 45, "今日は"], [7, 43, "地図で自宅から"], [9, 46, "明日の試合は雨が"]]) {
+  for (const [n, i, lead] of [[5, 46, "母が"], [8, 42, "ここ十年で"], [8, 45, "ついでにこの手紙を"], [9, 45, "今日は"], [7, 43, "地図で自宅から"], [9, 46, "決勝戦は雨が"]]) {
     const x = q(n, i); assert.ok(x.prompt.includes(lead), n + "#" + i + ": the movable phrase is fixed in the frame"); assert.equal(new Set(x.choices).size, 4);
     assert.ok(x.why.includes(x.choices[x.key - 1]) && /★ = /.test(x.why), n + "#" + i);
     assert.ok(!x.choices.includes("ここ十年で") && !x.choices.includes("今日は") && !x.choices.includes("田舎から"));
@@ -271,7 +277,7 @@ test("the last open findings on the N2 papers are fixed, each paper in a new edi
   assert.ok(q(2, 71).prompt.includes("市内で働いてもいない"), "she is not a city worker either: only ② is open");
   assert.ok(q(2, 96).choices.includes("そうだね。すぐ怒るところが惜しいよね。"));
   assert.ok(q(3, 72).context.includes("冷凍食品はお預かりできません（配送料の計算にも含みません）。"), "frozen goods do not count toward the total");
-  assert.ok(q(9, 46).prompt.startsWith("明日の試合は雨が"), "雨が in the frame: 予定どおり cannot lead, so only 関係なく is on ★");
+  assert.ok(q(9, 46).prompt.includes("は雨が ＿＿"), "雨が in the frame: 予定どおり cannot lead, so only 関係なく is on ★");
   assert.equal(q(15, 64).choices[3], "線路が止まると代わりの手段がすぐに見つからないこと");
   const brief = src("../docs/PAPERS-REVIEW-HANDOFF.md"), maker = src("../tools/paper-review/make-inputs.mjs");
   assert.ok(brief.includes("tools/paper-review/input/<paper>.json") && brief.includes("<paper>.review.json") && maker.includes("sets/<level>/"));
@@ -286,7 +292,7 @@ test("the outside review of sets 2–9: 18 of 46 unfair findings applied, each d
   assert.ok(q(5, 55).context.includes("当日受付でお支払いください") && q(8, 71).prompt.includes("今回は一人で参加する予定"));
   for (const [n, i, gone] of [[3, 14, "割合"], [3, 36, "ことにしている"], [3, 47, "それで"], [5, 32, "何かにつけ"], [5, 38, "かならず"], [6, 35, "いけない"], [7, 36, "はもちろん"], [7, 36, "に限らず"], [7, 41, "だけあって"], [8, 38, "について"]])
     assert.ok(!q(n, i).choices.includes(gone), n + "#" + i + ": " + gone);
-  assert.deepEqual([q(7, 43).choices[q(7, 43).key - 1], q(7, 43).prompt.startsWith("地図で自宅から")], ["経路", true]);
+  assert.deepEqual([q(7, 43).choices[q(7, 43).key - 1], q(7, 43).prompt.includes("地図で自宅から ＿＿")], ["経路", true]);
   for (const [n, r] of [[2, "r6"], [3, "r8"], [4, "r5"], [5, "r6"], [6, "r5"], [7, "r8"], [8, "r7"], [9, "r7"]]) assert.ok(sameQuestions("n2-set-" + n, "n2-set-" + n + "@2026.11-" + r));
   assert.equal(read("../n2-sets/keys.json").keys["n2-set-3#100"].lines[0], "これから晩ご飯、食べに行こうよ。今日は僕がごちそうするよ。");
 });
@@ -299,7 +305,7 @@ test("the review's weak findings: 38 of 46 applied, each changed question and li
   assert.ok(q(2, 78).prompt.includes("一番の理由") && q(4, 96).context.includes("在庫がなく") && !q(8, 75).context.includes("少し少ない"));
   assert.ok(!/needs negative endings/.test(q(7, 30).why) && /choice 1 makes the manager/i.test(q(8, 91).why), "explanations say what is true");
   assert.ok(keys["n2-set-7#85"].lines[0].startsWith("今日は、中世に") && keys["n2-set-9#67"].lines[0].startsWith("会社員の副業") && !keys["n2-set-9#101"], "lines that name their referent; none where three turns are needed");
-  assert.ok(!/over 30/.test(keys["n2-set-4#87"].en) && /may/.test(keys["n2-set-9#54"].en), "the English keeps the Japanese hedges and boundaries");
+  assert.ok(!/over 30/.test(keys["n2-set-4#87"].en), "the English keeps the Japanese hedges and boundaries");
 });
 
 test("the voice says the key word, and an English voice never reads a tilde (owner, 28 Nov)", async () => {

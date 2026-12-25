@@ -1,10 +1,9 @@
 {
  "52": {
   "lines": [
-   "今年は初めて、夜の避難を体験するプログラムを、同じ日の午後6時から行います。",
-   "こちらは定員30名で、事前の申し込みが必要です。"
+   "夜は暗い中で道具を扱うため、対象は午前の訓練を受けた方に限ります。"
   ],
-  "en": "The evening drill starts at six; reserve a place in advance.",
+  "en": "Tools are used in the dark, so only those who took the morning drill may join.",
   "solved": true
  },
  "53": {
@@ -17,16 +16,17 @@
  },
  "54": {
   "lines": [
-   "他人の優れた点を知ることで、自分に足りないものに気づき、目標を立てることができるからだ。"
+   "苦手なところも自分の一部だと思えたとき、他人との差は気にならなくなる。",
+   "心を軽くするのは、努力の目標より、ありのままの自分を許す気持ちなのだ。"
   ],
-  "en": "Seeing others' strengths reveals your gaps and helps you set goals.",
+  "en": "What lightens the heart is not a goal but accepting yourself as you are.",
   "solved": true
  },
  "55": {
   "lines": [
-   "持ち物：絵の具、筆、水入れ（画用紙と画板は会場でお配りします）"
+   "持ち物：画用紙、筆、水入れ（絵の具は会場のものを使うので、持ってこないでください）"
   ],
-  "en": "Bring paints, brushes and a water pot; paper and boards are provided.",
+  "en": "Bring paper, brush and water container; please don't bring paint.",
   "solved": true
  },
  "56": {

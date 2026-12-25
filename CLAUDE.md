@@ -1364,8 +1364,26 @@ Before considering the change complete:
 - **What a real paper measures (v389, docs/OFFICIAL-LEVELS.md, `tools/official-level.mjs`).**
   Numbers only, from the written part of the 2018 papers, N5–N1. Solvers without the
   texts get 82% of the real reading questions, so a high closed-book rate alone does
-  not make a paper bad. Echo's grammar stems are about half the real length: new papers
-  should be longer there. Listening and 2012 are not measured.
+  not make a paper bad. Grammar stems were about half the real length from N3 up and match it
+  since v390: compare quartiles, never means. Listening and 2012 are not measured.
+- **Echo's own grammar cards (v390, `tools/grammar-cards.mjs`, `test/grammar-cards.test.js`).**
+  Two gap sentences for each point of N5, N4, N3 and N1 in `examples/<GRAMMAR_CARDS_EDITION>/`
+  (an edition never changes), loaded with the level (`grammarPoints`) and asked by rounds,
+  the Grammar deck and Progress. The owner's private points win where a device has them.
+  Their three wrong choices are fixed (`fixedWrong`): another point's answer is often
+  right too. Kansai points get no card. Written by AI, solved blind, a second answer
+  looked for in each; no native reader yet.
+- **Turned texts (v390, `TURNED`, `asSat`).** 72 short N2 texts have another right answer
+  than before. An older sitting of such a question takes no line or card from the new
+  text. Changing a key means adding the question there and a new edition of its paper.
+- **Progress says where you stand (v390, `n2-standing.js`, `test/standing.test.js`).** Known and
+  met of the rank's words, kanji and grammar, right answers by kind (from 20 on, weakest
+  first) and the last full paper against the pass line. Counts only: never a probability
+  of passing, no second meter, no second To fix list.
+- **`stories.js` loads with the first kanji opened, never with the page (v390).** It was a
+  fifth of the first download. Do not import it at the top of a module again.
+- **A switch says `aria-checked` (v390)**, with `role="switch"`; the CSS follows that attribute.
+  Every page and view has one level-1 heading.
 - **A papers file opened by hand (v389, `importPapers`).** Settings → Private papers file
   takes `{kind: "echo-private-papers", papers}` and keeps it in `jp-echo-official`; the
   index lists it under `local`. The gist's copy (with listening) always wins; a

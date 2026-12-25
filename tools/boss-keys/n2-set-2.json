@@ -13,35 +13,26 @@
  },
  "53": {
   "lines": [
-   "木曜日の午後か金曜日の午前であれば、こちらはいつでも伺えます。ご都合のよい日時を、今週中にお知らせいただけますと幸いです。"
+   "代わりに私が承りますので、予定どおり午後二時に弊社でお待ちしております。",
+   "お手数ですが、先日お渡しした見積書などの書類一式を、当日ご持参いただけますでしょうか。"
   ],
-  "en": "We can come any time Thursday afternoon or Friday morning; tell us this week",
-  "solved": true,
-  "by": "outside review 2026-11-27"
+  "en": "Come at 2 p.m. as planned, and please bring the estimate and other papers.",
+  "unsolved": "the blind reader could not settle it from the lines alone (25 Dec)"
  },
  "54": {
   "lines": [
-   "大切なのは、なぜうまくいかなかったのかを、自分の言葉で説明してみることだ。",
-   "失敗が役に立つのは、その後に考える時間があってこそなのである。"
+   "だから、一度のつまずきの前で長く立ち止まるより、恥ずかしがらずに何度でも挑むほうがいい。",
+   "上達は、その数の中から生まれるのである。"
   ],
-  "en": "Failure helps only when you then think about why it went wrong",
-  "wrong": [
-   "Simply repeating failures is enough to build real skill",
-   "Failure should be avoided because it teaches nothing at all",
-   "Other people should explain to you why your attempt failed"
-  ],
+  "en": "Better to try again and again than to stop at one stumble; skill comes from it.",
   "solved": true
  },
  "55": {
   "lines": [
-   "夜勤などで朝出すのが難しい方には、管理室でふた付きの専用の箱がある場所をご案内しますので、事前にお申し出ください。"
+   "夜勤などで朝出すのが難しい方は、前の晩に出してもかまいません。",
+   "その場合は、置き場に備えてある緑色の網で、袋全体をしっかり覆ってください。"
   ],
-  "en": "Those who cannot put trash out in the morning should tell the office beforehand",
-  "wrong": [
-   "Those people may put trash out the night before under a net",
-   "Those people must apply to the city for a special pickup",
-   "Those people may put trash out any time after eight in the morning"
-  ],
+  "en": "You may put it out the night before if you cover the bags with the green net.",
   "solved": true
  },
  "56": {

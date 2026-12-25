@@ -1,32 +1,33 @@
 {
  "52": {
   "lines": [
-   "水が出始めたとき、しばらく濁った水が出ることがありますので、透明になるまで流してからお使いください。"
+   "蛇口から水が出たら、お手数ですが事務所まで一言お知らせください。"
   ],
-  "en": "When water returns, run it until clear before using it.",
+  "en": "When water comes from your tap, please kindly let the office know.",
   "solved": true
  },
  "53": {
   "lines": [
-   "先日ご依頼いただいた見積書ですが、部品の価格が変更になったため、金曜日までにお送りすることが難しくなりました。",
-   "お急ぎの場合は、変更前の価格をもとに概算をお出しすることもできますので、お知らせください。"
+   "金曜日の納品が難しくなりました。",
+   "来週火曜日には必ずお持ちしますので、それまでご猶予をいただけないでしょうか。"
   ],
-  "en": "Friday's quote will be late; I can send an estimate if you're in a hurry.",
+  "en": "Friday's delivery is difficult; could you wait until next Tuesday?",
   "solved": true
  },
  "54": {
   "lines": [
-   "相手の言葉をまず「ありがとうございます」と受け取り、そのうえで今後の目標を話す。"
+   "「いえいえ、まだまだです」と一度打ち消す日本の返し方を大切にしたい。",
+   "大人として守りたい作法だと思う。"
   ],
-  "en": "First say thank you for the compliment, then talk about future goals.",
+  "en": "I value the Japanese way of first saying 'not at all'; adults should keep it.",
   "solved": true
  },
  "55": {
   "lines": [
-   "体育館の利用者は、受付で駐車券に印を押してもらうと、3時間まで無料になります。",
-   "3時間を超えた分は、30分ごとに100円かかります。"
+   "受付で駐車券に印を押してもらうと、2時間まで無料になります",
+   "2時間を超えた分は、30分ごとに100円かかります。"
   ],
-  "en": "With a stamped ticket, three hours are free; then it's ¥100 per half hour.",
+  "en": "Free for 2 hours with the stamp, then 100 yen for every 30 minutes.",
   "solved": true
  },
  "56": {

@@ -1,17 +1,17 @@
 {
  "52": {
   "lines": [
-   "これまでは各学年の担任が教室で配布していましたが、四月からは、事務室の窓口で直接お受け取りください。",
-   "受け取りの際は、生徒手帳が必要です。"
+   "四月からは、二・三年生の分を各担任が預かり、始業式の日にクラスで一人ずつ渡します。"
   ],
-  "en": "Collect it at the school office from April, and bring your student handbook.",
+  "en": "From April, homeroom teachers keep them and hand them out on the opening day.",
   "solved": true
  },
  "53": {
   "lines": [
-   "それまでお待ちいただくか、一客分の代金をお返しするか、どちらかお選びいただけますでしょうか。"
+   "お手数ですが、まず着払いにて、ひびの入った湯飲みを当店までお送りください。",
+   "品物が届き次第、ご指定の口座にお振り込みいたします。"
   ],
-  "en": "Please choose between waiting for the replacement and getting a refund.",
+  "en": "Send us the cracked cup, postage on delivery; we refund you once it arrives.",
   "solved": true
  },
  "54": {
@@ -27,10 +27,10 @@
  },
  "56": {
   "lines": [
-   "面倒だと思っていたが、清書しながら読み返すと、言いたいことが伝わりにくい部分や、同じ言葉の繰り返しに気づくものだ。",
-   "書き写す手間は、文章を見直す機会でもあったのだと思う。"
+   "それでも、読む側になると、私は手書きの文章のほうを推したい。",
+   "多少字が下手でも、内容がすっと頭に入ってくるのだ。"
   ],
-  "en": "Making a clean copy helped me reread and spot flaws in my writing.",
+  "en": "As a reader I prefer handwriting; even untidy, the content goes straight in.",
   "solved": true
  },
  "57": {

@@ -11,6 +11,8 @@ export function measure(papers, known) {
   const texts = kind => [...new Set(rows.filter(q => q.kind === kind).map(q => q.context).filter(Boolean))];
   for (const kind of ["内容理解（短文）", "内容理解（中文）", "内容理解（長文）", "統合理解", "主張理解（長文）", "情報検索", "文章の文法"]) if (texts(kind).length) out[kind] = Math.round(mean(texts(kind).map(size)));
   for (const kind of ["文法形式の判断", "文の組み立て", "文脈規定"]) { const r = rows.filter(q => q.kind === kind); if (r.length) out[kind] = Math.round(mean(r.map(q => size(q.prompt)))); }
+  // Grammar stems by quartile: a few long dialogues pull a mean up, and the typical question is the one to match.
+  for (const kind of ["文法形式の判断", "文の組み立て"]) { const s = rows.filter(q => q.kind === kind).map(q => size(q.prompt)).sort((x, y) => x - y); if (s.length) out[kind + " ¼·½·¾"] = [.25, .5, .75].map(p => s[Math.round(p * (s.length - 1))]).join("·"); }
   const all = [...new Set(rows.filter(q => q.skill === "Reading").map(q => q.context))].join(""), k = kanji(all), four = rows.filter(q => q.skill === "Reading" && q.choices.length === 4);
   out.kanjiShare = Math.round(100 * k.length / size(all)); out.listed = Math.round(100 * k.filter(c => known.has(c)).length / k.length);
   out.longest = Math.round(100 * mean(four.map(q => { const l = q.choices.map(size), m = Math.max(...l); return Number(l[q.key - 1] === m && l.filter(x => x === m).length === 1); })));

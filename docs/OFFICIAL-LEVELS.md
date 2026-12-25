@@ -33,7 +33,13 @@ labelled (Echo's: one paper a level).
 - The old N1 papers (86–91%) were therefore near the real rate, not broken as
   the audit said. The new ones (14–28%) are much harder to guess than the
   exam: the text has to be read. That is on the hard side, on purpose.
-- N2 set 5 scored 98%, over the limit. The other N2 sets were not measured.
+- **N2, all 24 papers (25 Dec, v390, one solver, 504 questions):** 92% guessed, over
+  the limit. Rewording the wrong choices of 188 questions did not help (170 still
+  guessed), so that was dropped. What worked: 72 short texts were *turned*: a random
+  other choice made right, and the text written again to prove it (`TURNED` in
+  `n2-forms.js`). The solver guesses 78% now (the real N2 paper: 76%); sets 22,
+  20 and 24 are still at 90%, 86% and 86%. In a turned text the expected answer is wrong, so
+  no paper has more than four of them: more would only teach the opposite guess.
 
 ## Size
 
@@ -43,10 +49,12 @@ needs the private transcriptions). Stems for the first three rows, texts after.
 | | N5 | N4 | N3 | N2 | N1 |
 |---|---|---|---|---|---|
 | 文脈規定 | 20 / 20 | 25 / 24 | 27 / 24 | 28 / 27 | 28 / 25 |
-| 文法形式の判断 | 28 / 24 | 38 / 28 | 48 / 27 | 47 / 32 | 63 / 28 |
-| 文の組み立て | 21 / 12 | 29 / 15 | 34 / 14 | 35 / 23 | 45 / 13 |
+| 文法形式の判断 | 28 / 28 | 38 / 36 | 48 / 46 | 47 / 48 | 63 / 58 |
+| … a quarter · half · three quarters | 19·22·39 / 18·25·39 | 25·28·58 / 23·27·51 | 35·44·56 / 33·41·57 | 38·44·53 / 37·45·56 | 44·57·75 / 39·52·69 |
+| 文の組み立て | 21 / 19 | 29 / 27 | 34 / 32 | 35 / 34 | 45 / 41 |
+| … a quarter · half · three quarters | 14·14·20 / 14·17·20 | 17·21·25 / 18·21·28 | 23·30·40 / 21·28·39 | 30·37·38 / 27·32·41 | 38·44·58 / 36·45·48 |
 | 文章の文法 | 319 / 267 | 296 / 361 | 447 / 401 | 479 / 453 | 499 / 571 |
-| 内容理解（短文） | 98 / 123 | 105 / 164 | 185 / 157 | 238 / 192 | 260 / 257 |
+| 内容理解（短文） | 98 / 123 | 105 / 164 | 185 / 157 | 238 / 196 | 260 / 257 |
 | 内容理解（中文） | 293 / 285 | 525 / 408 | 380 / 339 | 697 / 482 | 681 / 607 |
 | 内容理解（長文） |  |  | 655 / 546 |  | 1128 / 1116 |
 | 統合理解 |  |  |  | 577 / 435 | 639 / 659 |
@@ -54,10 +62,13 @@ needs the private transcriptions). Stems for the first three rows, texts after.
 | 情報検索 | 234 / 178 | 408 / 339 | 562 / 375 | 542 / 418 | 630 / 646 |
 | kanji in reading texts, % | 21 / 20 | 30 / 28 | 29 / 29 | 26 / 33 | 30 / 31 |
 | … of them on the lists up to the level, % | 97 / 100 | 98 / 99 | 100 / 100 | 99 / 99 | 100 / 99 |
-| right answer is the longest choice, % | 0 / 34 | 40 / 33 | 44 / 9 | 24 / 7 | 8 / 13 |
+| right answer is the longest choice, % | 0 / 34 | 40 / 33 | 44 / 9 | 24 / 10 | 8 / 13 |
 
-- **Grammar stems are the gap at every level**: 文の組み立て is about half the real
-  length or less, 文法形式の判断 60–85% of it from N5 to N2 and under half at N1.
+- **Grammar stems have the real length since v390** (717 questions written again,
+  same points and keys). Before, the typical stem was about half the real one from N3
+  up. At N5 and N4 the first note here was wrong: it compared means, which a few long
+  dialogues pull up. The typical blank there was already the right length; the
+  ordering questions and the long dialogues were short.
 - N1's reading is the right size. N2's middle texts (482 for 697) and N3's
   notices are short.
 - Kanji and vocabulary range match the level everywhere except N2, whose texts

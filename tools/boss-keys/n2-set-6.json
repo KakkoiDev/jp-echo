@@ -1,26 +1,25 @@
 {
  "52": {
   "lines": [
-   "12月15日（火）に変更となりました。",
-   "当日は午前10時から午後3時まで断水いたします。"
+   "日にちに変更はありませんが、業者の都合により、開始が午前10時から午後1時に遅くなりました。",
+   "断水は午後1時から午後6時までとなります。"
   ],
-  "en": "It has moved to Tue Dec 15. Water will be off from 10 a.m. to 3 p.m.",
+  "en": "Same day, but it starts at 1 p.m., not 10 a.m.; the water is off from 1 to 6.",
   "solved": true
  },
  "53": {
   "lines": [
-   "開始時間を午前10時に変更していただくことは可能でしょうか。",
-   "お手数ですが、ご都合をお知らせいただけますと幸いです。"
+   "つきましては、お席と資料の準備のため、御社からはどなたがいらっしゃれるのか、お名前と役職を教えていただけますでしょうか。"
   ],
-  "en": "Could you move the start to 10 a.m.? Please let us know your availability.",
+  "en": "Please tell us who will come, with names and positions, so we can prepare.",
   "solved": true
  },
  "54": {
   "lines": [
-   "小さな失敗を経験し、そこから立ち直る力を身につけることこそ、大人になってから大きな失敗をしないための準備なのではないだろうか。"
+   "大人は、道に石があれば先に取り除き、うまくいくように準備を手伝ってやりたい。"
   ],
-  "en": "Small failures teach recovery, preparing children to avoid big ones as adults.",
-  "solved": true
+  "en": "Adults should clear the stones from the path and help things go well.",
+  "unsolved": "the blind reader could not settle it from the lines alone (25 Dec)"
  },
  "55": {
   "skip": "The correct return window needs the closing dates, the DVD rule and the extended deadline."

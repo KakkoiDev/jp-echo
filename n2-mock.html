@@ -9,7 +9,7 @@
 <link rel="icon" href="./favicon.ico" sizes="32x32"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./apple-touch-icon.png"><link rel="manifest" href="./manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="./styles.css?v=245">
+<link rel="stylesheet" href="./styles.css?v=246">
 </head>
 <body class="n2">
 <main id="n2-main">
@@ -18,7 +18,7 @@
 
 <!-- Hub -->
 <section id="hub" hidden>
-  <div class="tool-head"><a class="icon-button" href="./" aria-label="Back to Echo"><svg width="18" height="16" viewBox="0 0 18 16" fill="none" aria-hidden="true"><path d="M8 1 1 8l7 7M1 8h16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a><span class="tool-titles"><span class="tool-title">JLPT N2</span><span class="overline" id="hub-exam-line"></span></span></div>
+  <div class="tool-head"><a class="icon-button" href="./" aria-label="Back to Echo"><svg width="18" height="16" viewBox="0 0 18 16" fill="none" aria-hidden="true"><path d="M8 1 1 8l7 7M1 8h16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a><span class="tool-titles"><span role="heading" aria-level="1" class="tool-title">JLPT N2</span><span class="overline" id="hub-exam-line"></span></span></div>
   <div class="n2-hub-grid"><div class="n2-hub-main">
   <div class="n2-countdown" id="hub-countdown"><strong id="hub-days"></strong><span id="hub-days-label"></span><a class="n2-countdown-change" id="goal-change" href="#training-goal">Change</a></div>
 
@@ -59,12 +59,12 @@
   </details>
 
   <section class="n2-zone" id="checklist-zone" hidden>
-    <h3 class="rule-heading">Exam checklist</h3>
+    <h3 aria-level="2" class="rule-heading">Exam checklist</h3>
     <div class="n2-checklist" id="checklist"></div>
   </section>
 
   <section class="n2-zone" id="rest-zone" hidden>
-    <h3 class="rule-heading">Wind down</h3>
+    <h3 aria-level="2" class="rule-heading">Wind down</h3>
     <p class="hint" id="rest-summary"></p>
     <div class="n2-rows">
       <button data-ui="button" class="library-tool two-line" id="breathe-open" type="button"><span class="library-tool-glyph" lang="ja" aria-hidden="true">息</span><span class="library-tool-label"><strong>Breathe for one minute</strong><span>In 4 · hold 4 · out 6. Before a mock, after a bad section, at night.</span></span></button>
@@ -78,15 +78,15 @@
 
   </div>
   <aside class="n2-hub-side" aria-labelledby="study">
-  <h3 class="rule-heading" id="study">Readiness</h3>
+  <h3 aria-level="2" class="rule-heading" id="study">Readiness</h3>
   <div id="readiness"></div>
-  <h3 class="rule-heading" id="checkpoint-title">Sprint checkpoint</h3>
+  <h3 aria-level="2" class="rule-heading" id="checkpoint-title">Sprint checkpoint</h3>
   <div class="n2-checkpoint" id="checkpoint"></div>
   <details class="collapse-row n2-coverage-details" id="coverage-zone"><summary><span class="collapse-title" id="coverage-title">Coverage</span><span class="collapse-meta" id="coverage-meta" lang="ja"></span><svg class="collapse-chevron" width="12" height="8" viewBox="0 0 12 8" fill="none" aria-hidden="true"><path d="m1 1.5 5 5 5-5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
     <div class="n2-coverage" id="coverage"></div>
   </details>
 
-  <h3 class="rule-heading" id="exams">Mock exams</h3>
+  <h3 aria-level="2" class="rule-heading" id="exams">Mock exams</h3>
   <div class="n2-rows" id="exam-resume"></div>
   <div class="n2-tiles" id="exam-list"></div>
   <ul class="n2-tile-legend" aria-label="What the tiles show"><li data-state="over">Over the line</li><li data-state="below">Below the line</li><li data-state="new">Not taken</li><li data-state="held">Held for unseen passages</li></ul>
@@ -101,7 +101,7 @@
   </details>
   </aside></div>
 
-  <h3 class="rule-heading" id="history">History</h3>
+  <h3 aria-level="2" class="rule-heading" id="history">History</h3>
   <div id="score-chart" class="n2-score" hidden></div>
   <div class="segmented n2-history-filter" role="tablist" aria-label="Show in history">
     <button data-ui="button" role="tab" type="button" data-kind="all" aria-selected="true">All</button><button data-ui="button" role="tab" type="button" data-kind="exam" aria-selected="false">Exams</button><button data-ui="button" role="tab" type="button" data-kind="section" aria-selected="false">Sections</button><button data-ui="button" role="tab" type="button" data-kind="drill" aria-selected="false">Drills</button>
@@ -189,7 +189,7 @@
   </div>
 
   <div id="game-settings" class="qr-panel" hidden>
-    <div class="qr-grp"><div class="qr-it"><div class="qr-tx">Sound<small>Effects, the review voice, vibration</small></div><button data-ui="button" class="qr-sw" id="game-set-sound" type="button" role="switch" aria-label="Sound" aria-pressed="false"><i></i></button></div></div>
+    <div class="qr-grp"><div class="qr-it"><div class="qr-tx">Sound<small>Effects, the review voice, vibration</small></div><button data-ui="button" class="qr-sw" id="game-set-sound" type="button" role="switch" aria-label="Sound" aria-checked="false"><i></i></button></div></div>
     <div class="qr-gl qr-lbl">Difficulty</div>
     <div class="qr-segwrap"><div class="qr-seg" id="game-set-difficulty" role="radiogroup" aria-label="Difficulty"><button data-ui="button" type="button" role="radio" data-value="easy">Easy<small>more time · ×0.75</small></button><button data-ui="button" type="button" role="radio" data-value="normal">Normal<small>×1</small></button><button data-ui="button" type="button" role="radio" data-value="hard">Hard<small>less time · ×1.25</small></button></div><p class="qr-tiny qr-seghint">Changes the clock only: questions get 1.5×, 1× or 0.7× the time; the boss’s written part the full paper, half or a third. From the next round.</p></div>
     <div class="qr-gl qr-lbl">Progression</div>
@@ -202,7 +202,7 @@
     <div class="qr-grp qr-grp-tight"><label class="qr-it"><span class="qr-tx">Bedtime<small>Round ends lead to Evening recall from then until 05:00</small></span><span class="qr-timewrap"><span class="qr-time qr-n" id="game-set-bedtime-shown" aria-hidden="true">23:30</span><input class="qr-timefield" id="game-set-bedtime" type="time" value="23:30" aria-label="Bedtime"></span></label></div>
     <div class="qr-gl qr-lbl">Echo</div>
     <div class="qr-grp qr-grp-tight">
-      <div class="qr-it"><div class="qr-tx">Open Echo on Quick round<small>Opening Echo goes straight to the game</small></div><button data-ui="button" class="qr-sw" id="game-set-start" type="button" role="switch" aria-label="Open Echo on Quick round" aria-pressed="false"><i></i></button></div>
+      <div class="qr-it"><div class="qr-tx">Open Echo on Quick round<small>Opening Echo goes straight to the game</small></div><button data-ui="button" class="qr-sw" id="game-set-start" type="button" role="switch" aria-label="Open Echo on Quick round" aria-checked="false"><i></i></button></div>
       <a class="qr-it" href="./settings"><span class="qr-tx">All Echo settings</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
       <button data-ui="button" class="qr-it" id="game-set-report" type="button"><span class="qr-tx">Report a problem<small>Timer, sound, layout: anything that isn’t one card</small></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
     </div>
@@ -271,6 +271,9 @@
 
   <div id="game-progress" class="qr-panel" hidden>
     <div class="qr-sect qr-sect-days" id="game-days-wrap"><div class="qr-row qr-tiny"><span id="game-days-label">Last 14 days · questions</span><span class="qr-n" id="game-today"></span></div><div class="qr-days" id="game-days"></div></div>
+    <div class="qr-sect qr-standing" id="game-standing"><h2 class="qr-lbl" id="game-standing-title"></h2><div id="game-standing-rows"></div>
+      <div id="game-standing-asks" hidden><h3 class="qr-lbl">Right answers, weakest first</h3><div id="game-standing-asklist"></div></div>
+      <h3 class="qr-lbl">Exam</h3><p class="qr-standline" id="game-standing-paper"></p><button data-ui="button" class="qr-btn2" id="game-standing-sit" type="button">Choose a paper</button></div>
     <p class="qr-tiny qr-level qr-sections" id="game-home-sections" hidden></p>
     <p class="qr-tiny qr-level" id="game-verdict"></p>
     <p class="qr-tiny qr-level" id="game-doubts" hidden></p>
@@ -310,8 +313,8 @@
       <a class="qr-evening" id="game-night-evening" href="?view=evening&amp;from=game"><span id="game-night-evening-label">Evening recall first</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
       <div class="qr-lbl qr-stoplbl">Stop after</div>
       <div class="qr-seg" id="game-night-hours" role="radiogroup" aria-label="Stop after"><button data-ui="button" type="button" role="radio" data-value="6">6 h</button><button data-ui="button" type="button" role="radio" data-value="7">7 h</button><button data-ui="button" type="button" role="radio" data-value="8">8 h</button><button data-ui="button" type="button" role="radio" data-value="9">9 h</button></div>
-      <div class="qr-it qr-it-flat"><div class="qr-tx">Soft noise</div><button data-ui="button" class="qr-sw" id="game-night-noise" type="button" role="switch" aria-label="Soft noise" aria-pressed="false"><i></i></button></div>
-      <div class="qr-it qr-it-flat"><div class="qr-tx">Cue half, to compare tomorrow</div><button data-ui="button" class="qr-sw" id="game-night-compare" type="button" role="switch" aria-label="Cue half" aria-pressed="false"><i></i></button></div>
+      <div class="qr-it qr-it-flat"><div class="qr-tx">Soft noise</div><button data-ui="button" class="qr-sw" id="game-night-noise" type="button" role="switch" aria-label="Soft noise" aria-checked="false"><i></i></button></div>
+      <div class="qr-it qr-it-flat"><div class="qr-tx">Cue half, to compare tomorrow</div><button data-ui="button" class="qr-sw" id="game-night-compare" type="button" role="switch" aria-label="Cue half" aria-checked="false"><i></i></button></div>
       <button data-ui="button" class="tp-start qr-mt12" id="game-night-start" type="button" data-tp data-tp-glyph="play"><span class="tp-disc" aria-hidden="true"></span><span class="tp-label">Start the Night Radio</span></button><p class="tp-why" id="game-night-why"></p><p class="qr-tiny qr-center qr-n" id="game-night-until"></p>
     </div>
 
@@ -440,7 +443,7 @@
 
 <!-- Exam -->
 <section id="intro" hidden>
-  <div class="tool-head"><a class="icon-button" href="./n2-mock.html#exams" aria-label="Back to N2"><svg width="18" height="16" viewBox="0 0 18 16" fill="none" aria-hidden="true"><path d="M8 1 1 8l7 7M1 8h16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a><span class="tool-titles"><span class="tool-title" id="set-title"></span><span class="overline" id="exam-level">JLPT N2 · mock exam</span></span></div>
+  <div class="tool-head"><a class="icon-button" href="./n2-mock.html#exams" aria-label="Back to N2"><svg width="18" height="16" viewBox="0 0 18 16" fill="none" aria-hidden="true"><path d="M8 1 1 8l7 7M1 8h16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a><span class="tool-titles"><span role="heading" aria-level="1" class="tool-title" id="set-title"></span><span class="overline" id="exam-level">JLPT N2 · mock exam</span></span></div>
   <div class="mode-intro"><span class="glyph" lang="ja" aria-hidden="true">試</span><strong class="mode-intro-title" id="intro-title">Exam conditions</strong><p class="mode-hint" id="intro-copy"></p></div>
   <ol class="n2-plan" id="intro-plan"></ol>
   <div class="drill-done-actions"><button data-ui="button" class="primary" id="start" type="button"></button></div>
@@ -451,7 +454,7 @@
 <section id="exam" hidden>
   <div class="n2-exam-top">
   <div class="drill-head n2-exam-head"><a class="icon-button" href="./n2-mock.html#exams" aria-label="Leave. Your answers are saved"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="m2 2 10 10M12 2 2 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a><strong class="n2-clock" id="clock" role="timer"></strong><button data-ui="button" class="icon-button" id="exam-pause" type="button" aria-label="Pause the timer"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M4.5 2.5v9M9.5 2.5v9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div>
-  <div class="n2-exam-line"><span class="drill-title n2-exam-section" id="material" lang="ja"></span><span class="overline" id="count"></span></div>
+  <div class="n2-exam-line"><span role="heading" aria-level="1" class="drill-title n2-exam-section" id="material" lang="ja"></span><span class="overline" id="count"></span></div>
   <div class="drill-bar"><span id="progress"></span></div>
   </div>
   <div class="n2-paused" id="exam-paused" hidden><p class="overline" lang="ja">一時停止</p><h2 class="drill-title">Paused</h2><p class="hint">The timer has stopped and the question is hidden. Your answers are saved; resume when you are back. The real exam has no pause, so the results note the time paused.</p><button data-ui="button" class="primary" id="exam-unpause" type="button">Resume</button><a class="button outline" id="exam-paused-leave" href="./n2-mock.html#exams">Leave · your answers are saved</a></div>

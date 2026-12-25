@@ -1,22 +1,25 @@
 {
  "52": {
-  "skip": "The closure dates, instruction to collect at the station branch, and extended hours are on three distinct lines."
+  "lines": [
+   "休業中、お預かり品は駅前店でお受け取りいただけますが、本町店から品物を移すため、ご来店の前日までに駅前店へお電話ください。"
+  ],
+  "en": "Collect at the Ekimae shop, but phone it by the day before you come.",
+  "unsolved": "the blind reader could not settle it from the lines alone (25 Dec)"
  },
  "53": {
   "lines": [
-   "授業では、身の回りの物が磁石につくかどうかを調べる実験を行います。",
-   "つきそうな物、つかなそうな物を、ご家庭から一人三つ程度持たせてください（スプーン、クリップ、アルミホイルなど）。"
+   "授業の前に、身の回りの物が磁石につくかどうか、ご家庭でお子様と試してみてください（スプーン、クリップ、アルミホイルなど三つ程度）。",
+   "品物や磁石を学校に持たせる必要はありません。"
   ],
-  "en": "Send about three household items to test whether a magnet sticks to them.",
+  "en": "Try things with a magnet at home; there is no need to bring them to school.",
   "solved": true
  },
  "54": {
   "lines": [
-   "私の娘はピーマンが苦手だったが、ベランダで自分で育ててみたところ、収穫したピーマンを喜んで口にした。",
-   "食べさせることより先に、その食べ物と仲よくなるきっかけを作るほうが、近道なのかもしれない。"
+   "気持ちに働きかけるより、台所でできることを考えるほうが、近道なのかもしれない。"
   ],
-  "en": "Growing peppers made her willing to try them. Familiarity comes before eating.",
-  "solved": true
+  "en": "Changing what you do in the kitchen may be quicker than appealing to feelings.",
+  "unsolved": "the blind reader could not settle it from the lines alone (25 Dec)"
  },
  "55": {
   "lines": [

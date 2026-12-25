@@ -21,6 +21,9 @@ export const FETCHED_LEVELS = Object.freeze(LEVELS.filter(level => level !== "N2
 // written for Echo and fetched and kept with the level: examples/<edition>/n4.json, n3.json, n1.json. An edition never
 // changes; another set of sentences is another edition. N5's (n5-sentences.json) ship with the app; N2's are the decks.
 export const EXAMPLES_EDITION = "2026-12-r1", EXAMPLE_LEVELS = Object.freeze(["N4", "N3", "N1"]);
+// Two gap sentences for each grammar point of a level, written for Echo (tools/grammar-cards.mjs): {points: {id: [[sentence
+// with （　）, answer, English, [[wrong choice, why], ×3]], …]}} in examples/<edition>/n5.json … An edition never changes.
+export const GRAMMAR_CARDS_EDITION = "2026-12-g1";
 export const levelFile = level => String(level).toLowerCase() + ".json";
 
 // The build's half: one level's inventory from Echo's own catalogues.
@@ -56,6 +59,9 @@ export function levelKanji(lists) {
   return out;
 }
 
+export const pointsOf = (grammar = [], cards = {}) => grammar.flatMap(([id, title, hint], order) => cards[id] ? [{order, title, meaning: hint || "", own: true,
+  sentences: cards[id].map(([gap, answer, en, wrong]) => ({gap, answer, en, ja: gap.replace("（　）", answer), wrong: wrong.map(([text, why]) => ({text, why}))}))}] : []);
+
 // The page's half. inventory(level) resolves to the level's inventory, or to
 // null when it cannot be had (offline and never fetched, or levels/ not built):
 // the caller then plays without that level. A failed fetch is tried again next time.
@@ -76,5 +82,12 @@ export function createLevels({fetchImpl = (...args) => fetch(...args), base = ".
   // The level's sentences; null when they cannot be had: the cards are then asked without one, and it is tried again.
   const examples = level => !EXAMPLE_LEVELS.includes(level) ? Promise.resolve(null)
     : fetchImpl(examplesBase + EXAMPLES_EDITION + "/" + levelFile(level)).then(r => (r?.ok ? r.json() : null)).then(d => d?.words || null).catch(() => null);
-  return {inventory, ready, examples};
+  // A level's grammar points as the rounds ask them (bunproCards' shape), in the inventory's order; [] when they cannot be
+  // had. Rounds under and over N2 had no grammar at all without the owner's private gist (25 Dec).
+  const grammarPoints = async level => {
+    if (!FETCHED_LEVELS.includes(level)) return [];
+    const [inv, cards] = await Promise.all([inventory(level), fetchImpl(examplesBase + GRAMMAR_CARDS_EDITION + "/" + levelFile(level)).then(r => (r?.ok ? r.json() : null)).then(d => d?.points || null).catch(() => null)]);
+    return inv && cards ? pointsOf(inv.grammar, cards) : [];
+  };
+  return {inventory, ready, examples, grammarPoints};
 }

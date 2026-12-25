@@ -38,10 +38,10 @@ test("a word card with no sentence takes Tatoeba's; one with its own keeps it", 
 
 test("the game takes them at every rank, and the Menu's decks follow the rank", () => {
   const js = src("../n2-mock.js");
-  assert.ok(js.includes("withTatoeba([...cards, ...bunproCards(await bunproPoints(level), level)], await tatoebaWords(level))"));
+  assert.ok(js.includes("withTatoeba([...cards, ...bunproCards(await pointsFor(level), level)], await tatoebaWords(level))"));
   assert.ok(js.includes("levelPools.set(l, await privateCards(gamePool("));
   assert.ok(js.indexOf("syncOfficial({token: settings.gistToken})") < js.indexOf("let n2Cards = await readPool"), "the gist is looked at before any pool is built");
-  assert.ok(js.includes('if (level !== "N2") return (await bunproPoints(level))'), "grammar deck: the rank's Bunpro points");
+  assert.ok(js.includes('if (level !== "N2") return (await pointsFor(level))'), "grammar deck: the rank's points");
   assert.ok(js.includes(': levelKanji[level] || ""'), "kanji deck: the rank's kanji");
   assert.ok(js.includes('$("game-title").textContent = d.title + " · " + level'));
 });

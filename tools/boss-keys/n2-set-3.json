@@ -1,15 +1,10 @@
 {
  "52": {
   "lines": [
-   "お買い上げ金額が三千円以上の場合は配送料無料、三千円未満の場合は一回三百円をいただきます。",
-   "複数の店でのお買い物も合計できますので、各店でお受け取りになったレシートを、最後に組合事務所へお持ちください。"
+   "配送料は一回三百円ですが、いずれかのお店でのお会計が三千円に達していれば、いただきません。",
+   "複数の店の商品もまとめてお運びしますが、各店の金額を足して三千円とすることはできませんので、ご注意ください。"
   ],
-  "en": "Delivery is free from 3,000 yen, and several shops' receipts can be added up",
-  "wrong": [
-   "Delivery is free only if one shop's purchase reaches 3,000 yen",
-   "Delivery is free when you carry the goods home yourself",
-   "Delivery costs 300 yen however much you spend in total"
-  ],
+  "en": "300 yen, free if one shop's bill reaches 3,000 yen; shops can't be added up.",
   "solved": true
  },
  "53": {
@@ -26,15 +21,10 @@
  },
  "54": {
   "lines": [
-   "習慣にできることは習慣に任せ、その分の力を、本当に考えるべきことに使う。",
-   "日課とは、自由を奪うものではなく、むしろ自由に考える時間を生み出すものなのである。"
+   "いつの間にか、したいことより予定のほうを優先するようになる。",
+   "日課は、知らないうちに私たちから選ぶ力を奪っていくのである。"
   ],
-  "en": "A routine frees energy and time to think about what really matters",
-  "wrong": [
-   "A routine takes away freedom and makes life boring",
-   "A routine mainly helps decide what to eat for breakfast",
-   "A routine is tiring because it must be chosen every day"
-  ],
+  "en": "The schedule comes before our wishes; routine quietly takes our power to choose.",
   "solved": true
  },
  "55": {
@@ -51,14 +41,10 @@
  },
  "56": {
   "lines": [
-   "どの席が良いかは、芝居の何を楽しみたいかによって変わるのである。"
+   "しかし、私はそう簡単ではないと思う。",
+   "ふさわしい席は、客が積んできた経験によって違うのである。"
   ],
-  "en": "Which seat is best depends on what you want to enjoy in the play",
-  "wrong": [
-   "The seats nearest the stage are always the best",
-   "The seats at the back are always the best",
-   "The best seat depends on the price of the ticket"
-  ],
+  "en": "It isn't that simple: the right seat depends on the spectator's experience.",
   "solved": true
  },
  "57": {

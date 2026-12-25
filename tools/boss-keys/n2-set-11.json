@@ -9,20 +9,18 @@
  },
  "53": {
   "lines": [
-   "本社一階の売店は、改装工事のため、12月10日から20日まで休業します。",
-   "また、売店で予約していた文房具は、休業前日までに受け取ってください。"
+   "期間中は三階の休憩室に受け渡しの窓口を設けますので、そちらでお受け取りください。"
   ],
-  "en": "The shop closes on Dec. 10; collect your reserved supplies the day before.",
+  "en": "Pick them up at the counter in the third-floor break room during the period.",
   "solved": true
  },
  "54": {
   "lines": [
-   "計算はできるのに、問題文を読むと何を求められているのか分からなくなる。",
-   "大人になって気づいたのは、あれは計算の問題である前に、読む力の問題だったということだ。"
+   "今思うと、原因は計算にあった。",
+   "計算練習を続けて手が自然に動くようになると、文章問題も解けるようになった。"
   ],
-  "en": "I could calculate but not read the question: it was a reading problem",
-  "solved": true,
-  "enBy": "maintainer, after the blind reader's note"
+  "en": "The cause was calculation; with practice I could solve word problems too.",
+  "solved": true
  },
  "55": {
   "lines": [
@@ -33,10 +31,10 @@
  },
  "56": {
   "lines": [
-   "けれども最近は、変わっていく故郷を残念に思うより、そこで今暮らしている人たちのことを考えるようになった。",
-   "私にとっての懐かしい景色は、彼らにとっては不便な古い町だったのかもしれない。"
+   "寂しいと嘆くのも、黙って受け入れるのも、何もしない点では同じだ。",
+   "外に出た者も、この町のこれからを話し合う場に顔を出し、知恵や手を貸していくべきだと思う。"
   ],
-  "en": "I think about today's residents: what I miss may have been inconvenient.",
+  "en": "Those who left should also join the talks on the town's future and help.",
   "solved": true
  },
  "57": {

@@ -1,19 +1,17 @@
 {
  "52": {
   "lines": [
-   "期間中、大ホールはご利用いただけませんが、会議室と和室は通常どおりご利用いただけます。",
-   "なお、工事の騒音が予想されるため、三階の会議室は平日の昼間に限り利用を停止いたします。"
+   "そのため、期間中は全館を休館いたします。"
   ],
-  "en": "Hall closed; meeting and Japanese rooms open, 3F room shut weekday daytimes",
-  "solved": true,
-  "enBy": "maintainer, after the blind reader's note"
+  "en": "Therefore the whole building will be closed during the period.",
+  "solved": true
  },
  "53": {
   "lines": [
-   "木曜日か金曜日の午後であれば、部長も同席できます。",
-   "ご都合のよい日時を、今週中にお知らせいただければ幸いです。"
+   "予定どおり火曜日に行わせてください。",
+   "御社からご出席になる方のお名前を、今週中にお知らせいただければ幸いです。"
   ],
-  "en": "Thursday or Friday afternoon works; let me know this week what suits you.",
+  "en": "Let us keep to Tuesday; please tell us this week who will attend.",
   "solved": true
  },
  "54": {
@@ -34,10 +32,10 @@
  },
  "56": {
   "lines": [
-   "送り仮名の決まりは、時代によって変わってきたのだ。",
-   "正しいとされる書き方も絶対的なものではないのだと知り、少し気が楽になった。"
+   "名の知れた作家の本にも、送り仮名の誤りがいくつも残っていた。",
+   "本を作る大人でもこんなに間違えるのかと知り、少し気が楽になった。"
   ],
-  "en": "Those spelling rules have changed over time. Realizing this eased my mind.",
+  "en": "Even famous authors' books had such mistakes, and that was a small relief.",
   "solved": true
  },
  "57": {

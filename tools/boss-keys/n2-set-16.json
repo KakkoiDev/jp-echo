@@ -8,18 +8,17 @@
  },
  "53": {
   "lines": [
-   "どちらがよろしいか、明日までにご連絡いただけますでしょうか。"
+   "誠に勝手ながら、今回は五十枚のみのご注文に変更させていただけないでしょうか。"
   ],
-  "en": "Please tell me by tomorrow which option you'd prefer.",
-  "solved": false,
-  "unsolved": "right, but not from the lines alone: options not visible in lines"
+  "en": "I'm sorry to ask, but could we change this order to just 50 posters?",
+  "solved": true
  },
  "54": {
   "lines": [
-   "雲が厚くて太陽がほとんど見えない日もあるが、それでも、今日はどんな朝だろうと考えながら歩くこと自体が楽しみになった。",
-   "健康のためという最初の目的は、いつの間にか二の次になっている。"
+   "前の晩に天気予報を調べ、晴れる朝を選んで出かけるので、期待を裏切られたことはまだ一度もない。",
+   "川の向こうから昇る太陽は、何度見ても見事だ。"
   ],
-  "en": "Now I look forward to the morning sky; the health goal has become secondary.",
+  "en": "I check the forecast and go on clear mornings, so I'm never disappointed.",
   "solved": true
  },
  "55": {
@@ -27,10 +26,10 @@
  },
  "56": {
   "lines": [
-   "注意されたら、言い訳をする前に、なぜそう言われたのかをまず自分の手で確かめてみる。",
-   "その上で納得できなければ、遠慮なく質問してくる。"
+   "注意されたら、「なぜですか」とその場で聞く。",
+   "そして、十分に分かるまではろくろに向かわない。"
   ],
-  "en": "Try it yourself before making excuses, then ask if you aren't convinced.",
+  "en": "They ask why on the spot and wait to use the wheel until they understand.",
   "solved": true
  },
  "57": {

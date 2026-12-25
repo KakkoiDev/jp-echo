@@ -1,9 +1,9 @@
 {
  "52": {
   "lines": [
-   "12月1日より、待合室の混雑を避けるため、ご予約時間の10分前以降にご来院くださいますようお願いいたします。"
+   "これに伴い、遅くともご予約時間の10分前には受付をお済ませください。"
   ],
-  "en": "To avoid crowding, arrive no more than 10 minutes before your appointment.",
+  "en": "So please complete check-in no later than 10 minutes before your appointment.",
   "solved": true
  },
  "53": {
@@ -22,18 +22,16 @@
  },
  "55": {
   "lines": [
-   "期間：3月3日（月）〜3月7日（金）の各日　23時〜翌朝5時",
-   "この時間帯は、約300メートル南の西町踏切をご利用ください。"
+   "工事中も、自動車は係員の合図に従い、片側ずつ交互に通れます。"
   ],
-  "en": "Mar 3–7, 11 p.m. to 5 a.m.: use West Town crossing, about 300 m south",
-  "solved": true,
-  "enBy": "maintainer, after the blind reader's note"
+  "en": "Cars can still cross, one direction at a time, following the staff's signals.",
+  "unsolved": "the blind reader could not settle it from the lines alone (25 Dec)"
  },
  "56": {
   "lines": [
-   "あの時の驚きが、私が研究者の道を選んだ原点だったように思う。"
+   "研究者になろうとは思わなかったが、身近な物の不思議を話して相手を驚かせる面白さは、あの日に覚えた。"
   ],
-  "en": "That moment of wonder started me on the path to becoming a researcher.",
+  "en": "That day I learned the fun of surprising people with everyday wonders.",
   "solved": true
  },
  "57": {

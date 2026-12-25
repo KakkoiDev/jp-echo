@@ -8,7 +8,7 @@ const exam = page.slice(page.indexOf('<section id="exam"'), page.indexOf('<secti
 
 test("exam head: Leave, a large centred clock, Pause; then section and progress over a 2 px bar (E1, fix 6)", () => {
   assert.match(exam, /<div class="n2-exam-top">\s*<div class="drill-head n2-exam-head"><a [^>]*aria-label="Leave\. Your answers are saved"[\s\S]*?<\/a><strong class="n2-clock" id="clock" role="timer"><\/strong><button[^>]*id="exam-pause"/);
-  assert.match(exam, /<div class="n2-exam-line"><span class="drill-title n2-exam-section" id="material" lang="ja"><\/span><span class="overline" id="count"><\/span><\/div>\s*<div class="drill-bar">/);
+  assert.match(exam, /<div class="n2-exam-line"><span role="heading" aria-level="1" class="drill-title n2-exam-section" id="material" lang="ja"><\/span><span class="overline" id="count"><\/span><\/div>\s*<div class="drill-bar">/);
   assert.match(css, /\.n2-exam-head \.n2-clock\{flex:1 1 auto;margin:0;text-align:center;font-size:26px/);
   assert.match(css, /\.drill-bar\{height:2px/);
 });

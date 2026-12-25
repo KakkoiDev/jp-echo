@@ -1,10 +1,9 @@
 {
  "52": {
   "lines": [
-   "11月18日（水）9時から15時まで、給水設備の点検を行います。",
-   "当日ご在宅でない方は、17日までに管理室へお知らせください。"
+   "当日ご都合の悪い方は、17日までに管理室で別の日をお申し込みください。"
   ],
-  "en": "Inspection is on the 18th; notify the office by the 17th if you will be out.",
+  "en": "If the day does not suit you, apply at the office for another day by the 17th.",
   "solved": true
  },
  "53": {
@@ -26,18 +25,16 @@
  },
  "55": {
   "lines": [
-   "当日は保険証と、事前に記入した問診票をお持ちください。",
-   "問診票は受付で配っているほか、当院のホームページから印刷することもできます。"
+   "当日の体温が37.5度以上の方は接種をお受けいただけないため、改めて日時をお取りください。"
   ],
-  "en": "Bring a completed questionnaire; it can be printed from the clinic website.",
+  "en": "At 37.5 degrees or more you cannot be vaccinated; please book another day.",
   "solved": true
  },
  "56": {
   "lines": [
-   "紙で配ると、会議が始まる前に資料を最後まで読んでしまい、説明を聞かない人が多かった。",
-   "画面で一枚ずつ見せれば、参加者の注意を話し手に集めることができる。"
+   "共有の場所に一度保存すれば、誰でもそこで見られるので、担当者が送る作業はいらなくなる。"
   ],
-  "en": "People ignored explanations after reading the handouts; slides focus them.",
+  "en": "Saved once in a shared place, anyone can see it, and nobody has to send it.",
   "solved": true
  },
  "57": {

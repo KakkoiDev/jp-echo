@@ -1,11 +1,10 @@
 {
  "52": {
   "lines": [
-   "なお、予備日にもご在宅できない場合は、管理人が鍵をお預かりし、作業に立ち会うことも可能です。"
+   "どちらの日もご不在の場合、管理人は鍵をお預かりできませんので、同じ階の親しい方などに鍵を渡し、作業を見ていてもらえるよう、ご自身で頼んでください。"
   ],
-  "en": "If you can't be home, the caretaker can keep your key and attend the work",
-  "solved": true,
-  "enBy": "maintainer, after the blind reader's note"
+  "en": "If out both days, give a neighbour the key and ask them to be there.",
+  "solved": true
  },
  "53": {
   "lines": [
@@ -16,10 +15,9 @@
  },
  "54": {
   "lines": [
-   "大人になって通訳の仕事を始めてから、その「言葉を選ぶ時間」がむしろ大切だとわかった。",
-   "すぐに話せないことは、欠点ではなく、慎重さの表れなのかもしれない。"
+   "当時の私は、自分が何を言うかばかり考えて、相手の話にきちんと耳を向けていなかったのだ。"
   ],
-  "en": "I came to value the time spent choosing words; it may have shown care.",
+  "en": "I thought only about what to say and did not really listen to the other person.",
   "solved": true
  },
  "55": {
@@ -32,12 +30,11 @@
  },
  "56": {
   "lines": [
-   "せりふは一つもなく、舞台の端に立っているだけだ。",
-   "その言葉に納得したわけではなかったが、本番では一度も動かずに立ち続けた。"
+   "こんな役、と思って練習もしなかったら、本番でその一言が出てこなくなった。",
+   "頭が真っ白になり、幕が下りるまで端に立ち尽くした。"
   ],
-  "en": "There were no lines, but I stayed in place throughout the performance.",
-  "solved": false,
-  "unsolved": "right, but not from the lines alone: Omits that the writer was not convinced by that remark."
+  "en": "I looked down on the role, did not practise, and forgot its one line on stage.",
+  "solved": true
  },
  "57": {
   "lines": [

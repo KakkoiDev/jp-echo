@@ -1,26 +1,24 @@
 {
  "52": {
   "lines": [
-   "また、点検の前に水をためておく必要はありませんが、作業中は洗濯機を使用しないでください。"
+   "飲み水や手洗いに使う分は、点検が始まる前に容器にくんでおいてください。"
   ],
-  "en": "You don't need to store water, but don't run a washer during the work.",
-  "solved": false,
-  "unsolved": "right, but not from the lines alone: lines do not rule out 2 or 4"
+  "en": "Fill containers with drinking and washing water before the inspection starts.",
+  "solved": true
  },
  "53": {
   "lines": [
-   "ご注文の本棚ですが、メーカーでの生産が遅れており、お届けが当初の予定より二週間ほど遅れる見込みです。",
-   "このままお待ちいただける場合は、特にご連絡は不要です。"
+   "ただし、お客様の本棚は寸法を合わせた受注品のため、取り消される場合は、代金から手数料一割を差し引いてお返しいたします。"
   ],
-  "en": "Delivery is about two weeks late. If you'll wait, you don't need to reply.",
+  "en": "Your shelf is made to order, so cancelling costs 10% of the price.",
   "solved": true
  },
  "54": {
   "lines": [
-   "ある日、先生が私の作品から黙って三本抜いた。",
-   "すると、残った花がそれぞれ急に生き生きとして見えたのだ。"
+   "本数は同じなのに、全体が急に生き生きとして見えたのだ。",
+   "茎の曲がり方や花の向きをよく見て選ぶ。作品の表情はそこで決まるのである。"
   ],
-  "en": "The teacher removed three stems, and each remaining flower stood out.",
+  "en": "Choose by the curve of the stem and the way flowers face; that sets the look.",
   "solved": true
  },
  "55": {

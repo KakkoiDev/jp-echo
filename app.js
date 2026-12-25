@@ -23,7 +23,6 @@ import {speakOnce,japaneseVoices,recognitionFactory,ShadowLoop,ConversationLoop,
 import {anchorStripItems,moraPicture,moraBase,moraCellHref,MORA_SECTIONS} from "./mora-pictures.js";
 import {DRILL_SIZE,drillRound,drillChoices,startDrill,answerDrill,nextDrill,drillDone,drillProgress} from "./mora-drill.js";
 import {RADIO_DEFAULTS,RADIO_MINUTE,RADIO_PHASE_COPY,clockAt,radioPhase,radioPlan,radioQueue,radioSteps} from "./radio.js";
-import {STORIES} from "./stories.js";
 import {coverage as kanjiCoverage,facts as kanjiFacts,jlptBands as kanjiBands,learned as kanjiLearned,LEVEL_LABELS,levelOf,nextUnmet,sentenceKanji,TOTAL as KANJI_TOTAL} from "./kanji.js";
 import {searchGrammar,searchKanji,searchWords} from "./lookup.js";
 import {loadFamilyCurriculum,familyTopics,findFamilies,familyThemes,exampleLibraryIndex,exampleState,familyProgress,familyVocabulary} from "./kanji-families.js";
@@ -1187,10 +1186,15 @@ function noteBlock(block,{about,kind,note,onSave,onReset,echoLine,yoursLine,rend
 }
 // The bundled story, or your version of it: an override in the notes store,
 // the bundle itself never edited. Reset deletes the override.
+// The stories are a fifth of Echo's download, so they load with the first kanji opened, never with the page. The worker
+// keeps the file, so this works offline too.
+let storiesLoad=null,storyTurn=0;
+const loadStories=()=>storiesLoad||=import("./stories.js").then(m=>m.STORIES).catch(()=>{storiesLoad=null;return {}});
 async function renderStory(character){
-  const block=$("#kanji-story"),bundled=STORIES[character];
+  const turn=++storyTurn,block=$("#kanji-story");block.hidden=true;
+  const bundled=(await loadStories())[character];
   let override=null;try{override=await getNote(noteKey("kanji",character,"story"))}catch{override=null}
-  const story=override?.text||bundled;block.hidden=!story;if(!story)return;
+  const story=override?.text||bundled;if(turn!==storyTurn)return;block.hidden=!story;if(!story)return;
   block.querySelector(".adjust-link").disabled=!hasTranslator();block.querySelector(".adjust-panel").hidden=true;
   const note=override||{text:bundled,echo:bundled,by:"echo"};
   const asText=s=>[s.meaning,s.reading].filter(Boolean).join("\n\n"),fromText=v=>{const [meaning,...rest]=String(v).split(/\n\s*\n/);return {meaning:meaning.trim(),reading:rest.join("\n\n").trim()}};
