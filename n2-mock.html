@@ -9,7 +9,7 @@
 <link rel="icon" href="./favicon.ico" sizes="32x32"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./apple-touch-icon.png"><link rel="manifest" href="./manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="./styles.css?v=244">
+<link rel="stylesheet" href="./styles.css?v=245">
 </head>
 <body class="n2">
 <main id="n2-main">
@@ -175,13 +175,8 @@
       <p class="qr-small" id="game-boss-points"></p>
       <p class="qr-runline" id="game-boss-note"></p>
     </div>
-    <div class="qr-sect qr-league" id="game-league"><div class="qr-row qr-tiny"><span class="qr-lbl">League</span><span id="game-league-mode"></span></div><div class="qr-ladder" id="game-ladder" aria-label="Levels N5 to N1"></div><p class="qr-tiny qr-level" id="game-league-next"></p></div>
-    <a class="qr-known qr-fixrow" id="game-fix" href="?view=game&amp;panel=fix" hidden><span class="qr-lbl">To fix</span><span class="qr-knownname" id="game-fix-line"></span><span class="qr-n" id="game-fix-count"></span></a>
-    <div class="qr-known" id="game-known" hidden><span class="qr-lbl">Known</span><span class="qr-knownname">Grammar pieces</span><span class="qr-knownbar"><i id="game-known-fill"></i></span><span class="qr-n" id="game-known-count"></span></div>
-    <div class="qr-sect" id="game-runs-wrap" hidden><div class="qr-row qr-runshead"><span class="qr-lbl">Best runs</span><span class="qr-tiny" id="game-runs-note">questions + boss, × run clock</span></div><div id="game-runs"></div></div>
-    <div class="qr-sect qr-sect-days" id="game-days-wrap"><div class="qr-row qr-tiny"><span id="game-days-label">Last 14 days · questions</span><span class="qr-n" id="game-today"></span></div><div class="qr-days" id="game-days"></div></div>
+    <div class="qr-grp qr-grp-tight qr-homerows" id="game-homerows"><a class="qr-it" id="game-fix" href="?view=game&amp;panel=fix" hidden><span class="qr-glyph" lang="ja" aria-hidden="true">直</span><span class="qr-tx"><span>To fix</span><small id="game-fix-line"></small></span><span class="qr-vl qr-n" id="game-fix-count"></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a><a class="qr-it" id="game-album-open" href="?view=game&amp;panel=album"><span class="qr-glyph" lang="ja" aria-hidden="true">知</span><span class="qr-tx"><span>Album</span><small id="game-album-line"></small></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></div>
     <p class="qr-tiny qr-level" id="game-home-level"></p>
-    <p class="qr-tiny qr-level qr-sections" id="game-home-sections" hidden></p>
     <div class="qr-dock">
       <a class="qr-play" id="game-home-boss" href="#" hidden><b><span lang="ja">城</span>Face the boss</b><span>Pause is honest: it shows on the result</span></a>
       <button data-ui="button" class="tp-start" id="game-home-radio" type="button" data-tp data-tp-glyph="play" hidden><span class="tp-disc" aria-hidden="true"></span><span class="tp-label">Start the Night Radio</span></button>
@@ -189,8 +184,7 @@
       <button data-ui="button" class="qr-btn2" id="game-home-play2" type="button" hidden>Play a round first</button>
       <button data-ui="button" class="qr-btn2" id="game-home-skip" type="button" hidden>Skip it, start a new run</button>
       <div class="qr-pair"><button data-ui="button" class="qr-btn2" id="game-home-play3" type="button" hidden>Play anyway</button><button data-ui="button" class="qr-btn2" id="game-menu-open" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="game-menu"><span class="qr-glyph" lang="ja" aria-hidden="true">覧</span>Menu</button></div>
-      <div class="qr-grp qr-grp-tight qr-menu" id="game-menu" hidden><button data-ui="button" class="qr-it" id="game-settings-open" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">設</span>Settings</button><button data-ui="button" class="qr-it" id="game-radio-open" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">音</span>Radio</button><button data-ui="button" class="qr-it" id="game-examday-open" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">試</span>Exam day</button><button data-ui="button" class="qr-it" id="game-deck-open" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">文</span>Grammar deck<span class="qr-vl qr-n" id="game-deck-where"></span></button><button data-ui="button" class="qr-it" id="game-kanji-open" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">字</span>Kanji deck<span class="qr-vl qr-n" id="game-kanji-where"></span></button><button data-ui="button" class="qr-it" id="game-album-open" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">知</span>What you know<span class="qr-vl qr-n" id="game-album-count"></span></button><button data-ui="button" class="qr-it" id="game-queue-open" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">習</span>Learning queue<span class="qr-vl qr-n" id="game-queue-count"></span></button><button data-ui="button" class="qr-it" id="game-shelf-open" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">読</span>Reading<span class="qr-vl qr-n" id="game-shelf-count"></span></button><button class="qr-it" id="game-papers-open" type="button"><span class="qr-tx">Mock papers</span><span aria-hidden="true">›</span></button>
-          <a class="qr-it" id="game-official" href="https://www.jlpt.jp/e/samples/forlearners.html" target="_blank" rel="noopener"><span class="qr-glyph" lang="ja" aria-hidden="true">公</span>Official JLPT samples<span class="qr-vl">jlpt.jp</span></a></div>
+      <div class="qr-grp qr-grp-tight qr-menu" id="game-menu" hidden><p class="qr-lbl qr-menulbl">Study</p><button data-ui="button" class="qr-it" id="game-steps-open" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">初</span>First steps</button><button data-ui="button" class="qr-it" id="game-deck-open" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">文</span>Grammar deck<span class="qr-vl qr-n" id="game-deck-where"></span></button><button data-ui="button" class="qr-it" id="game-kanji-open" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">字</span>Kanji deck<span class="qr-vl qr-n" id="game-kanji-where"></span></button><button data-ui="button" class="qr-it" id="game-queue-open" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">習</span>Learning queue<span class="qr-vl qr-n" id="game-queue-count"></span></button><button data-ui="button" class="qr-it" id="game-shelf-open" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">読</span>Reading<span class="qr-vl qr-n" id="game-shelf-count"></span></button><p class="qr-lbl qr-menulbl">Practice</p><button data-ui="button" class="qr-it" id="game-sayit-open" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">話</span>Say it</button><button data-ui="button" class="qr-it" id="game-mix-open" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">混</span>Mix-ups<span class="qr-vl qr-n" id="game-mix-count"></span></button><button data-ui="button" class="qr-it" id="game-rule-open" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">消</span>Rule it out</button><button data-ui="button" class="qr-it" id="game-oneplay-open" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">聴</span>One play only</button><p class="qr-lbl qr-menulbl">Exam</p><button class="qr-it" id="game-papers-open" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">模</span><span class="qr-tx">Mock papers</span><span aria-hidden="true">›</span></button><button data-ui="button" class="qr-it" id="game-examday-open" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">試</span>Exam day</button><p class="qr-lbl qr-menulbl">More</p><button data-ui="button" class="qr-it" id="game-progress-open" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">進</span>Progress</button><button data-ui="button" class="qr-it" id="game-radio-open" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">音</span>Radio</button><button data-ui="button" class="qr-it" id="game-settings-open" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">設</span>Settings</button></div>
     </div>
   </div>
 
@@ -202,6 +196,7 @@
     <div class="qr-segwrap"><div class="qr-seg" id="game-set-league" role="radiogroup" aria-label="Progression"><button data-ui="button" type="button" role="radio" data-value="auto">Auto<small>climb N5 → N1, fall back if it slips</small></button><button data-ui="button" type="button" role="radio" data-value="focus">Focus<small>stay on one level</small></button></div>
     <div class="qr-seg qr-mt" id="game-set-focus" role="radiogroup" aria-label="Focus level" hidden><button data-ui="button" type="button" role="radio" data-value="N5">N5</button><button data-ui="button" type="button" role="radio" data-value="N4">N4</button><button data-ui="button" type="button" role="radio" data-value="N3">N3</button><button data-ui="button" type="button" role="radio" data-value="N2">N2</button><button data-ui="button" type="button" role="radio" data-value="N1">N1</button></div>
     <p class="qr-tiny qr-seghint" id="game-league-hint"></p></div>
+<div class="qr-sect qr-league" id="game-league"><div class="qr-row qr-tiny"><span class="qr-lbl">League</span><span id="game-league-mode"></span></div><div class="qr-ladder" id="game-ladder" aria-label="Levels N5 to N1"></div><p class="qr-tiny qr-level" id="game-league-next"></p></div>
     <div class="qr-grp qr-grp-tight qr-mt"><button data-ui="button" class="qr-it" id="game-set-fresh" type="button"><span class="qr-tx">Start over at N5<small id="game-set-fresh-line">A new game: points, runs, levels and what you know start from zero</small></span></button></div>
     <div class="qr-gl qr-lbl">Night</div>
     <div class="qr-grp qr-grp-tight"><label class="qr-it"><span class="qr-tx">Bedtime<small>Round ends lead to Evening recall from then until 05:00</small></span><span class="qr-timewrap"><span class="qr-time qr-n" id="game-set-bedtime-shown" aria-hidden="true">23:30</span><input class="qr-timefield" id="game-set-bedtime" type="time" value="23:30" aria-label="Bedtime"></span></label></div>
@@ -240,6 +235,7 @@
           <div class="qr-seg" id="game-papers-level" role="radiogroup" aria-label="Paper level"><button data-ui="button" type="button" role="radio" data-value="N5">N5</button><button data-ui="button" type="button" role="radio" data-value="N4">N4</button><button data-ui="button" type="button" role="radio" data-value="N3">N3</button><button data-ui="button" type="button" role="radio" data-value="N2">N2</button><button data-ui="button" type="button" role="radio" data-value="N1">N1</button></div>
           <p class="qr-tiny qr-words-empty" id="game-papers-lead" role="status"></p>
           <div class="qr-grp qr-grp-tight" id="game-papers-list"></div>
+          <div class="qr-grp qr-grp-tight qr-mt"><a class="qr-it" id="game-official" href="https://www.jlpt.jp/e/samples/forlearners.html" target="_blank" rel="noopener"><span class="qr-glyph" lang="ja" aria-hidden="true">公</span>Official JLPT samples<span class="qr-vl">jlpt.jp</span></a></div>
         </div>
         <div id="game-shelf" class="qr-panel" hidden>
     <div class="qr-seg" id="game-shelf-level" role="radiogroup" aria-label="Level"><button data-ui="button" type="button" role="radio" data-value="N5">N5<small></small></button><button data-ui="button" type="button" role="radio" data-value="N4">N4<small></small></button><button data-ui="button" type="button" role="radio" data-value="N3">N3<small></small></button><button data-ui="button" type="button" role="radio" data-value="N2">N2<small></small></button><button data-ui="button" type="button" role="radio" data-value="N1">N1<small></small></button></div>
@@ -260,8 +256,41 @@
   </div>
 
   <div id="game-album" class="qr-panel" hidden>
-    <p class="qr-tiny qr-words-empty" id="game-album-lead"></p>
-    <div class="qr-grp qr-grp-tight"><div id="game-album-list"></div></div>
+    <div class="qr-deckhead"><span class="qr-tiny qr-n" id="game-album-lead"></span><span class="qr-deckbar"><span id="game-album-fill"></span></span></div>
+    <div class="qr-seg" id="game-album-tab" role="radiogroup" aria-label="Album"><button data-ui="button" type="button" role="radio" data-value="kanji">Kanji</button><button data-ui="button" type="button" role="radio" data-value="kana">Kana words</button></div>
+    <div id="game-album-pages"></div>
+    <div class="qr-grp qr-grp-tight qr-mt" id="game-album-kana" hidden></div>
+    <p class="qr-tiny qr-words-empty" id="game-album-more"></p>
+    <div class="qr-known" id="game-known" hidden><span class="qr-lbl">Known</span><span class="qr-knownname">Grammar pieces</span><span class="qr-knownbar"><i id="game-known-fill"></i></span><span class="qr-n" id="game-known-count"></span></div>
+  </div>
+
+  <div id="game-kanji" class="qr-panel" hidden>
+    <div class="qr-hero"><p class="qr-word" id="game-kanji-name" lang="ja"></p><p class="qr-mean" id="game-kanji-state"></p><p class="qr-tiny" id="game-kanji-next"></p></div>
+    <div class="qr-grp qr-grp-tight qr-mt" id="game-kanji-words"></div>
+  </div>
+
+  <div id="game-progress" class="qr-panel" hidden>
+    <div class="qr-sect qr-sect-days" id="game-days-wrap"><div class="qr-row qr-tiny"><span id="game-days-label">Last 14 days · questions</span><span class="qr-n" id="game-today"></span></div><div class="qr-days" id="game-days"></div></div>
+    <p class="qr-tiny qr-level qr-sections" id="game-home-sections" hidden></p>
+    <p class="qr-tiny qr-level" id="game-verdict"></p>
+    <div class="qr-sect" id="game-runs-wrap"><div class="qr-row qr-runshead"><span class="qr-lbl">Best runs</span><span class="qr-tiny" id="game-runs-note">questions + boss, × run clock</span></div><div id="game-runs"></div></div>
+  </div>
+
+  <div id="game-meet" class="qr-panel" hidden>
+    <div class="qr-deckhead"><span class="qr-tiny qr-n" id="game-meet-count"></span><span class="qr-deckbar"><span id="game-meet-fill"></span></span></div>
+    <div class="qr-hero"><p class="qr-lbl" id="game-meet-kind"></p><p class="qr-word" id="game-meet-word" lang="ja"></p><p class="qr-rd" id="game-meet-reading" lang="ja"></p><p class="qr-mean" id="game-meet-meaning"></p></div>
+    <div class="qr-ex" id="game-meet-ex"><p class="qr-exs" lang="ja" id="game-meet-ja"></p><p class="qr-exe" id="game-meet-en"></p></div>
+    <div class="qr-dock"><p class="qr-tiny qr-center">No clock here. Say it out loud before you go on.</p><div class="qr-pair qr-deckacts"><button data-ui="button" class="qr-btn2" id="game-meet-say" type="button"><span class="qr-glyph" lang="ja" aria-hidden="true">声</span>Hear it</button><button data-ui="button" class="qr-btn2 qr-decknext" id="game-meet-next" type="button">Next</button></div></div>
+  </div>
+
+  <div id="game-drill" class="qr-panel" hidden>
+    <div class="qr-deckhead"><span class="qr-tiny qr-n" id="game-drill-count"></span><span class="qr-deckbar"><span id="game-drill-fill"></span></span></div>
+    <div class="qr-hero"><p class="qr-lbl" id="game-drill-kind"></p><p class="qr-ask" id="game-drill-ask" lang="ja"></p><p class="qr-mean" id="game-drill-mean"></p><p class="qr-word long" id="game-drill-word" lang="ja"></p><p class="qr-rd" id="game-drill-reading" lang="ja"></p></div>
+    <div class="qr-ex" id="game-drill-ex" hidden><p class="qr-exs" lang="ja" id="game-drill-ja"></p><p class="qr-exe" id="game-drill-en"></p></div>
+    <div class="qr-drilltext" id="game-drill-text" lang="ja" hidden></div>
+    <p class="qr-line qr-drillline" id="game-drill-line" role="status"></p>
+    <div class="qr-chs" id="game-drill-choices" role="group" aria-label="Choices"></div>
+    <div class="qr-pair qr-mt12" id="game-drill-acts"></div>
   </div>
 
   <div id="game-examday" class="qr-panel" hidden>

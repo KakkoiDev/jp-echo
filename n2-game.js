@@ -884,7 +884,7 @@ export function choicesFor(q, random = Math.random, level = .5) {
 // taken even if it was seen minutes ago (in a session everything won is
 // recent, and the four-hour rest used to leave the round to new cards: owner's
 // report, 27 Nov), and the places left go to the familiar before the new.
-const cardItem = q => q.target ? keyOf(q.target) : q.item || q.id;
+export const cardItem = q => q.target ? keyOf(q.target) : q.item || q.id;
 // The rest of a won card in a recovery round (pickRound's calm).
 export const CALM_REST = 60 * 60_000;
 // The least time between two cards of the same word or pattern (one rung, then the next).
@@ -916,7 +916,7 @@ export function nextRung(state = {}, q) {
 }
 const itemLevelOf = level => Math.min(5, Math.max(0, Math.floor(Number(level) || 0)));
 // When each word was last shown, by any of its cards.
-function wordSeen(pool, seen) {
+export function wordSeen(pool, seen) {
   const last = new Map();
   for (const q of pool) { const t = seen[q.id]; if (!t) continue; const w = cardItem(q); if (t > (last.get(w) || 0)) last.set(w, t); }
   return last;

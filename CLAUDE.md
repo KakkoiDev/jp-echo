@@ -1309,6 +1309,31 @@ Before considering the change complete:
   texts agreed with every key; **no native reader has read the new choices**.
   N1 1–3 are still 86–91% solvable without their texts (`paper-gate --closed`):
   practice only, never a boss, until they are written again from the bank.
+- **Home shows four things (owner's design update, 25 Dec, v385; `test/modes.test.js`).**
+  The run or boss card, To fix, the album, and Play with Menu under it, all on one
+  375 × 667 screen. The league card is in Settings → Progression; the 14 days, the
+  best runs and the last boss by section are Menu → Progress; the official samples
+  are the last row of Mock papers. The Menu is grouped Study, Practice, Exam, More.
+  This replaces what earlier lines say Home holds. **The album** (`albumGrid`) is a
+  tile per kanji of the rank *that some card can ask*, most common first, 50 a page:
+  blank, met (its bar), known (gold edge), a seal dot when last missed; a tile opens
+  the kanji's own screen. Its counts are `kanjiCoverage`'s, never a second count.
+- **First steps and the practice screens (owner: "implement all", 25 Dec, v385;
+  `n2-modes.js`, no DOM; one panel, `#game-drill`).** A player with no answer meets
+  five things untimed, then a gentle round on them (three times the clock, a miss
+  takes nothing); the first three rounds never go under zero (`cushioned`), and a
+  round's new kana are shown before they are asked. Say it (話), Mix-ups (混), Rule it
+  out (消) and One play only (聴) **pay nothing, cost nothing and write no recall
+  record**; Say it's misses join To fix, a wrong pick between two words is kept in
+  `mix` (synced, `mergeMix`), a quick reply heard marks its paper exposed. When a word
+  was said or a text read is on the device only (`echo-n2-drills`). Under N2 the day's
+  reading is one bank text and there is no mini-boss: both are made of N2 papers.
+- **The question bank (`n2-bank.json`, v385).** 66 short texts, N5 to N1, written by
+  AI writers, each solved with its text by a solver who never saw the key (66 of 66).
+  Every wrong choice names the line that rules it out (`traps`; `also` holds other
+  lines a blind reader accepted). Without their texts two solvers still got 79% and
+  71% (N1 95% and 90%, N5 60% and 40%): it teaches reading for evidence, it does
+  **not** measure reading, so no paper is assembled from it. Not read by a native.
 - Bump `CACHE` in `sw.js` (and the `styles.css?v=` query) with any shipped
   change to precached files; `test/pwa.test.js` follows the current name.
 

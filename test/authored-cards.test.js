@@ -337,7 +337,7 @@ test("the mini-boss: due every ten rounds, skipped until the next interval, ×2 
   const played = miniDone({rounds: 14}); assert.equal(played.miniAt, 14); assert.equal(miniDue({...played, rounds: 23}), false); assert.equal(miniDue({...played, rounds: 24}), true);
   const js = src("../n2-mock.js"), html = src("../n2-mock.html");
   assert.ok(html.includes('class="qr-btn" id="game-mini" type="button" hidden>'), "the seal start: something scored");
-  assert.ok(js.includes("mini = !late && !reading && miniDue(state);") && js.includes('$("game-again").className = late || mini || reading ? "qr-lnk" : "qr-btn";'), "Next round becomes the link under it");
+  assert.ok(js.includes("mini = !late && !reading && miniDue(state) && papersFit;") && js.includes('$("game-again").className = late || mini || reading ? "qr-lnk" : "qr-btn";'), "Next round becomes the link under it");
   assert.ok(js.includes("if (miniRound) { const won = miniBonus(miniPlayed(state), {right: rights, of: scoredN}); state = won.state; cleared = won.bonus; score += cleared; }"));
   const {miniPlayed} = await import("../n2-game.js");
   assert.equal(miniPlayed({rounds: 30}).miniAt, 30, "played: its count restarts");
@@ -363,7 +363,7 @@ test("a cleared mini-boss pays its bonus into the total and the day; Today's rea
   assert.equal(readingDue({}, "2026-11-28"), true); assert.equal(readingDue(readingDone({}, "2026-11-28"), "2026-11-28"), false); assert.equal(readingDue(readingDone({}, "2026-11-28"), "2026-11-29"), true);
   const js = src("../n2-mock.js"), html = src("../n2-mock.html");
   assert.ok(html.includes('class="qr-btn" id="game-reading" type="button" hidden>') && js.includes('$("game-reading").onclick = async () => {'));
-  assert.ok(js.includes("const reading = !late && readingDue(state, localDay())"), "it leads the first round end of the day");
+  assert.ok(js.includes("reading = !late && readingDue(state, localDay()) && (papersFit || levelTexts())"), "it leads the first round end of the day");
 });
 
 test("the boss is 城 and the mini-boss 砦, never 鬼 (owner, 28 Nov)", () => {

@@ -2503,7 +2503,7 @@ body[data-view=game] .n2-game{position:fixed;inset:0;box-sizing:border-box;width
 .n2-game[data-best=true] .qr-was{display:block;font-size:15px;color:var(--ink-muted)}
 .n2-game[data-best=true] .qr-pips-end{width:240px;margin:10px 0 0}.n2-game[data-best=true] .qr-pips-end i{height:6px;border-radius:3px}
 .n2-game[data-best=true] .qr-facts{margin:0;font-size:14px}
-.n2-game[data-best=true] .qr-strips,.n2-game[data-best=true] #game-home-btn{display:none}
+.n2-game[data-best=true] .qr-strips{display:none}
 .n2-game[data-best=true] #game-again{height:60px;border-radius:18px;font-size:18px}.n2-game[data-best=true] #game-again svg{display:none}
 .n2-game[data-best=true] #game-done{padding-bottom:calc(22px + env(safe-area-inset-bottom))}
 .qr-mood{display:flex;flex-direction:column;align-items:center;text-align:center;padding:44px 8px 0}
@@ -2713,6 +2713,14 @@ html.motion-off .n2-game *{animation:none !important}html.motion-off .n2-game *:
   body[data-view=game] .qr-ribbon{padding:8px 14px;margin-bottom:8px}
 }
 @media(max-width:360px){body[data-view=game] .qr-ch .t:lang(en){font-size:15px}}
+/* The smallest phones (320 x 568): the ribbon keeps its title only and the card gives up its air, so "I don't know"
+   stays on the screen while the clock runs. Nothing to tap goes under 44 px. */
+@media(max-height:600px){
+  body[data-view=game] .qr-ribbon small{display:none}body[data-view=game] .qr-ribbon{padding:4px 12px;margin:2px 0 6px;font-size:13px}body[data-view=game] .qr-ribbon .g{font-size:20px}
+  body[data-view=game] .qr-hd{min-height:52px;padding:4px 0}body[data-view=game] .qr-ch{min-height:44px;padding:4px 12px}body[data-view=game] .qr-chs{gap:5px}
+  body[data-view=game] .qr-card{margin-top:6px;padding:10px 14px 8px}body[data-view=game] .qr-say{display:none}
+  body[data-view=game] .qr-idk{height:44px}body[data-view=game] .qr-ft{padding-top:6px}body[data-view=game] #game-play{padding-bottom:calc(6px + env(safe-area-inset-bottom))}
+}
 /* Day Radio and Evening recall, opened from Quick round (?from=game), wear the
    game's look: the same screens, logic and records as Echo's, in the boards'
    pieces (64 px head, flat washi, sans UI, cards, 52 px buttons, right in
@@ -3143,5 +3151,28 @@ body .report-sheet .report-note textarea{flex:1 1 auto;flex-basis:auto;height:au
 .n2-result-actions .link-button{align-self:flex-start}
 /* Quick round v371: the To fix row on Home is a link, and What you know lists each kanji with its words and rungs. */
 .n2-game a.qr-fixrow{color:var(--sumi);text-decoration:none}.qr-fixrow .qr-lbl{color:var(--seal)}
-.qr-album-row{align-items:flex-start}.qr-album-row .qr-glyph{width:34px;flex:none;text-align:center;line-height:1.3}
-.qr-album-words{display:flex;flex-wrap:wrap;gap:4px 14px}.qr-album-word small{color:var(--ink-muted);font-size:11px;letter-spacing:1px}
+/* Home's two rows and the Menu's groups (designer's handoff, 25 Dec). */
+.qr-homerows{margin-top:10px}.qr-homerows .qr-glyph,.qr-menu .qr-glyph{flex:none}.qr-homerows .qr-it{min-height:52px;padding:6px 14px}.qr-homerows .qr-glyph{width:26px;text-align:center;font-family:var(--display);font-size:20px;font-weight:700;color:var(--sumi)}.qr-homerows #game-fix .qr-glyph{color:var(--seal)}.qr-homerows .qr-tx>span{font-weight:700}.n2-game a.qr-it[hidden]{display:none}.qr-homerows[hidden]{display:none}
+.qr-homerows .qr-it[hidden]+.qr-it{border-top:0}
+.qr-menulbl{margin:0;padding:14px 16px 4px;border-top:1px solid var(--hairline)}.qr-menulbl:first-child{border-top:0}.qr-menulbl+.qr-it{border-top:0}.qr-menu .qr-it{min-height:48px}
+/* The album: a grid of kanji tiles in pages, built once, with no motion. */
+#game-album .qr-seg{margin-bottom:4px}
+.qr-albumpage{margin-top:16px}
+.qr-tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:8px}
+.qr-tile{position:relative;display:flex;align-items:center;justify-content:center;aspect-ratio:1;padding:0;border-radius:12px;border:1px solid var(--hairline);background:var(--panel);color:var(--sumi);font-family:var(--display);font-size:30px;font-weight:700;line-height:1}
+.qr-tile[data-blank=true]{border:1.5px dashed var(--hairline);background:transparent}
+.qr-tile i{position:absolute;left:8px;right:8px;bottom:6px;height:4px;border-radius:2px;background:var(--track);overflow:hidden}.qr-tile i b{position:absolute;left:0;top:0;bottom:0;background:var(--right)}
+.qr-tile[data-known=true]{border:2px solid var(--gold);background:var(--gold-tint)}
+.qr-tile[data-weak=true]::after{content:"";position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--seal)}
+.qr-rungs{display:flex;gap:3px;flex:none}.qr-rungs i{width:18px;height:5px;border-radius:2px;background:var(--track)}.qr-rungs i.on{background:var(--right)}
+.qr-steps{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px}.n2-game .qr-kanjiword .qr-steps span{font-family:var(--ui);font-size:12px;color:var(--ink-muted)}.n2-game .qr-kanjiword .qr-steps span::before{content:"○ "}.n2-game .qr-kanjiword .qr-steps span[data-on=true]{color:var(--right);font-weight:700}.n2-game .qr-kanjiword .qr-steps span[data-on=true]::before{content:"● "}
+#game-kanji-name{font-size:96px}
+/* The practice screens (Say it, Mix-ups, Rule it out, One play only): one panel, #game-drill. */
+#game-clock[data-drill=true]{display:flex}
+#game-meet .qr-dock .qr-deckacts{margin-top:0}
+.qr-drilltext{margin-top:16px;font-family:var(--display);font-size:17px;line-height:1.7}.qr-drilltext[hidden]{display:none}
+.n2-game .qr-linebtn{display:block;width:100%;padding:8px 10px;border:0;border-bottom:1px solid var(--hairline);background:transparent;color:var(--sumi);font:inherit;text-align:left}.n2-game .qr-linebtn:last-child{border-bottom:0}.n2-game .qr-linebtn[data-key=true]{background:var(--right-tint);color:var(--right)}
+.n2-game .qr-drillline{height:auto;min-height:28px;padding:10px 0}
+#game-drill .qr-ch[aria-pressed=true]{border-color:var(--sumi);border-width:2px}
+#game-drill .qr-chs{margin-top:auto}.n2-game #game-drill-ask{margin-top:8px;color:var(--sumi)}.n2-game #game-drill-mean{margin-top:8px}
+.n2-game .qr-bignum{min-height:96px;border-radius:20px;border:1.5px solid var(--hairline);background:transparent;color:var(--sumi);font-family:var(--ui);font-size:36px;font-weight:900}

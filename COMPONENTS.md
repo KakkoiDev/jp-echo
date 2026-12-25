@@ -389,3 +389,14 @@ replay, "Again" under it). Every disc carries an aria-label: its own
 starting something scored; indigo for the answer, never a button fill. No
 screen draws its own play, pause, stop or moon.
 
+### Practice panel and album tiles (Quick round, v385)
+
+`#game-drill` is the one screen of Say it, Mix-ups, Rule it out and One play
+only: `drillPaint({n, of, kind, ask, mean, word, reading, ja, en, text, line,
+choices, acts})` in n2-mock.js draws it whole each time, `drillOpen(title)`
+starts one and returns its run number, `leaveDrill` stops its voice, clock and
+mic. A new practice mode configures this panel; it never adds another. Choices
+are `.qr-ch`, buttons `.qr-btn2`.
+
+`.qr-tiles` / `.qr-tile` is the album grid: `data-blank` (a span, hidden from
+readers), `data-known`, `data-weak`; the bar inside is its progress.

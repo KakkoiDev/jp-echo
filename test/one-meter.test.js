@@ -32,7 +32,7 @@ test("to fix: one pile of every miss waiting, one card an item, round misses fir
   assert.deepEqual(pile.map(q => q.id), ["kj:変", "m:a", "g:x"], "雨 once, the pattern once, unknown ids dropped");
   assert.deepEqual(pile.map(fixWord), ["変", "雨", "cannot help but"]);
   const js = src("../n2-mock.js");
-  assert.ok(js.includes('$("game-fix").hidden = !pile.length || open;'));
+  assert.ok(js.includes('$("game-fix").hidden = !pile.length; $("game-homerows").hidden = open || rest;'));
   assert.ok(!/from (your|the) (last )?boss/i.test(js), "where a card comes from is still never said");
 });
 
