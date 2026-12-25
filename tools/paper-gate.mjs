@@ -7,8 +7,8 @@
 //   node tools/paper-gate.mjs --closed-out <paper.json> <out.txt>  the paper without its texts, for a closed-book solver
 //   node tools/paper-gate.mjs <paper.json> --closed <answers.json> [--closed-limit 0.6]
 //        answers: {"50": 2, …} or [{"n": 50, "answer": 2}, …]
-// The closed-book limit has no built-in value: measure the same solver on the official papers you hold
-// and pass that rate. Without --closed-limit the rate is printed and never fails a paper.
+// The closed-book limit is what the real papers score with the same kind of solver (CLOSED_REAL, docs/OFFICIAL-LEVELS.md):
+// a new paper may not be easier to guess than the exam itself.
 import {readFileSync, readdirSync, statSync, writeFileSync} from "node:fs";
 import {pathToFileURL} from "node:url";
 
@@ -20,6 +20,8 @@ export const LIMITS = Object.freeze({
   sentences: 5,     // sentences of 14+ characters also found in another paper of the level
   stems: 3,         // reading questions with the same wording at the same place as in another paper (good N2 pairs reach 3)
 });
+// Reading questions of the 2018 official workbook answered right without their texts, two AI solvers, 25 Dec 2026: 82% of 78.
+export const CLOSED_REAL = .82;
 const size = s => [...String(s)].length, plain = s => String(s || "").replace(/[\s、。，．,.!?！？「」『』（）()・…〜~：:＿★ー―-]/g, "");
 const four = q => q.context && q.choices?.length === 4 && (q.skill === "Reading" || q.skill === "Listening");
 const lines = text => String(text || "").split(/[。\n]/).map(s => s.replace(/^[男女][１２３]?：/, "").trim()).filter(Boolean);
@@ -80,7 +82,7 @@ const open = p => (statSync(p).isDirectory() ? readdirSync(p).filter(f => /^n[1-
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const args = process.argv.slice(2), take = name => { const i = args.indexOf(name); return i < 0 ? "" : args.splice(i, 2)[1]; };
   if (args[0] === "--closed-out") { writeFileSync(args[2], closedBook(read(args[1]))); process.exit(0); }
-  const closed = take("--closed"), limit = Number(take("--closed-limit")) || 0, sets = args.flatMap(open); let failed = 0;
+  const closed = take("--closed"), limit = Number(take("--closed-limit")) || CLOSED_REAL, sets = args.flatMap(open); let failed = 0;
   if (!sets.length || (closed && sets.length !== 1)) { console.error("usage: node tools/paper-gate.mjs <file or folder> … ; --closed takes exactly one paper"); process.exit(2); }
   for (const set of sets) {
     const {problems, stat} = gate(set, sets.filter(o => o !== set && o.id.slice(0, 2) === set.id.slice(0, 2)));

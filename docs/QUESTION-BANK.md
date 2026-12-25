@@ -67,6 +67,7 @@ sensible choice right sometimes). The bank then scored 27% and 29%.
 
 The 35 talks score 33% and 36%, the three N1 papers 27% and 14–20%.
 
-Chance is 25%. What a good paper scores without its texts is not known here:
-measure it with the same solvers on the official papers you hold, and use that
-rate (`score --limit`).
+Chance is 25%. **A real paper scores 82%** with solvers of the same kind
+(docs/OFFICIAL-LEVELS.md), so that is the limit for a new paper and the default
+of `paper-gate.mjs --closed`. The bank keeps its own, stricter 35%: Rule it out
+is worth playing only when the text has to be read.

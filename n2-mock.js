@@ -18,7 +18,7 @@ import {signposts} from "./n2-connectives.js";
 import {coachFor, roundPace, paceLine, paceAdvice, PACE, EXAM_DAY} from "./exam-coach.js";
 import {createLevels} from "./jlpt-levels.js";
 import {createSets, levelRows, SET_LEVELS, setLevel, setForm, heldOut, listedPapers, expectedRows, promotionPaperIds} from "./jlpt-sets.js";
-import {officialIndex, isOfficial, officialLevel, officialYear, officialIds, officialPaper, officialPages, syncOfficial, readingTexts, readingCounts, bunproPoints, tatoebaWords} from "./official-papers.js";
+import {officialIndex, isOfficial, officialLevel, officialYear, officialIds, officialPaper, officialPages, syncOfficial, importPapers, writtenIds, readingTexts, readingCounts, bunproPoints, tatoebaWords} from "./official-papers.js";
 import {readingShelf, setRead, isRead, readMinutes} from "./reading.js";
 import {spokenWord,radioItems,examplesFromDecks,examplesFromSets,dayQueue,daySteps,chooseExample,radioEvent,DayPlayer,RECALL_PAUSES} from "./day-radio.js";
 import {TAG,TAGS,HELD_OUT,CAUSES,comprehensionStats,weakestTag,tagDrill,drillExposure,attemptTags,tagsOf,sourceOf} from "./n2-comprehension.js";
@@ -374,7 +374,7 @@ async function getPaper(id, version) {
     const kept = await access("papers", "get", version || key);
     if (kept) return kept;
     if (!set) throw new Error("This real " + level + " paper is not on this device. Open Quick round once with your gist sync on.");
-    const paper = {id: key, book: id, level, official: true, title: "Real JLPT " + level + " · " + set.year, edition: set.edition || "1", minutes: LEVEL_EXAM[level].minutes, tracks: set.tracks || {}, questions: levelRows({...set, id, level})};
+    const paper = {id: key, book: id, level, official: true, ...(set.questions.some(q => q.skill === "Listening") ? {} : {written: true}), title: "Real JLPT " + level + " · " + set.year, edition: set.edition || "1", minutes: LEVEL_EXAM[level].minutes, tracks: set.tracks || {}, questions: levelRows({...set, id, level})};
     await access("papers", "put", paper);
     return paper;
   }
@@ -1541,7 +1541,12 @@ async function game() {
       const open = mine.find(unfinished), last = mine.find(a => a.phase === "results"), paper = last && papersById.get(last.paper || last.book), score = paper && estimate(paper, last);
       return open ? "in progress" : score?.complete ? "last " + score.total + " of 180" : last ? "sat" : "not sat";
     };
-    list.replaceChildren(...entries.map(([id, theme]) => el("a", {class: "qr-it qr-word-row", href: "?book=" + encodeURIComponent(id) + "&from=papers"}, el("span", {class: "qr-tx"},
+    // The real papers this device holds come first; one opened from a file has its written part only.
+    const real = [...officialIds(level).map(id => [id, false]), ...writtenIds(level).map(id => [id, true])], kept = officialIndex();
+    const realRow = ([id, only]) => el("a", {class: "qr-it qr-word-row", href: "?book=" + encodeURIComponent(id) + "&from=papers"}, el("span", {class: "qr-tx"},
+      el("span", {text: "Real JLPT " + level + " · " + officialYear(id)}), el("small", {text: [(kept.papers[id] || kept.local?.[id])?.questions + " questions", only ? "written part, no listening" : "", sitting(id)].filter(Boolean).join(" · ")})));
+    if (real.length) lead.textContent = real.length + " real · " + lead.textContent;
+    list.replaceChildren(...real.map(realRow), ...entries.map(([id, theme]) => el("a", {class: "qr-it qr-word-row", href: "?book=" + encodeURIComponent(id) + "&from=papers"}, el("span", {class: "qr-tx"},
       el("span", {}, el("span", {class: "qr-n", text: id.split("-").pop().padStart(2, "0") + " "}), el("span", {lang: "ja", text: theme})),
       el("small", {text: [length + " questions", idx?.practiceOnly ? "draft" : "", sitting(id)].filter(Boolean).join(" · ")})))));
   }
@@ -2065,6 +2070,17 @@ async function game() {
       if (fresh) { line("New content: reloading…"); location.reload(); return; }
       line(done.join(" · ") + " · " + clockAt(Date.now()));
     } finally { syncing = false; }
+  };
+  // A file of real papers the owner keeps (official-papers.js importPapers): on this device only.
+  $("game-set-private").onclick = () => $("game-private-file").click();
+  $("game-private-file").onchange = async e => {
+    const file = e.target.files?.[0], line = $("game-private-line"); e.target.value = "";
+    if (!file) return;
+    if (file.size > 8e6) { line.textContent = "That file is too large to be a papers file."; return; }
+    line.textContent = "Opening…";
+    try { const {added, held} = await importPapers(await file.text());
+      line.textContent = [added.length ? added.length + " paper" + (added.length > 1 ? "s" : "") + " added: see Mock papers" : "", held.length ? held.length + " already here in full" : ""].filter(Boolean).join(" · "); }
+    catch (err) { line.textContent = err.message || "The file could not be read."; }
   };
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && root.dataset.mode === "home") checkUpdate(); });
   checkUpdate();
@@ -3294,7 +3310,7 @@ async function exam() {
   }
   // The boss (Quick round): the real paper at half the time. It stays a boss
   // once started, and never counts as a standard sitting (checkpoint, chart).
-  if (paper.practiceOnly) state.boss = false;
+  if (paper.practiceOnly || paper.written) state.boss = false;
   else if (state.phase === "ready" && params.get("boss") === "1" && (realistic(year) || levelSet)) state.boss = true;
   // The setting of the day the boss began sets its written clock for the whole sitting (owner, 28 Nov: speed only).
   if (state.boss && !state.bossDifficulty) state.bossDifficulty = difficultyOf(settings.gameDifficulty);
@@ -3709,7 +3725,7 @@ async function exam() {
     $("intro-plan").replaceChildren(...parts.map(([a, b, ja, en], i) => el("li", {}, el("span", {lang: "ja", class: "n2-meter-ja", text: ja}), el("span", {text: en + " · " + (b - a) + (b - a === 1 ? " question" : " questions")}), el("span", {class: "n2-meter-n", text: minutes(i === 0 && written ? "written" : "listening") + " min"}))));
     $("intro-copy").textContent = paper.drill?.tag ? "Unseen passages that all hinge on one thing: " + TAG[paper.drill.tag].hint + ". Find the line that decides each answer; the reasons come at the end."
       : paper.drill ? (paper.drill.section === "listening" ? "One section, timed. Play each script once, as the hall does. Mark a question unsure with the flag; read why each answer is right at the end." : "One section, timed: about the pace the real paper leaves for reading. Mark a question unsure with the flag; read why each answer is right at the end.")
-      : adaptive ? "Questions written for your weak points. Topics come from your saved evidence." : native ? "One sitting, timed like the real paper, with a break before listening. Mark a question unsure with " + (state.boss ? "?" : "the flag") + "." : "The publisher's booklet opens beside the answer sheet. Its audio needs internet.";
+      : adaptive ? "Questions written for your weak points. Topics come from your saved evidence." : native ? "One sitting, timed like the real paper" + (paper.written ? ": the written part only. Mark" : ", with a break before listening. Mark") + " a question unsure with " + (state.boss ? "?" : "the flag") + "." : "The publisher's booklet opens beside the answer sheet. Its audio needs internet.";
     $("start").textContent = "Start · " + minutes(firstPhase) + " min";
     if (state.boss) { $("intro-title").textContent = "The boss · written at " + bossShare(); }
     // The pace the day needs (owner, 1 Dec), on any sitting whose written part has vocabulary.

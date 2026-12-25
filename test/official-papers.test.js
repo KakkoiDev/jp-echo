@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync, existsSync} from "node:fs";
-import {syncOfficial, officialIds, officialPaper, isOfficial, officialLevel, OFFICIAL_GIST, OFFICIAL_KEY, POINTER_FILE, paperFile} from "../official-papers.js";
+import {importPapers, writtenIds, PRIVATE_KIND, syncOfficial, officialIds, officialPaper, isOfficial, officialLevel, OFFICIAL_GIST, OFFICIAL_KEY, POINTER_FILE, paperFile} from "../official-papers.js";
 import {setLevel, setForm, levelRows} from "../jlpt-sets.js";
 import {bossSet} from "../n2-game.js";
 import {problems} from "../tools/official-papers.mjs";
@@ -101,4 +101,21 @@ test("a known private gist can be read without any saved token", async () => {
  const fetchImpl=async (url,opts)=>{assert.ok(!opts.headers.authorization); assert.ok(!url.includes("/gists?")); return new Response(JSON.stringify(url.includes("/commits?")?[{committed_at:"new"}]:{files:{[paperFile(paper.id)]:{content:JSON.stringify(paper)}}}));};
  const result=await syncOfficial({token:"",store,caches:memoryCaches(),force:true,fetchImpl});
  assert.equal(result.fetched,1); assert.ok(result.papers[paper.id]);
+});
+
+test("a papers file opened by hand adds the written part of a real paper; the gist's full copy always wins, and a sync keeps it", async () => {
+  const store = memoryStore(), caches = memoryCaches(), index = () => JSON.parse(store.getItem(OFFICIAL_KEY));
+  const written = id => ({id, level: "N" + id[1], year: 2018, questions: [paper.questions[0]]}), file = papers => JSON.stringify({kind: PRIVATE_KIND, papers});
+  assert.deepEqual(await importPapers(file([written("n5-official-2018"), written("n1-official-2018")]), {store, caches}), {added: ["n5-official-2018", "n1-official-2018"], held: []});
+  assert.deepEqual(writtenIds("N5", index()), ["n5-official-2018"]); assert.deepEqual(officialIds("N5", index()), [], "not a boss: it has no listening, so no pass");
+  assert.equal((await officialPaper("n1-official-2018", caches)).questions.length, 1);
+  const gist = {id: "g1", description: OFFICIAL_GIST, updated_at: "2026-12-08T10:00:00Z"}, full = {...paper, id: "n5-official-2018", year: 2018};
+  await syncOfficial({token: "t", store, caches, fetchImpl: async u => new Response(JSON.stringify(u.includes("/gists?") ? [gist] : {files: {[paperFile(full.id)]: {content: JSON.stringify(full)}}}))});
+  assert.deepEqual(officialIds("N5", index()), ["n5-official-2018"]); assert.deepEqual(writtenIds("N5", index()), []); assert.deepEqual(writtenIds("N1", index()), ["n1-official-2018"]);
+  assert.deepEqual(await importPapers(file([written("n5-official-2018")]), {store, caches}), {added: [], held: ["n5-official-2018"]});
+  assert.equal((await officialPaper("n5-official-2018", caches)).questions.length, 2, "the full copy is not overwritten");
+  for (const bad of ["{", "[]", file([]), file([{...written("n5-official-2018"), level: "N1"}]), file([written("n5-set-1")]), file([{...written("n1-official-2018"), questions: [{...paper.questions[0], key: 9}]}])])
+    await assert.rejects(importPapers(bad, {store, caches}), /not a private papers file/);
+  const js = src("../n2-mock.js"), html = src("../n2-mock.html");
+  assert.ok(js.includes("if (paper.practiceOnly || paper.written) state.boss = false;")); assert.ok(html.includes('id="game-private-file"') && html.includes('id="game-set-private"'));
 });

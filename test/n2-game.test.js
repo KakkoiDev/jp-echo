@@ -1126,7 +1126,7 @@ test("the exam screen sits a paper of any level, and the game opens each rank's 
   assert.match(js, /const paper = \{id: key, book: id, level, title: [^;]+, edition, practiceOnly: set\.reviewStatus === "draft", minutes: LEVEL_EXAM\[level\]\.minutes, questions: levelRows\(set\)\};/, "the paper names its level and its clocks");
   assert.match(js, /params\.get\("boss"\) === "1" && \(realistic\(year\) \|\| levelSet\)\) state\.boss = true;/);
   assert.match(js, /bossIds = promotionPaperIds\(gameSets\.ready\(level\)\);/, "a boss is one of the papers held whole, never of the list alone");
-  assert.ok(js.includes("if (paper.practiceOnly) state.boss = false;"));
+  assert.ok(js.includes("if (paper.practiceOnly || paper.written) state.boss = false;"));
   assert.match(js, /el\("b", \{text: e\.passTotal \?\? PASS_TOTAL\}\)/, "results show the level's pass line");
   assert.ok(sw.includes('"./jlpt-sets.js"'));
   assert.match(src("../n2-progress.js"), /if\(paper\.level&&paper\.level!=="N2"\) continue;/, "another level's paper is never N2 evidence");

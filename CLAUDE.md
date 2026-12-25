@@ -1300,7 +1300,8 @@ Before considering the change complete:
   validator: template text, recycled choices, the key longest by length, answers
   spoken word for word, sentences copied from another paper. `--closed-out`
   writes the paper without its texts for a solver; what it gets right without
-  them is measured with `--closed`. Set the limit from the official papers.
+  them is measured with `--closed`; the limit is what the real papers score, 82%
+  (`CLOSED_REAL`, docs/OFFICIAL-LEVELS.md).
 - **The papers' choices, reworded 25 Dec (v384).** The key was the longest choice
   in up to 73% of a paper's text questions. N2 2–20 and 24 are `2026.12-r1`, N3
   and N4 `2026-12-r3`, N1 1–3 `2026-12-practice-r2`. Only choices changed (and a
@@ -1360,6 +1361,16 @@ Before considering the change complete:
   a text's questions all right in less time than it takes to skim it. It never changes a
   score: a person decides. Real papers are not judged. State keys `qc` and `doubt`, merged
   by `mergeLater`; Menu → Progress says how many.
+- **What a real paper measures (v389, docs/OFFICIAL-LEVELS.md, `tools/official-level.mjs`).**
+  Numbers only, from the written part of the 2018 papers, N5–N1. Solvers without the
+  texts get 82% of the real reading questions, so a high closed-book rate alone does
+  not make a paper bad. Echo's grammar stems are about half the real length: new papers
+  should be longer there. Listening and 2012 are not measured.
+- **A papers file opened by hand (v389, `importPapers`).** Settings → Private papers file
+  takes `{kind: "echo-private-papers", papers}` and keeps it in `jp-echo-official`; the
+  index lists it under `local`. The gist's copy (with listening) always wins; a
+  written-only paper is sat from Mock papers, is never a boss and claims no pass. Mock
+  papers lists the real papers a device holds first. **Such a file is never committed.**
 - **Cards after the audit (v386, `test/question-bank.test.js`).** Every N5 word has a
   sentence (`n5-sentences.json`, precached, `gamePool({sentences})`), so N5 words are
   met in one as N2's are; a deck's own sentence still comes first. A reading's wrong
