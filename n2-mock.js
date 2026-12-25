@@ -1264,7 +1264,8 @@ async function game() {
   n2Pool.splice(0, n2Pool.length, ...await privateCards(n2Pool, "N2"));
   const levelPools = new Map([["N2", n2Pool]]);
   // The other levels' word lists as a reviewer read them (level-review.json): meanings, accepted readings, drops.
-  const levelReview = await json("./level-review.json").catch(() => null);
+  // Read together, or the second would hold Home's cards back.
+  const [levelReview, n5Sentences] = await Promise.all([json("./level-review.json").catch(() => null), json("./n5-sentences.json").then(d => d.words).catch(() => null)]);
   // The last boss's misses (bossCards): wrong or unsure answers of the latest
   // N2 boss sat on the current edition of its paper, as cards for the rounds.
   const lastBoss = data.attempts.filter(sinceFresh(readGame())).filter(a => a.boss && a.phase === "results" && sat.has(a.book) && sameQuestions(a.book, a.paper)).sort((a, b) => (a.completedAt || "").localeCompare(b.completedAt || "")).at(-1);
@@ -1281,7 +1282,7 @@ async function game() {
   async function loadRank() {
     const {level, review} = rankLevels(rankOf(readGame())), wanted = [level, ...review];
     const pools = await Promise.all(wanted.map(async l => {
-      if (!levelPools.has(l)) { const inv = await gameLevels.inventory(l); if (inv) levelPools.set(l, await privateCards(gamePool({inventory: inv, level: l, review: levelReview, kanjiReadings: kanjiTable}), l)); }
+      if (!levelPools.has(l)) { const inv = await gameLevels.inventory(l); if (inv) levelPools.set(l, await privateCards(gamePool({inventory: inv, level: l, review: levelReview, sentences: l === "N5" ? n5Sentences : null, kanjiReadings: kanjiTable}), l)); }
       return levelPools.get(l) || null;
     }));
     missing = wanted.filter((_, i) => !pools[i]);

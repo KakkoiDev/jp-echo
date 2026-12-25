@@ -106,6 +106,9 @@ export function nearMisses(reading = "") {
   });
   return [...out];
 }
+// The first sound made voiced (ひとり: びとり, さげる: ざげる) is a weak trap (audit, 25 Dec): few words begin so and
+// no learner reads one that way. A card takes it only when it has nothing else. かくせい for がくせい stays a trap.
+const voicedFirst = (reading, miss) => !!VOICE[reading[0]] && miss === VOICE[reading[0]] + reading.slice(1);
 
 // base: the word's reading kanji by kanji, before sound changes (n2-kanji-parts.json: "がく|かい"); kanji: the word's
 // kanji; readings: KANJIDIC (kanji-readings.js), for each kanji's other on'yomi.
@@ -183,7 +186,7 @@ export function compoundOf(text = "", reading = "", base = "", readings = null) 
 // has read; with SCORE_ALL off, unread content goes back to practice: no
 // points, the answer recorded and counted.
 const unscored = reviewed => reviewed || SCORE_ALL ? {} : {practice: true, record: true};
-export function gamePool({inventory, examples = new Map(), sets = [], sat = new Set(), level = "N2", parts = null, grammarBlocks = null, excerpts = false, extras = null, review = null, kanjiReadings = KANJI_READINGS}) {
+export function gamePool({inventory, examples = new Map(), sets = [], sat = new Set(), level = "N2", parts = null, grammarBlocks = null, excerpts = false, extras = null, review = null, sentences = null, kanjiReadings = KANJI_READINGS}) {
   const other = level !== "N2", tag = other ? level + ":" : "";
   const split = new Map(inventory.words.map(([w, r, , p]) => [w + "/" + r, p || parts?.[w + "/" + r] || ""]));
   const kanjiOf = w => { const ks = (w.text.match(KANJI) || []).filter(k => k !== "々"), bases = (split.get(w.target[1] + "/" + w.target[2]) || "").split("|");
@@ -207,7 +210,8 @@ export function gamePool({inventory, examples = new Map(), sets = [], sat = new 
   for (const w of words) for (const k of new Set(w.text.match(KANJI) || [])) byKanji.set(k, [...(byKanji.get(k) || []), w]);
   const byReading = new Map();
   for (const w of words) byReading.set(w.reading, [...(byReading.get(w.reading) || []), w]);
-  const sentenceOf = target => (examples.get(keyOf(target)) || [])[0] || null;
+  // `sentences` (n5-sentences.json: {"word/reading": [ja, en]}): a level's own example sentences, where no deck has one.
+  const sentenceOf = target => (examples.get(keyOf(target)) || [])[0] || (own => own ? {ja: own[0], en: own[1]} : null)(sentences?.[target[1] + "/" + target[2]]);
   // A wrong choice must be wrong: no shared meaning with the answer, and for
   // listening, no word that sounds the same (the ear cannot tell them apart).
   const distinct = (answer, others) => others.filter(o => o && !sameSense(o, answer));
@@ -217,7 +221,7 @@ export function gamePool({inventory, examples = new Map(), sets = [], sat = new 
     if (kanji && w.reading && w.reading !== w.text) {
       const accepted = new Set([w.reading, ...(ACCEPTED_READINGS[w.text] || []), ...(w.also || [])]);
       const base = split.get(w.target[1] + "/" + w.target[2]) || "", kanjiChars = (w.text.match(KANJI) || []).filter(k => k !== "々");
-      const misses = fairMisses(w.reading, {base, kanji: kanjiChars, readings: kanjiReadings, text: w.text}).filter(m => !accepted.has(m));
+      const misses = fairMisses(w.reading, {base, kanji: kanjiChars, readings: kanjiReadings, text: w.text}).filter(m => !accepted.has(m) && !voicedFirst(w.reading, m));
       // A reading with no trap of its own (委員 いいん) would have no card, and its
       // kanji could never be asked. In the levels played kanji first, the
       // readings of words that share a kanji stand in (会員 かいいん, 委任 いにん).
@@ -225,6 +229,7 @@ export function gamePool({inventory, examples = new Map(), sets = [], sat = new 
       // A kanji found in no other word of the level: readings of the same length from anywhere in it.
       if (other && misses.length < 3) for (let step = 1; step < words.length && misses.length < 5; step++) { const o = words[(i + step * 37) % words.length];
         if (o.text.match(KANJI) && Math.abs(o.reading.length - w.reading.length) <= 1 && !accepted.has(o.reading) && !misses.includes(o.reading)) misses.push(o.reading); }
+      if (misses.length < 3) misses.push(...nearMisses(w.reading).filter(m => !accepted.has(m) && voicedFirst(w.reading, m)));
       if (misses.length >= 3) pool.push({id: "r:" + id, kind: "reading", target: w.target, dimension: "reading", prompt: w.text,
         sentence: ex && plain(ex.ja).includes(w.text) ? plain(ex.ja) : "", needle: w.text, answer: w.reading, wrong: misses, seconds: readingSeconds(w.reading), rule: readingRule(w.text, w.reading, base),
         solution: {word: w.text, reading: w.reading, meaning: w.answer, ja: ex?.ja || "", en: ex?.en || ""}});
@@ -235,7 +240,7 @@ export function gamePool({inventory, examples = new Map(), sets = [], sat = new 
     // full meaning overlaps (review, 27 Nov: 助ける against 救助, 遅刻 against 遅れ).
     const fair = o => o !== w && o.text !== w.text && !sameSense(gloss(o.answer), own) && !apartWords.get(w.text)?.has(o.text);
     const near = [...new Set((kanji || []).flatMap(k => byKanji.get(k) || []))].filter(o => fair(o) && !sameSense(o.answer, w.answer));
-    const far = [7, 11, 17, 23, 29, 31].map((m, k) => words[(i * m + [13, 101, 307, 503, 709, 911][k]) % words.length]).filter(fair);
+    const far = [7, 11, 17, 23, 29, 31].map((m, k) => words[(i * m + [13, 101, 307, 503, 709, 911][k]) % words.length]).filter(o => fair(o) && !sameSense(o.answer, w.answer));
     const wrongMeanings = distinct(own, [...new Set([...near, ...far].map(o => gloss(o.answer)))]);
     // A word spelled like another (紅葉 こうよう / もみじ) shows its sentence: the cue to its sense.
     const cue = spellings.get(w.text) > 1 && ex && plain(ex.ja).includes(w.text) ? plain(ex.ja) : "";

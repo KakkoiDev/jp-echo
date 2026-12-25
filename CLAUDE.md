@@ -1334,6 +1334,16 @@ Before considering the change complete:
   lines a blind reader accepted). Without their texts two solvers still got 79% and
   71% (N1 95% and 90%, N5 60% and 40%): it teaches reading for evidence, it does
   **not** measure reading, so no paper is assembled from it. Not read by a native.
+- **Cards after the audit (v386, `test/question-bank.test.js`).** Every N5 word has a
+  sentence (`n5-sentences.json`, precached, `gamePool({sentences})`), so N5 words are
+  met in one as N2's are; a deck's own sentence still comes first. A reading's wrong
+  choice no longer starts with a voiced sound the word lacks (びとり, `voicedFirst`)
+  unless the card has nothing else. 343 long N1 meanings are at most 30 characters
+  (`level-review.json`). Written by AI, unreviewed by a native reader.
+- **New reading units go through `tools/question-bank.mjs`** (docs/QUESTION-BANK.md):
+  lint, two solvers without the text, one with it, one for the ruling lines, then add.
+  A unit every solver guesses is turned round once (another choice made right, a new
+  text), then dropped.
 - Bump `CACHE` in `sw.js` (and the `styles.css?v=` query) with any shipped
   change to precached files; `test/pwa.test.js` follows the current name.
 
