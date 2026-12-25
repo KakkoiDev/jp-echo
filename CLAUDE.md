@@ -1301,6 +1301,14 @@ Before considering the change complete:
   spoken word for word, sentences copied from another paper. `--closed-out`
   writes the paper without its texts for a solver; what it gets right without
   them is measured with `--closed`. Set the limit from the official papers.
+- **The papers' choices, reworded 25 Dec (v384).** The key was the longest choice
+  in up to 73% of a paper's text questions. N2 2–20 and 24 are `2026.12-r1`, N3
+  and N4 `2026-12-r3`, N1 1–3 `2026-12-practice-r2`. Only choices changed (and a
+  few prompts or closing lines), so `sameQuestions` (n2-forms.js) keeps a sitting
+  on the edition before attached to its lines and misses. AI solvers with the
+  texts agreed with every key; **no native reader has read the new choices**.
+  N1 1–3 are still 86–91% solvable without their texts (`paper-gate --closed`):
+  practice only, never a boss, until they are written again from the bank.
 - Bump `CACHE` in `sw.js` (and the `styles.css?v=` query) with any shipped
   change to precached files; `test/pwa.test.js` follows the current name.
 

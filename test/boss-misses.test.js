@@ -140,7 +140,7 @@ test("the rounds do not say where these cards come from; the review opens from t
   const html = src("../n2-mock.html"), js = src("../n2-mock.js");
   assert.ok(!/boss mistakes|from (your|the) (last )?boss/i.test(html + js));
   assert.ok(js.includes("boss: pool === n2Pool ? [...bossQueue({cards: bossAll, state, key: lastBoss?.id || \"\"})"));
-  assert.ok(js.includes("a.boss && a.phase === \"results\" && sat.has(a.book) && a.paper === realisticPaperId(a.book)"), "only a boss sat on the paper's current edition");
+  assert.ok(js.includes("a.boss && a.phase === \"results\" && sat.has(a.book) && sameQuestions(a.book, a.paper)"), "only a boss sat on the paper's questions as they are now");
   // The run on Home opens the review; the full results stay one tap away.
   assert.ok(js.includes("if (paper && startPaperReview(sitting, paper)) e.preventDefault();"));
   assert.ok(js.includes('el("a", {class: "qr-chip", href: paperReview.href, text: "Full paper"})'));

@@ -1,5 +1,5 @@
 import {dateKey, parseGoalDate, firstPassEnd, goalKey, readGoal, writeGoal, shortDate, longDate} from "./jlpt-goal.js";
-import {bookIds,bookName,EDITION,SETS_EDITION,editionOf,form,realisticRows,realisticPaperId,setFile,instructionFor,instructionEn,solutionOf,whyReadings,listeningShape,listeningScript} from "./n2-forms.js";
+import {bookIds,bookName,EDITION,SETS_EDITION,editionOf, sameQuestions,form,realisticRows,realisticPaperId,setFile,instructionFor,instructionEn,solutionOf,whyReadings,listeningShape,listeningScript} from "./n2-forms.js";
 import {access,currentAttempts,download,prefix,report,scored,n2Adapter} from "./n2-progress.js";
 import {startAutoSync,markDirty,gistSettings,syncState} from "./sync.js";
 import {LEVEL_EXAM,examOf as examRules,SKILLS,SKILL_JA,SECTIONS,PASS_TOTAL,SECTION_MIN,SECTION_MAX,estimate,sprintCheckpoint,nextExamDate,daysUntil,recallQueue,recallRecord,recallId,dailyGoal,coverage,localDay,todayPlan,measuredPace,capMinutes,DAY_MINUTES,EXAM_CHECKLIST,goalDates,formatMinutes,shortenPlan,maintenancePlan,resultsMonth,doneToday,markDone,scoreSeries,scoreCaption,examHeadLine,nextKicker,checkpointLine,mockTileState,historyKind,answering,resultPractice} from "./n2-study.js";
@@ -1265,7 +1265,7 @@ async function game() {
   const levelReview = await json("./level-review.json").catch(() => null);
   // The last boss's misses (bossCards): wrong or unsure answers of the latest
   // N2 boss sat on the current edition of its paper, as cards for the rounds.
-  const lastBoss = data.attempts.filter(sinceFresh(readGame())).filter(a => a.boss && a.phase === "results" && sat.has(a.book) && a.paper === realisticPaperId(a.book)).sort((a, b) => (a.completedAt || "").localeCompare(b.completedAt || "")).at(-1);
+  const lastBoss = data.attempts.filter(sinceFresh(readGame())).filter(a => a.boss && a.phase === "results" && sat.has(a.book) && sameQuestions(a.book, a.paper)).sort((a, b) => (a.completedAt || "").localeCompare(b.completedAt || "")).at(-1);
   const bossPaper = lastBoss && sets.find(set => set.id === lastBoss.book);
   const bossKeys = (await json("./n2-sets/keys.json").catch(() => null))?.keys || {};
   // The mix follows the last boss: the section missed most takes more turns of a round, the strong one fewer.
@@ -2356,7 +2356,7 @@ async function game() {
         solution: {word: it.answer, meaning: "", ja: it.lines.join(""), en: it.en, why: it.why, source}}};
   }
   function startPaperReview(sitting, paper) {
-    const set = sitting.paper === realisticPaperId(sitting.book) ? sitting.book : "";
+    const set = sameQuestions(sitting.book, sitting.paper) ? sitting.book : "";
     const items = bossReview({paper, attempt: sitting, keys: bossKeys, source: set});
     if (!items.length) return false;
     clearTimeout(timer); stopScript();

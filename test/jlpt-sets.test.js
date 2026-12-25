@@ -105,7 +105,7 @@ test("every shipped set passes its level's validator, sits within its level and 
     const files = readdirSync(new URL(dir, import.meta.url)).filter(f => f.endsWith(".json"));
     assert.ok(files.length >= 2, level);
     assert.ok(files.every(f => setLevel(f.slice(0, -5)) === level), level);
-    assert.deepEqual(readdirSync(new URL("../sets/" + level.toLowerCase() + "/", import.meta.url)).sort(), [index.edition, "index.json"].sort(), level + " ships one edition");
+    assert.deepEqual(readdirSync(new URL("../sets/" + level.toLowerCase() + "/", import.meta.url)).sort(), [index.edition, "index.json", ...(level === "N1" ? ["2026-12-practice-r1"] : [])].sort(), level + " ships one edition (N1 keeps the one that holds papers 4–10, off the list)");
     assert.deepEqual(Object.keys(index.sets).sort(), files.map(f => f.slice(0, -5)).sort(), level + " index names exactly the files");
     const passages = new Set(), targets = new Map();
     for (const f of files) {
@@ -314,7 +314,7 @@ test("N1 practice drafts are complete but never promotion bosses", () => {
   const idx = shipped("N1");
   assert.equal(idx.practiceOnly, true);
   assert.deepEqual(promotionPaperIds(idx), []);
-  assert.equal(Object.keys(idx.sets).length, 10);
+  assert.equal(Object.keys(idx.sets).length, 3);
   for (const id of Object.keys(idx.sets)) {
     const paper = read("../sets/n1/" + idx.edition + "/" + id + ".json");
     assert.equal(paper.reviewStatus, "draft");

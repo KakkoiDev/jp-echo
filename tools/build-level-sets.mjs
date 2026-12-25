@@ -22,14 +22,14 @@ export function plan(dir, root, asked = "") {
     if (found.length) { problems.push(f + ": " + found.length + " problems, e.g. " + found[0]); continue; }
     if (!indexes.has(level)) {
       const old = existsSync(new URL("index.json", home)) ? read(new URL("index.json", home)) : null;
-      indexes.set(level, {home, old, index: {level, edition: asked || old?.edition || EDITION, sets: asked && old && asked !== old.edition ? {} : {...(old?.sets || {})}}});
+      indexes.set(level, {home, old, index: {level, edition: asked || old?.edition || EDITION, ...(old?.practiceOnly ? {practiceOnly: true} : {}), sets: asked && old && asked !== old.edition ? {} : {...(old?.sets || {})}}});
     }
     const {index} = indexes.get(level), url = new URL(index.edition + "/" + f, home), text = JSON.stringify(set) + "\n";
     if (existsSync(url) && readFileSync(url, "utf8") !== text) problems.push(f + ": " + index.edition + " already has this set with other content; an edition never changes, use --edition <new name> with every set of the level");
     writes.push([url, text]); index.sets[set.id] = set.theme;
   }
   for (const [level, {old, index}] of indexes) {
-    const lost = Object.keys(old?.sets || {}).filter(id => !Object.hasOwn(index.sets, id));
+    const lost = Object.keys(old?.sets || {}).filter(id => !Object.hasOwn(index.sets, id) && !(old.hidden || []).includes(id)); // a hidden paper stays in its old edition
     if (lost.length) problems.push(level + ": the new edition " + index.edition + " would drop " + lost.join(", ") + "; bring every set of the level");
     index.sets = Object.fromEntries(Object.entries(index.sets).sort((a, b) => number(a[0]) - number(b[0])));
   }

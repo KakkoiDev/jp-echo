@@ -88,11 +88,13 @@ export function instructionFor(q) {
 // 28 Nov: set 2 #71 and #96, set 3 #72, set 7 #43, set 9 #46, set 15 #64 (the last open findings on the papers).
 // 28 Nov, second: 18 findings of the outside review of sets 2–9 (tools/paper-review/reviews/2026-11-28/decisions.json);
 // third: its weak findings that change a question (sets 5 and 6 changed only explanations and keep theirs).
-export const SET_EDITIONS = Object.freeze({"n2-set-17": "2026.11-r4", "n2-set-16": "2026.11-r4", "n2-set-12": "2026.11-r4", "n2-set-2": "2026.11-r6", "n2-set-3": "2026.11-r8", "n2-set-4": "2026.11-r5", "n2-set-5": "2026.11-r6",
-  "n2-set-6": "2026.11-r5", "n2-set-7": "2026.11-r8", "n2-set-8": "2026.11-r7", "n2-set-9": "2026.11-r7", "n2-set-10": "2026.11-r5",
-  "n2-set-14": "2026.11-r5", "n2-set-15": "2026.11-r5", "n2-set-20": "2026.11-r4"});
+export const SET_EDITIONS = Object.freeze({"n2-set-2": "2026.12-r1", "n2-set-3": "2026.12-r1", "n2-set-4": "2026.12-r1", "n2-set-5": "2026.12-r1", "n2-set-6": "2026.12-r1", "n2-set-7": "2026.12-r1", "n2-set-8": "2026.12-r1", "n2-set-9": "2026.12-r1", "n2-set-10": "2026.12-r1", "n2-set-11": "2026.12-r1", "n2-set-12": "2026.12-r1", "n2-set-13": "2026.12-r1", "n2-set-14": "2026.12-r1", "n2-set-15": "2026.12-r1", "n2-set-16": "2026.12-r1", "n2-set-17": "2026.12-r1", "n2-set-18": "2026.12-r1", "n2-set-19": "2026.12-r1", "n2-set-20": "2026.12-r1", "n2-set-24": "2026.12-r1"});
 export const editionOf = id => SET_EDITIONS[id] || SETS_EDITION;
 export const realisticPaperId = id => id + "@" + editionOf(id);
+// The revision of 25 Dec changed only the wording of choices (the key was too often the longest): same questions, same
+// keys, same places. A sitting on the edition before it still has its deciding lines and its misses.
+const BEFORE_CHOICES = Object.freeze({"n2-set-2": "2026.11-r6", "n2-set-3": "2026.11-r8", "n2-set-4": "2026.11-r5", "n2-set-5": "2026.11-r6", "n2-set-6": "2026.11-r5", "n2-set-7": "2026.11-r8", "n2-set-8": "2026.11-r7", "n2-set-9": "2026.11-r7", "n2-set-10": "2026.11-r5", "n2-set-11": "2026.11-r3", "n2-set-12": "2026.11-r4", "n2-set-13": "2026.11-r3", "n2-set-14": "2026.11-r5", "n2-set-15": "2026.11-r5", "n2-set-16": "2026.11-r4", "n2-set-17": "2026.11-r4", "n2-set-18": "2026.11-r3", "n2-set-19": "2026.11-r3", "n2-set-20": "2026.11-r4", "n2-set-24": "2026.11-r3"});
+export const sameQuestions = (id, paperId) => paperId === realisticPaperId(id) || !!BEFORE_CHOICES[id] && paperId === id + "@" + BEFORE_CHOICES[id];
 export const setFile = id => "./n2-sets/" + id + ".json";
 // A realistic set (n2-sets/<id>.json) as exam rows: each question carries its
 // 問題 number, kind and the official-style instruction.

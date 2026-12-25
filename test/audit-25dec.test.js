@@ -1,7 +1,8 @@
 // The audit of 25 Dec 2026: what each fix keeps true. Logic first; the page's wiring by its source, as elsewhere.
 import test from "node:test";
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
+import {readFileSync, readdirSync} from "node:fs";
+import {gate} from "../tools/paper-gate.mjs";
 import {applyBoss, rankOf, lastDays, fixWaits} from "../n2-game.js";
 import {addLp, leagueOf} from "../n2-league.js";
 import {mergeGame} from "../sync.js";
@@ -26,7 +27,8 @@ test("the 14 days are calendar days, across a clock change too", () => {
 test("the N1 papers that can be answered without their texts are off the list, their files kept", () => {
   const index = JSON.parse(src("../sets/n1/index.json"));
   assert.deepEqual(listedPapers(index).map(([id]) => id), ["n1-set-1", "n1-set-2", "n1-set-3"]);
-  for (const id of index.hidden) assert.ok(JSON.parse(src("../sets/n1/" + index.edition + "/" + id + ".json")).questions.length, "a sitting begun on it still opens");
+  for (let n = 4; n <= 10; n++) assert.ok(JSON.parse(src("../sets/n1/2026-12-practice-r1/n1-set-" + n + ".json")).questions.length, "a sitting begun on it still opens");
+  assert.deepEqual(listedPapers({sets: {a: "x", b: "y"}, hidden: ["b"]}), [["a", "x"]]);
   assert.equal(listedPapers({sets: {a: "x"}}).length, 1);
 });
 test("a device with no private gist looks for one once an hour, not at every start", async () => {
@@ -58,4 +60,9 @@ test("no card starts on a hidden page; a damaged attempt does not close the page
 test("To fix says which misses wait for the mini-boss", () => {
   assert.equal(fixWaits({kind: "order"}), true); assert.equal(fixWaits({kind: "meaning"}), false);
   assert.ok(js.includes('"waits for the mini-boss"'));
+});
+test("no shipped paper gives its answers away by their length", () => {
+  const papers = ["n2-sets", ...["n1", "n3", "n4", "n5"].map(l => "sets/" + l + "/" + JSON.parse(src("../sets/" + l + "/index.json")).edition)];
+  for (const dir of papers) for (const f of readdirSync(new URL("../" + dir, import.meta.url)).filter(f => /-set-\d+\.json$/.test(f)))
+    assert.deepEqual(gate(JSON.parse(src("../" + dir + "/" + f))).problems.map(p => p.text), [], f);
 });

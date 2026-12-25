@@ -1,26 +1,10 @@
 {
-  "level": "N1",
-  "edition": "2026-12-practice-r1",
-  "practiceOnly": true,
-  "sets": {
-    "n1-set-1": "情報と判断の仕組み",
-    "n1-set-2": "環境と技術の選択",
-    "n1-set-3": "文化と記憶",
-    "n1-set-4": "産業と経済",
-    "n1-set-5": "科学と観測",
-    "n1-set-6": "教育と言語",
-    "n1-set-7": "地域社会と公共サービス",
-    "n1-set-8": "自然と農林水産業",
-    "n1-set-9": "表現と報道",
-    "n1-set-10": "人間関係と暮らし"
-  },
-  "hidden": [
-    "n1-set-4",
-    "n1-set-5",
-    "n1-set-6",
-    "n1-set-7",
-    "n1-set-8",
-    "n1-set-9",
-    "n1-set-10"
-  ]
+ "level": "N1",
+ "edition": "2026-12-practice-r2",
+ "practiceOnly": true,
+ "sets": {
+  "n1-set-1": "情報と判断の仕組み",
+  "n1-set-2": "環境と技術の選択",
+  "n1-set-3": "文化と記憶"
+ }
 }
