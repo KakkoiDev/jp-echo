@@ -5,6 +5,11 @@ button in every head; ReportSheet in COMPONENTS.md). Each report is saved on
 the device (`jp-echo-reports`, reports.js) and synced to the learner's backup
 gist as `echo-reports.json`, beside `echo-backup.json`.
 
+Some are filed by the app itself (`n2-doubt.js`; ids `auto-same-…`,
+`auto-never-…`, `auto-resat-…`, `auto-unread-…`): a question this player's own
+results make doubtful. They are a reason to look, not a verdict; the learner
+can withdraw one like any other.
+
 ## Reading them (maintainers and agents)
 
 ```

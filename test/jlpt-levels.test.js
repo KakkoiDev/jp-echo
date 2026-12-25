@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import {readFileSync, existsSync, readdirSync} from "node:fs";
 import vm from "node:vm";
 import {LEVELS, FETCHED_LEVELS, levelFile, buildInventory, createLevels, levelKanji} from "../jlpt-levels.js";
+import {EXAMPLE_LEVELS, EXAMPLES_EDITION} from "../jlpt-levels.js";
+import {exampleProblems, askedOf} from "../tools/level-examples.mjs";
+import {gamePool} from "../n2-game.js";
 import {READINGS} from "../kanji-readings.js";
 import {splitReading, baseReadings} from "../kanji-split.js";
 const split = (text, reading) => splitReading(text, reading, READINGS);
@@ -119,4 +122,20 @@ test("most words of every level split cleanly, and the inventories carry the spl
   assert.equal(new Set(all).size, all.length);
   assert.deepEqual(LEVELS.map(l => [...manifest.kanji[l]].length), [436, 332, 638, 247, 263]);
   assert.deepEqual(levelKanji({N5: [["日本"], ["本"]], N4: [["日光"]], N2: [["光る"]]}), {N5: "日本", N4: "光", N3: "", N2: "", N1: ""});
+});
+
+test("every N4, N3 and N1 word a card asks comes with a sentence of its own, and the check sees each fault", () => {
+  const review = read("../level-review.json");
+  assert.deepEqual([...EXAMPLE_LEVELS], ["N4", "N3", "N1"]);
+  for (const level of EXAMPLE_LEVELS) {
+    const inventory = read("../levels/" + manifest.version + "/" + levelFile(level)), {words, edition} = read("../examples/" + EXAMPLES_EDITION + "/" + levelFile(level));
+    assert.equal(edition, EXAMPLES_EDITION);
+    assert.deepEqual(exampleProblems(level, inventory, words, askedOf(level, inventory, review)), [], level);
+    const cards = gamePool({inventory, level, review, sentences: words}).filter(q => q.kind === "meaning" && q.dimension === "meaning");
+    assert.ok(cards.length > 600 && cards.every(q => q.sentence && q.solution.ja), level + ": the word is met in its sentence");
+  }
+  const inventory = {words: [["猫", "ねこ", "cat"], ["犬", "いぬ", "dog"]]}, faults = words => exampleProblems("N4", inventory, words).join("; ");
+  assert.match(faults({"猫/ねこ": ["猫が庭で寝ています。", "A cat sleeps."]}), /犬\/いぬ: no sentence/);
+  assert.match(faults({"猫/ねこ": ["猫と猫が庭で寝ています。", "Cats."], "犬/いぬ": ["犬が走っています", "犬 runs."]}), /written once.*ends without.*Japanese in the English/);
+  assert.match(faults({"猫/ねこ": ["猫と犬が遊んでいます。", "They play."], "犬/いぬ": ["猫と犬が遊んでいます。", "They play."]}), /the sentence of 猫/);
 });

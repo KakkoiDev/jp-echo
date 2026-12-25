@@ -1,4 +1,4 @@
-// The question bank (docs/QUESTION-BANK.md): short reading units, each checked on its own before anything is made of them.
+// The question bank (docs/QUESTION-BANK.md): short texts and talks, each checked on its own before anything is made of them.
 //   node tools/question-bank.mjs lint <units.json> …             form, lengths, the lines word for word, the key's place
 //   node tools/question-bank.mjs out <units.json> <folder>       what the solvers get: closed.txt (no texts), open.txt,
 //                                                                lines.txt, and key.json (never give a solver this one)
@@ -11,6 +11,9 @@ import {pathToFileURL} from "node:url";
 import {unitLines, rulesOut} from "../n2-modes.js";
 
 export const LENGTH = Object.freeze({N5: [80, 170], N4: [110, 220], N3: [160, 280], N2: [190, 320], N1: [220, 380]});
+// A talk or a conversation (kind "listen"): every line starts with who speaks.
+export const HEARD = Object.freeze({N5: [80, 200], N4: [120, 280], N3: [190, 380], N2: [260, 480], N1: [310, 580]});
+const SPOKEN = /^[男女][１２３]?：\S/;
 const len = s => [...String(s || "")].length, ABSOLUTE = /すべて|全て|必ず|一切|全く|禁止|決して/;
 const read = f => JSON.parse(readFileSync(f, "utf8")), unitsOf = d => Array.isArray(d) ? d : d.units;
 // Problems of single units ({id, text}) and of the batch (id null).
@@ -21,8 +24,9 @@ export function lintUnits(units) {
     if (!Array.isArray(u.choices) || u.choices.length !== 4 || new Set(u.choices).size !== 4) { bad("needs four different choices"); continue; }
     if (!(u.key >= 1 && u.key <= 4)) { bad("key is not 1 to 4"); continue; }
     keys[u.key - 1]++;
-    const [min, max] = LENGTH[u.level] || [0, 0], size = len(u.text.replace(/\s/g, ""));
+    const [min, max] = (u.kind === "listen" ? HEARD : LENGTH)[u.level] || [0, 0], size = len(u.text.replace(/\s/g, ""));
     if (size < min || size > max) bad(`text is ${size} characters, wants ${min} to ${max}`);
+    if (u.kind === "listen" && u.text.split("\n").some(l => !SPOKEN.test(l))) bad("a script line without its speaker (男： or 女：)");
     if (!u.keyLine || !u.text.includes(u.keyLine)) bad("keyLine is not in the text word for word");
     const wrong = [1, 2, 3, 4].filter(i => i !== u.key), lines = unitLines(u.text);
     if (Object.keys(u.traps || {}).map(Number).sort().join() !== wrong.join()) { bad("traps must be for choices " + wrong.join(", ")); continue; }

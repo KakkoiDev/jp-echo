@@ -17,6 +17,10 @@
 // n2-inventory.json and never comes from levels/.
 export const LEVELS = Object.freeze(["N5", "N4", "N3", "N2", "N1"]);
 export const FETCHED_LEVELS = Object.freeze(LEVELS.filter(level => level !== "N2"));
+// An example sentence for each word of a level (tools/level-examples.mjs), {words: {"word/reading": [Japanese, English]}},
+// written for Echo and fetched and kept with the level: examples/<edition>/n4.json, n3.json, n1.json. An edition never
+// changes; another set of sentences is another edition. N5's (n5-sentences.json) ship with the app; N2's are the decks.
+export const EXAMPLES_EDITION = "2026-12-r1", EXAMPLE_LEVELS = Object.freeze(["N4", "N3", "N1"]);
 export const levelFile = level => String(level).toLowerCase() + ".json";
 
 // The build's half: one level's inventory from Echo's own catalogues.
@@ -55,7 +59,7 @@ export function levelKanji(lists) {
 // The page's half. inventory(level) resolves to the level's inventory, or to
 // null when it cannot be had (offline and never fetched, or levels/ not built):
 // the caller then plays without that level. A failed fetch is tried again next time.
-export function createLevels({fetchImpl = (...args) => fetch(...args), base = "./levels/"} = {}) {
+export function createLevels({fetchImpl = (...args) => fetch(...args), base = "./levels/", examplesBase = "./examples/"} = {}) {
   let manifest = null;
   const kept = new Map();
   const ready = () => (manifest ??= fetchImpl(base + "manifest.json").then(r => (r.ok ? r.json() : null)).catch(() => null)
@@ -69,5 +73,8 @@ export function createLevels({fetchImpl = (...args) => fetch(...args), base = ".
       .then(data => { if (!data) kept.delete(level); return data; }));
     return kept.get(level);
   }
-  return {inventory, ready};
+  // The level's sentences; null when they cannot be had: the cards are then asked without one, and it is tried again.
+  const examples = level => !EXAMPLE_LEVELS.includes(level) ? Promise.resolve(null)
+    : fetchImpl(examplesBase + EXAMPLES_EDITION + "/" + levelFile(level)).then(r => (r?.ok ? r.json() : null)).then(d => d?.words || null).catch(() => null);
+  return {inventory, ready, examples};
 }

@@ -91,7 +91,11 @@ export const mixDone = (state = {}, key, right, now = Date.now()) => right >= MI
 
 // ---- Rule it out: a short text, and the line that rules out each wrong choice (n2-bank.json) ----
 // Units of the rank, the least recently read first. read: {unit id: time}, on the device.
-export const ruleUnits = ({units = [], level = "N5", read = {}} = {}) => units.filter(u => u.level === level).sort((a, b) => (read[a.id] || 0) - (read[b.id] || 0) || a.id.localeCompare(b.id));
+// A text and a talk (kind "listen") take turns while both are left at the same age.
+export const ruleUnits = ({units = [], level = "N5", read = {}} = {}) => {
+  const mine = units.filter(u => u.level === level), last = mine.filter(u => read[u.id]).sort((a, b) => read[b.id] - read[a.id])[0], again = u => Number(!!last && (u.kind === "listen") === (last.kind === "listen"));
+  return mine.sort((a, b) => (read[a.id] || 0) - (read[b.id] || 0) || again(a) - again(b) || a.id.localeCompare(b.id));
+};
 export const unitLines = text => String(text || "").split(/(?<=[。！？\n])/).map(s => s.replace(/\n/g, "")).filter(s => s.trim());
 // The line tapped rules the choice out when it holds the unit's line for it (or is part of it), or is another line a
 // blind reader pointed at (`also`): a player who taps a line that does say otherwise is never told no.

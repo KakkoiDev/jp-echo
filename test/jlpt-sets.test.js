@@ -1,5 +1,6 @@
 // The authored mock exams of the levels other than N2: each level's blueprint,
 // every shipped set held to it, and delivery on demand (jlpt-sets.js).
+import {assemble} from "../tools/bank-paper.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import vm from "node:vm";
@@ -310,15 +311,17 @@ test("the worker keeps a set once served, in its own cache, and never precaches 
 });
 
 
-test("N1 practice drafts are complete but never promotion bosses", () => {
+test("N1's three papers, built from the bank, are bosses; a level goes practice-only only while a draft is in it", () => {
   const idx = shipped("N1");
-  assert.equal(idx.practiceOnly, true);
-  assert.deepEqual(promotionPaperIds(idx), []);
-  assert.equal(Object.keys(idx.sets).length, 3);
+  assert.equal(idx.practiceOnly, undefined);
+  assert.deepEqual(promotionPaperIds(idx), ["n1-set-1", "n1-set-2", "n1-set-3"]);
   for (const id of Object.keys(idx.sets)) {
-    const paper = read("../sets/n1/" + idx.edition + "/" + id + ".json");
-    assert.equal(paper.reviewStatus, "draft");
+    const paper = read("../sets/n1/" + idx.edition + "/" + id + ".json"), {units} = read("../tools/content/bank-papers/" + id + ".json");
+    assert.equal(paper.reviewStatus, "ai-checked"); // never "native": no native reader has read it
     assert.equal(paper.questions.length, 100);
+    const {set, problems} = assemble({id, theme: paper.theme, units, base: paper});
+    assert.deepEqual(problems, []); assert.deepEqual(set, paper, "the paper is exactly what its units make");
   }
+  assert.deepEqual(promotionPaperIds({...idx, practiceOnly: true}), []);
   assert.equal(promotionPaperIds(shipped("N5")).length, 10);
 });

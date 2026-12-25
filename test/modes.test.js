@@ -56,6 +56,18 @@ test("every bank text can be played: each wrong choice falls to a line that is o
   }
 });
 
+test("Rule it out plays talks as well as texts, in turn, and a talk is heard before its script is read", () => {
+  const {units} = JSON.parse(src("../n2-bank.json"));
+  for (const lv of ["N5", "N4", "N3", "N2", "N1"]) assert.ok(units.filter(u => u.level === lv && u.kind === "listen").length >= 5, lv);
+  for (const u of units.filter(u => u.kind === "listen")) assert.ok(u.text.split("\n").every(l => /^[男女][１２３]?：/.test(l)), u.id + ": every line says who speaks");
+  const three = [{id: "a", level: "N5"}, {id: "b", level: "N5"}, {id: "c", level: "N5", kind: "listen"}, {id: "d", level: "N5", kind: "listen"}];
+  assert.deepEqual(ruleUnits({units: three, level: "N5"}).map(u => u.id), ["a", "b", "c", "d"]);
+  assert.equal(ruleUnits({units: three, level: "N5", read: {a: 5}})[0].id, "c", "a talk after a text");
+  assert.equal(ruleUnits({units: three, level: "N5", read: {a: 5, c: 6}})[0].id, "b", "a text after a talk");
+  const js = src("../n2-mock.js"), rule = js.slice(js.indexOf("function ruleOut()"), js.indexOf("$(\"game-rule-open\").onclick"));
+  assert.ok(rule.includes('unit.kind !== "listen" || !japaneseVoices("ja").length'), "no voice: the script is there from the start");
+});
+
 test("One play only: quick replies of papers, never the next boss's nor a held-out one", () => {
   const paper = id => ({id, questions: [{skill: "Listening", choices: ["a", "b", "c"], context: "男：もう行く？", key: 2}, {skill: "Listening", choices: ["a", "b", "c", "d"], context: "x", key: 1}, {skill: "Reading", choices: ["a", "b", "c"], context: "x", key: 1}]});
   const cards = onePlayCards({sets: [paper("n2-set-2"), paper("n2-set-3"), paper(HELD_OUT[0])], avoid: "n2-set-3"});

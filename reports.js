@@ -85,12 +85,12 @@ function cleanSnapshot(s) {
   return {html: String(s.html).slice(0, SNAPSHOT_MAX), width: Number(s.width) || 0, height: Number(s.height) || 0, dpr: Number(s.dpr) || 1, scroll: Number(s.scroll) || 0, page: Number(s.page) || 0,
     theme: clip(s.theme, 20), motion: clip(s.motion, 20), view: clip(s.view, 20), css: clip(s.css, 60)};
 }
-export function createReport({kind = "bug", reasons = [], note = "", subject = null, screen = {}, version = "", device = {}, snapshot = null, now = new Date()} = {}) {
+export function createReport({kind = "bug", reasons = [], note = "", subject = null, screen = {}, version = "", device = {}, snapshot = null, id = "", now = new Date()} = {}) {
   kind = kind === "card" ? "card" : "bug";
   const known = new Set(REPORT_REASONS[kind].map(r => r[0]));
   const at = now.toISOString();
   return {
-    id: uuid(), kind,
+    id: id || uuid(), kind,
     reasons: [...new Set((Array.isArray(reasons) ? reasons : []).filter(r => known.has(r)))],
     note: String(note ?? "").trim().slice(0, NOTE_MAX),
     subject: cleanSubject(subject),
@@ -214,6 +214,9 @@ export const reportsAdapter = () => ({
 });
 // File a report: saved first (awaited), then marked for the next sync.
 export async function fileReport(report) { await putReport(report); markDirty("reports"); return report; }
+// A report Echo files itself, from the results (n2-doubt.js): it carries its own id, so it is filed once, on whichever
+// device notices first, and one already fixed, closed or withdrawn never comes back.
+export async function fileOnce(report) { return (await listReports()).some(r => r.id === report.id) ? null : fileReport(report); }
 // What ReportSheet needs for Your reports: the list and the two changes,
 // each saved (awaited) and marked for the next sync.
 export const reportHistory = Object.freeze({

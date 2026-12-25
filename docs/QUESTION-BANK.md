@@ -1,6 +1,6 @@
 # The question bank
 
-`n2-bank.json` holds short reading units, N5 to N1, each checked on its own.
+`n2-bank.json` holds short texts and talks (`kind: "listen"`), N5 to N1, each checked on its own.
 Whole papers written in one go kept the same faults (one paper's choices reused
 in the next, the right answer longer or wiser than the rest), so a unit is
 checked before anything is made of it. The tool is `tools/question-bank.mjs`;
@@ -35,13 +35,38 @@ word for word from the text. `also` holds other lines a blind reader accepted.
    with the text, leaving out guessed ones until each solver is at 35%.
 7. Give a sample to a native reader before any score is made of them.
 
+## Papers from units
+
+`node tools/bank-paper.mjs <units.json> <base-paper.json> <out>` makes a level paper:
+the units give every question asked on a text or a talk, the base paper the
+vocabulary, grammar and quick replies. Then `validate-level-set.mjs`,
+`paper-gate.mjs`, and `build-level-sets.mjs <out> --edition <new>`.
+
+The N1 papers were made in this order, and need no turning round:
+
+1. One writer writes the questions and four choices each with **no text at
+   all**: four things an author could equally have said.
+2. The right answer is rolled at random (`key`), spread evenly.
+3. Another writer gets the questions with their keys and writes the text that
+   makes that choice right and rules out the others, each by its own line.
+4. Two solvers without the texts, one reader with them per paper. The reader
+   copies **the wording** of the choice, not its number: of 30 disagreements in
+   the first run 27 were slips of the number. Look at every one all the same:
+   one of them was a wrong key.
+
+## Talks
+
+A listening unit is written like a script: one turn a line, each with its
+speaker (`男：`, `女：`, `女１：`). It is played by the device's voice.
+
 ## The limit
 
 On 25 Dec the first 66 units scored 79% and 71% without their texts. 45 were
 turned round; six went back to the original (awkward Japanese, or to keep the
 sensible choice right sometimes). The bank then scored 27% and 29%.
 
+The 35 talks score 33% and 36%, the three N1 papers 27% and 14–20%.
+
 Chance is 25%. What a good paper scores without its texts is not known here:
 measure it with the same solvers on the official papers you hold, and use that
-rate (`score --limit`). Until then the bank feeds Rule it out, which pays
-nothing, and no paper.
+rate (`score --limit`).

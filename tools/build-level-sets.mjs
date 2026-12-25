@@ -15,7 +15,7 @@ export const EDITION = "2026-11-r2";
 const read = p => JSON.parse(readFileSync(p, "utf8")), number = id => (id.includes("-mini-") ? 1000 : 0) + parseInt(id.split("-").at(-1));
 // plan(dir, root, asked) → {problems, writes: [[url, text]], indexes: [[url, text]]}; writes nothing.
 export function plan(dir, root, asked = "") {
-  const problems = [], writes = [], indexes = new Map();
+  const problems = [], writes = [], indexes = new Map(), drafts = new Set();
   for (const f of readdirSync(dir).filter(f => /^n[1345]-(set|mini)-\d+\.json$/.test(f)).sort()) {
     const set = read(dir + "/" + f), id = f.slice(0, -5), level = setLevel(id), home = new URL(level.toLowerCase() + "/", root);
     const found = set.id === id && set.level === level ? validateLevelSet(set) : ["file name, id and level disagree"];
@@ -24,11 +24,14 @@ export function plan(dir, root, asked = "") {
       const old = existsSync(new URL("index.json", home)) ? read(new URL("index.json", home)) : null;
       indexes.set(level, {home, old, index: {level, edition: asked || old?.edition || EDITION, ...(old?.practiceOnly ? {practiceOnly: true} : {}), sets: asked && old && asked !== old.edition ? {} : {...(old?.sets || {})}}});
     }
+    if (set.reviewStatus === "draft") drafts.add(level);
     const {index} = indexes.get(level), url = new URL(index.edition + "/" + f, home), text = JSON.stringify(set) + "\n";
     if (existsSync(url) && readFileSync(url, "utf8") !== text) problems.push(f + ": " + index.edition + " already has this set with other content; an edition never changes, use --edition <new name> with every set of the level");
     writes.push([url, text]); index.sets[set.id] = set.theme;
   }
   for (const [level, {old, index}] of indexes) {
+    // Practice only until a new edition arrives without a draft in it.
+    if (asked && asked !== old?.edition && !drafts.has(level)) delete index.practiceOnly;
     const lost = Object.keys(old?.sets || {}).filter(id => !Object.hasOwn(index.sets, id) && !(old.hidden || []).includes(id)); // a hidden paper stays in its old edition
     if (lost.length) problems.push(level + ": the new edition " + index.edition + " would drop " + lost.join(", ") + "; bring every set of the level");
     index.sets = Object.fromEntries(Object.entries(index.sets).sort((a, b) => number(a[0]) - number(b[0])));

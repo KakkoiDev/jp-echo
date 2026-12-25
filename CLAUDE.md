@@ -463,7 +463,7 @@ Before considering the change complete:
   `BOSS_LEVELS` is every rank, so `applyBoss` moves the rank freely; the boss
   of a rank is one of its own papers (`bossIds`, `bossSet` with the level's
   held-out sets), kept on the device by `keep(level)` when the rank is
-  loaded. A rank whose papers are not there (N1 until they are written) shows
+  loaded. A rank whose papers are not there shows
   kanji coverage and has no boss. Unreviewed level cards still pay no points,
   but their answers count toward the day and the 1,000 that open the boss.
 - **A recovery round is made of what the player has won (v294).** In a
@@ -1307,8 +1307,8 @@ Before considering the change complete:
   few prompts or closing lines), so `sameQuestions` (n2-forms.js) keeps a sitting
   on the edition before attached to its lines and misses. AI solvers with the
   texts agreed with every key; **no native reader has read the new choices**.
-  N1 1–3 are still 86–91% solvable without their texts (`paper-gate --closed`):
-  practice only, never a boss, until they are written again from the bank.
+  The N1 papers of that edition were 86–91% solvable without their texts; they
+  were written again from units (v388, below).
 - **Home shows four things (owner's design update, 25 Dec, v385; `test/modes.test.js`).**
   The run or boss card, To fix, the album, and Play with Menu under it, all on one
   375 × 667 screen. The league card is in Settings → Progression; the 14 days, the
@@ -1333,8 +1333,33 @@ Before considering the change complete:
   never saw the key. Every wrong choice names the line that rules it out (`traps`;
   `also` holds other lines a blind reader accepted). The first drafts scored 79% and
   71% without their texts; after 39 were given another right answer and a new text,
-  27% and 29% (chance 25%). Not read by a native: it feeds Rule it out, which pays
-  nothing, and no paper yet.
+  27% and 29% (chance 25%). Not read by a native. Since v388 it also holds 35 short
+  talks (`kind: "listen"`, every line `男：` or `女：`), 33% and 36% without them: Rule it
+  out plays one after each text, heard first, its script shown after (or from the start
+  on a device without a Japanese voice).
+- **N1's papers are made of units, and N1 has a boss (owner: "complete now", v388).**
+  `tools/bank-paper.mjs` puts checked reading and listening units
+  (`tools/content/bank-papers/`) into a paper, with the vocabulary, grammar and quick
+  replies of a base paper. N1 1–3, edition `2026-12-r3`, were made questions first: four
+  choices equally likely with no text, the right one rolled at random, then a text
+  written by someone else to make it right. Solvers without the texts score 27, 27, 27%
+  and 18, 20, 14% (it was 86–91%). A reader with the texts disagreed with 20 of 132 keys:
+  17 were slips of the number (a second reader copied the right wording), two were the
+  reader's error and **one key was wrong** (paper 1 #63, fixed): read every disagreement,
+  never put it down to the reader. `reviewStatus` is `ai-checked`: a boss, not a draft,
+  and never "native".
+  `build-level-sets.mjs` drops `practiceOnly` when a new edition holds no draft.
+- **Every N4, N3 and N1 word is met in a sentence (v388).** `examples/<edition>/n4.json`,
+  `n3.json`, `n1.json` (5,239, `tools/level-examples.mjs` builds and checks), fetched with
+  the rank's words and kept in the levels cache; an edition never changes, other sentences
+  mean another `EXAMPLES_EDITION`. AI-written, not read by a native.
+- **Results flag questions (v388, `n2-doubt.js`, `test/doubt.test.js`).** The same wrong
+  choice three times running, or five misses and never right by a player who gets half
+  of their cards right, files one report (`auto-…`, once a card) and rests the card a
+  week. After a finished N2 or level paper: the same sure wrong choice in two sittings, or
+  a text's questions all right in less time than it takes to skim it. It never changes a
+  score: a person decides. Real papers are not judged. State keys `qc` and `doubt`, merged
+  by `mergeLater`; Menu → Progress says how many.
 - **Cards after the audit (v386, `test/question-bank.test.js`).** Every N5 word has a
   sentence (`n5-sentences.json`, precached, `gamePool({sentences})`), so N5 words are
   met in one as N2's are; a deck's own sentence still comes first. A reading's wrong

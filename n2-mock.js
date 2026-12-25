@@ -4,9 +4,10 @@ import {access,currentAttempts,download,prefix,report,scored,n2Adapter} from "./
 import {startAutoSync,markDirty,gistSettings,syncState} from "./sync.js";
 import {LEVEL_EXAM,examOf as examRules,SKILLS,SKILL_JA,SECTIONS,PASS_TOTAL,SECTION_MIN,SECTION_MAX,estimate,sprintCheckpoint,nextExamDate,daysUntil,recallQueue,recallRecord,recallId,dailyGoal,coverage,localDay,todayPlan,measuredPace,capMinutes,DAY_MINUTES,EXAM_CHECKLIST,goalDates,formatMinutes,shortenPlan,maintenancePlan,resultsMonth,doneToday,markDone,scoreSeries,scoreCaption,examHeadLine,nextKicker,checkpointLine,mockTileState,historyKind,answering,resultPractice} from "./n2-study.js";
 import {mountTransport,setTransport,collapseRow,collapseChevronSvg,scoreChart,flagSvg,chevronLeftSvg,chevronRightSvg,replaySvg,planSteps,loadMeter,evidenceRow,pauseRing,openReportSheet,mountReportButtons} from "./components.js";
-import {screenSnapshot,REPORT_REASONS,createReport,fileReport,reportSyncLine,reportsAdapter,reportHistory,screenOf,appVersion,servingVersion,deviceInfo} from "./reports.js";
+import {screenSnapshot,REPORT_REASONS,createReport,fileReport,fileOnce,reportSyncLine,reportsAdapter,reportHistory,screenOf,appVersion,servingVersion,deviceInfo} from "./reports.js";
 import {poolKey,readPool,keepPool} from "./pool-cache.js";
 import {recognitionFactory} from "./speech.js";
+import {doubtAfter, paperDoubts, doubtNote, doubtReportId, addDoubt, doubted, doubtCount} from "./n2-doubt.js";
 import {FIRST_STEPS, firstSteps, gentleRound, cushioned, SAY_IT, sayCards, heardRight, mixAfter, mixPairs, mixRound, mixDone, MIX_DONE, ruleUnits, unitLines, rulesOut, onePlayCards} from "./n2-modes.js";
 import {speakOnce,speakAndWait,japaneseVoices,RadioPlayer,NoiseBed,voiceForSpeaker,spokenChunks} from "./speech.js";
 import {RADIO_DEFAULTS,RADIO_PHASE_COPY,clockAt,radioPhase,radioPlan,radioSteps} from "./radio.js";
@@ -121,6 +122,10 @@ const BAR_ICONS = {prev: chevronLeftSvg, next: chevronRightSvg, replay: replaySv
 for (const button of document.querySelectorAll("[data-icon]")) button.insertAdjacentHTML("afterbegin", BAR_ICONS[button.dataset.icon] || "");
 // Every play, pause, stop and start control is the Transport component (board 14): no screen draws its own.
 mountTransport();
+// Files what the results say about a question (n2-doubt.js), once, as a card report the maintainer reads with the others.
+async function fileDoubt(d, subject) {
+  try { await fileOnce(createReport({id: doubtReportId(d), kind: "card", reasons: [d.why === "unread" ? "other" : "answer"], note: doubtNote(d), subject, screen: screenOf(location, "From your results"), version: await appVersion(), device: deviceInfo()})); } catch {}
+}
 function show(id) { for (const s of ["hub", "recall", "check", "game", "day", "intro", "exam", "rest", "results"]) $(s).hidden = s !== id; document.body.dataset.view = id; }
 // Opened from Quick round, Day Radio and Evening recall wear the game's look
 // (the skin after the Quick round block in styles.css) and its chevron; nothing else changes.
@@ -1282,7 +1287,7 @@ async function game() {
   async function loadRank() {
     const {level, review} = rankLevels(rankOf(readGame())), wanted = [level, ...review];
     const pools = await Promise.all(wanted.map(async l => {
-      if (!levelPools.has(l)) { const inv = await gameLevels.inventory(l); if (inv) levelPools.set(l, await privateCards(gamePool({inventory: inv, level: l, review: levelReview, sentences: l === "N5" ? n5Sentences : null, kanjiReadings: kanjiTable}), l)); }
+      if (!levelPools.has(l)) { const [inv, own] = await Promise.all([gameLevels.inventory(l), l === "N5" ? n5Sentences : gameLevels.examples(l)]); if (inv) levelPools.set(l, await privateCards(gamePool({inventory: inv, level: l, review: levelReview, sentences: own, kanjiReadings: kanjiTable}), l)); }
       return levelPools.get(l) || null;
     }));
     missing = wanted.filter((_, i) => !pools[i]);
@@ -1956,6 +1961,9 @@ async function game() {
     paintLeague(lg);
     // The last boss by section (owner's backlog): where the points are, at a glance. Below its minimum, a section says so.
     const lastRun = [...(st.runs || [])].reverse().map(run => examOf(run)).find(e => e?.complete);
+    const doubts = doubtCount(st);
+    $("game-doubts").hidden = !doubts;
+    if (doubts) $("game-doubts").textContent = doubts + (doubts === 1 ? " question looks" : " questions look") + " faulty from your results. Echo reported " + (doubts === 1 ? "it" : "them") + "; see Your reports.";
     $("game-home-sections").hidden = !lastRun;
     if (lastRun) $("game-home-sections").textContent = "Last boss · " + lastRun.sections.map(s => (s.short || s.ja || s.label || s.name) + " " + s.scaled + "/" + (s.max ?? SECTION_MAX) + (s.ok === false ? " (under " + (s.min ?? SECTION_MIN) + ")" : "")).join(" · ");
     $("game-home-level").textContent = [!own ? rank + " needs a connection once: playing N2" : pool.every(q => q.practice) ? "practice, not scored yet" : ""].filter(Boolean).join(" · ");
@@ -2390,6 +2398,9 @@ async function game() {
     if (paperId && paperCache.has(paperId)) state = addMiniBack(state, miniTransfers({q, sets: [paperCache.get(paperId)], keys: bossKeys, pool: n2Pool, state}));
     // Which wrong word was picked (Mix-ups).
     if (outcome === "wrong") state = mixAfter(state, q, q.choices[i], {pool: wordPool()});
+    // What the results say about the question itself (n2-doubt.js): a card that looks faulty is reported and rests.
+    const doubt = doubtAfter(state, q, {outcome, picked: i >= 0 ? q.choices[i] : ""}); state = doubt.state;
+    if (doubt.why) { state = flagCard(state, q.id); fileDoubt({...doubt, id: q.id}, cardOf(q, q.choices[i])); }
     writeGame(state);
     // After a reload in the middle of a mini-boss its papers are not in memory: fetched, then added the same way.
     if (paperId && !paperCache.has(paperId) && themes[paperId]) json(setFile(paperId)).then(set => { paperCache.set(paperId, set); writeGame(addMiniBack(readGame(), miniTransfers({q, sets: [set], keys: bossKeys, pool: n2Pool, state: readGame()}))); }).catch(() => {});
@@ -2850,14 +2861,21 @@ async function game() {
       if (picked === unit.key) { tries++; picked = 0; paint("The text does not rule that one out. Try another choice."); return; }
       if (!rulesOut(unit, picked, t)) { tries++; paint("Not that line. Look for the one that says otherwise."); return; }
       out.add(picked); const why = unit.traps[picked].why; picked = 0;
-      if (sound()) sfx.right(out.size);
+      stopScript(); if (sound()) sfx.right(out.size);
       if (out.size < 3) { paint(why); return; }
       drillMark("read", unit.id); paint("");
       rows[unit.key - 1].dataset.state = "right"; lines.forEach(b => { if (b.textContent.includes(unit.keyLine.trim()) || unit.keyLine.includes(b.textContent.trim())) b.dataset.key = "true"; });
       $("game-drill-line").textContent = (tries ? "" : "No wrong taps. ") + unit.why;
       $("game-drill-acts").replaceChildren(drillButton("Home", home), drillButton("Next text", ruleOut, {main: true}));
     }
-    drillPaint({kind: unit.level + " · draft text", ask: unit.question, text: lines, choices: rows, line: "Pick a wrong choice, then tap the line that rules it out."});
+    const show = line => drillPaint({kind: unit.level + (unit.kind === "listen" ? " · draft talk" : " · draft text"), ask: unit.question, text: lines, choices: rows, line});
+    // A talk is heard first, with only the question and the choices to read; its script comes after, for the ruling out.
+    // No Japanese voice on the device: the script is there from the start.
+    if (unit.kind !== "listen" || !japaneseVoices("ja").length) { show("Pick a wrong choice, then tap the line that rules it out."); return; }
+    const script = () => { if (run !== drillRun) return; stopScript(); show("Pick a wrong choice, then tap the line that rules it out."); };
+    const hear = async () => { if (run !== drillRun) return; hearing(true); await playScript(unit.text.split("\n")); if (run === drillRun) hearing(false); };
+    const hearing = on => { $("game-drill-line").textContent = on ? "Listen for what rules each choice out." : "Heard. The script shows which line does it."; $("game-drill-acts").replaceChildren(...(on ? [] : [drillButton("Hear it again", hear)]), drillButton("Show the script", script, {main: !on})); };
+    drillPaint({kind: unit.level + " · draft talk", ask: unit.question, choices: unit.choices.map((t, i) => { const b = drillChoice(t, i, () => {}); b.disabled = true; return b; }), line: "Hear the talk first. The script comes after.", acts: [drillButton("Hear it", hear, {main: true})]});
   }
   $("game-rule-open").onclick = ruleOut;
 
@@ -3320,11 +3338,25 @@ async function exam() {
     entered = now;
   }
   const stopVoice = () => { if (native) stopScript(); };
+  // What this sitting says about the paper's questions. An official paper is never doubted, and its text never leaves in a report.
+  function doubtPaper() {
+    if (!native || adaptive || archivedView || paper.official || isOfficial(paper.book)) return;
+    access("attempts", "getAll").then(all => {
+      const earlier = all.filter(a => a.id !== state.id && a.book === state.book && a.phase === "results" && a.paper === state.paper);
+      let game = readGame(), found = false;
+      for (const d of paperDoubts({book: paper.id, questions, attempt: state, earlier})) {
+        const id = d.id, q = questions[d.index]; if (doubted(game, id)) continue;
+        game = addDoubt(game, id, d.why); found = true;
+        fileDoubt(d, {type: "n2-exam", id, text: q.prompt, extra: {view: "paper", mondai: q.mondai, choices: q.choices, answer: q.choices?.[q.key - 1], picked: d.picked || null, source: id, why: q.why || ""}});
+      }
+      if (found) writeGame(game);
+    }).catch(() => {});
+  }
   function finish() {
     stopVoice(); recordTime();
     if ($("grid-dialog").open) $("grid-dialog").close();
     state.phase = state.phase === "written" && written < questions.length ? "rest" : "results";
-    if (state.phase === "results") state.completedAt = new Date().toISOString();
+    if (state.phase === "results") { state.completedAt = new Date().toISOString(); doubtPaper(); }
     $("audio").pause(); $("real-audio").pause();
     persist(); render(); scrollTo(0, 0);
   }

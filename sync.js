@@ -15,6 +15,7 @@
 // tested in test/sync.test.js; the engine takes its fetch from gist-backup.js.
 import {GIST_API, QUIET_MS, MIN_INTERVAL_MS, parseGistId, readGistIndex, readGistFile, writeGistFiles, gistVersion} from "./gist-backup.js";
 import {mergeRead} from "./reading.js";
+import {mergeLater} from "./n2-doubt.js";
 
 export const FILES = Object.freeze({backup: "echo-backup.json", n2: "echo-n2.json", reports: "echo-reports.json"});
 const time = value => value ? Date.parse(value) || 0 : 0;
@@ -160,7 +161,7 @@ export function mergeGame(a, b) {
   // Texts read on the Reading page (reading.js): the later mark wins, text by text.
   const read = mergeRead(a.read, b.read);
   const bossDone = a.bossDone?.key && a.bossDone.key === b.bossDone?.key ? {key: a.bossDone.key, ids: {...a.bossDone.ids, ...b.bossDone.ids}} : newer.bossDone || older.bossDone;
-  return {...newer, ...(Object.keys(kj).length ? {kj} : {}), ...(Object.keys(gb).length ? {gb} : {}), ...(Object.keys(tried).length ? {tried, missed} : {}), ...(bossLog.length ? {bossLog} : {}), ...(bossDone ? {bossDone} : {}), ...(newer.miniBack || older.miniBack ? {miniBack: newer.miniBack || []} : {}), ...(Object.keys(flags).length ? {flags} : {}), ...(Object.keys(study).length ? {study} : {}), ...(Object.keys(read).length ? {read} : {}), ...(a.mix || b.mix ? {mix: mergeMix(a.mix, b.mix)} : {}), ...(old ? {rank: undefined} : ranked ? {rank: ranked.rank, rankAt: ranked.rankAt} : {}), ...(old || league ? {league} : {}), ...(runStart === undefined ? {} : {runStart}), ...(Object.keys(lv).length ? {lv, lvAt} : {}), ...(Object.keys(step).length ? {step} : {}), seen: maxMap(a.seen, b.seen), wins: maxMap(a.wins, b.wins), days, history,
+  return {...newer, ...(Object.keys(kj).length ? {kj} : {}), ...(Object.keys(gb).length ? {gb} : {}), ...(Object.keys(tried).length ? {tried, missed} : {}), ...(bossLog.length ? {bossLog} : {}), ...(bossDone ? {bossDone} : {}), ...(newer.miniBack || older.miniBack ? {miniBack: newer.miniBack || []} : {}), ...(Object.keys(flags).length ? {flags} : {}), ...(Object.keys(study).length ? {study} : {}), ...(Object.keys(read).length ? {read} : {}), ...(a.mix || b.mix ? {mix: mergeMix(a.mix, b.mix)} : {}), ...(a.qc || b.qc ? {qc: mergeLater(a.qc, b.qc)} : {}), ...(a.doubt || b.doubt ? {doubt: mergeLater(a.doubt, b.doubt)} : {}), ...(old ? {rank: undefined} : ranked ? {rank: ranked.rank, rankAt: ranked.rankAt} : {}), ...(old || league ? {league} : {}), ...(runStart === undefined ? {} : {runStart}), ...(Object.keys(lv).length ? {lv, lvAt} : {}), ...(Object.keys(step).length ? {step} : {}), seen: maxMap(a.seen, b.seen), wins: maxMap(a.wins, b.wins), days, history,
     runs: unionBy(a.runs, b.runs, r => r.at).slice(-200), best: Math.max(a.best || 0, b.best || 0),
     rounds: Math.max(a.rounds || 0, b.rounds || 0, history.length), answered: Math.max(a.answered || 0, b.answered || 0), total: Math.max(a.total || 0, b.total || 0)};
 }
