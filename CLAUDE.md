@@ -1341,7 +1341,7 @@ Before considering the change complete:
 - **N1's papers are made of units, and N1 has a boss (owner: "complete now", v388).**
   `tools/bank-paper.mjs` puts checked reading and listening units
   (`tools/content/bank-papers/`) into a paper, with the vocabulary, grammar and quick
-  replies of a base paper. N1 1–3, edition `2026-12-r3`, were made questions first: four
+  replies of a base paper. N1 1–3, edition `2026-12-r3` (now r4), were made questions first: four
   choices equally likely with no text, the right one rolled at random, then a text
   written by someone else to make it right. Solvers without the texts score 27, 27, 27%
   and 18, 20, 14% (it was 86–91%). A reader with the texts disagreed with 20 of 132 keys:
@@ -1366,15 +1366,28 @@ Before considering the change complete:
   texts get 82% of the real reading questions, so a high closed-book rate alone does
   not make a paper bad. Grammar stems were about half the real length from N3 up and match it
   since v390: compare quartiles, never means. Listening and 2012 are not measured.
-- **Echo's own grammar cards (v390, `tools/grammar-cards.mjs`, `test/grammar-cards.test.js`).**
+- **Reading texts at the real length (v391).** 250 texts of N2–N5; N3, N4 and N5 are edition
+  `2026-12-r5`, N2 `2026.12-r3`, N1 stays `2026-12-r4`. `EARLIER` (n2-forms.js) lists the
+  editions that asked the same questions: add the old one there with every new edition, or older
+  sittings lose their lines and misses.
+- **What a merge may not undo (v391, `test/audit-26-dec.test.js`).** The league bar carries
+  `bossAt`: the bar a boss moved last wins over a round another device played before it had
+  synced. `miniAt` and `readDay` take the later. A start-over still joins the other device's words,
+  texts read and flags (`keptParts`). A skip, a hold or a pass in focus keeps the points played
+  since the boss was taken (`spent`). A paper without listening shows no total and no verdict.
+- **Quick round's Home leads back to a paper left half-way (v391, `paperLeft`, n2-study.js):** the
+  newest full paper of the last two weeks, never a boss (its own card) nor a drill. Echo's
+  offline panel never shows in Quick round or its papers, and the no-voice panel not over
+  a paper's questions or results.
+- **Echo's own grammar cards (v390, edition `2026-12-g2` since v391: 40 wrong choices that also fitted, `tools/grammar-cards.mjs`, `test/grammar-cards.test.js`).**
   Two gap sentences for each point of N5, N4, N3 and N1 in `examples/<GRAMMAR_CARDS_EDITION>/`
   (an edition never changes), loaded with the level (`grammarPoints`) and asked by rounds,
   the Grammar deck and Progress. The owner's private points win where a device has them.
   Their three wrong choices are fixed (`fixedWrong`): another point's answer is often
   right too. Kansai points get no card. Written by AI, solved blind, a second answer
   looked for in each; no native reader yet.
-- **Turned texts (v390, `TURNED`, `asSat`).** 72 short N2 texts have another right answer
-  than before. An older sitting of such a question takes no line or card from the new
+- **Turned texts (v390, `TURNED`, `asSat`).** 72 N2 questions (and 5 of v391) have another right
+  answer than before, listed by the edition that turned them. An older sitting of such a question takes no line or card from the new
   text. Changing a key means adding the question there and a new edition of its paper.
 - **Progress says where you stand (v390, `n2-standing.js`, `test/standing.test.js`).** Known and
   met of the rank's words, kanji and grammar, right answers by kind (from 20 on, weakest

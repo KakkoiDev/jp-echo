@@ -21,7 +21,7 @@ test("the shipped sets: the templated N1 papers fail on structure, the others do
   const structure = ["recycled choices", "template", "copied sentences", "same questions", "announced answer", "broken text"];
   const failing = dir => { const sets = load(dir); return sets.filter(s => rules(gate(s, sets.filter(o => o !== s))).some(r => structure.includes(r))).map(s => s.id); };
   assert.deepEqual(failing("sets/n1/2026-12-practice-r1").sort(), ["n1-set-10", "n1-set-4", "n1-set-5", "n1-set-6", "n1-set-7", "n1-set-8", "n1-set-9"]);
-  for (const dir of ["sets/n5/2026-12-r4", "sets/n4/2026-12-r4", "sets/n3/2026-12-r4"]) assert.deepEqual(failing(dir), []);
+  for (const dir of ["sets/n5/2026-12-r5", "sets/n4/2026-12-r5", "sets/n3/2026-12-r5"]) assert.deepEqual(failing(dir), []);
 });
 test("closed book: the texts are left out and the score counts only questions that have one", () => {
   const set = {id: "a", questions: [q("一", ["あ", "い", "う", "え"], 2), {skill: "Vocabulary", context: "", prompt: "語", choices: ["1", "2", "3", "4"], key: 1}]};

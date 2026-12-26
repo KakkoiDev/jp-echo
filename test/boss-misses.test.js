@@ -13,7 +13,7 @@ const examples = examplesFromDecks(inventory, [read("../decks/n2-words.json"), r
 const set = read("../n2-sets/n2-set-2.json");
 const pool = gamePool({inventory, examples, sets: [set], sat: new Set([set.id])});
 const seeded = (n = 1) => () => { n = (n * 16807) % 2147483647; return n / 2147483647; };
-const line = i => set.questions[i].context.split("\n").map(l => l.replace(/^[男女][０-９0-9１２]?[：:]/, "")).find(l => l.length > 8 && l.length < 100);
+const line = i => set.questions[i].context.split(/\n|(?<=。)/).map(l => l.replace(/^[男女][０-９0-9１２]?[：:]/, "")).find(l => l.length > 8 && l.length < 100);
 const keyOf = i => ({lines: [line(i)], en: "The meaning of the deciding line", wrong: ["A first misreading of it", "A second misreading of it", "A third misreading of it"]});
 const keys = {"n2-set-2#60": keyOf(60), "n2-set-2#80": keyOf(80)};
 
@@ -276,8 +276,8 @@ test("a connective excerpt (no longer in rounds) keeps up to two sentences befor
     assert.ok(/^[A-Z][a-z]+: /.test(q.solution.why), q.id); assert.equal(q.solution.ja, q.answer + after);
   }
   // Shortening to one sentence was tried and taken back (owner, 27 Nov): less context makes a second connective fit.
-  const mata = all.find(q => q.id === "c:n2-set-2#66@286");
-  assert.equal(mata.sentence, "しかし、図書館の本は多くの人が共有する財産だ。一冊の本が汚れれば、次に読む人が迷惑する。（　）、古い資料の中には、一度傷むと二度と元に戻らないものもある。");
+  const mata = all.find(q => q.id === "c:n2-set-2#66@414");
+  assert.equal(mata.sentence, "一冊の本が汚れれば、次に読む人が迷惑する。気をつけていても、手が滑ることは誰にでもある。（　）、古い資料の中には、一度傷むと二度と元に戻らないものもある。");
   assert.equal(mata.solution.meaning, "also, in addition"); assert.equal(mata.solution.ja, "また、古い資料の中には、一度傷むと二度と元に戻らないものもある。");
   assert.ok(src("../n2-game.js").includes("(?:[^。」]*[。」]){1,2}"));
   assert.ok(src("../n2-mock.js").includes('if (q.kind === "connective" || q.kind === "link") line.textContent = q.solution?.why || "";'));

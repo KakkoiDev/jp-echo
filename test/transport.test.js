@@ -63,6 +63,6 @@ test("the map's passes: signs, one voice line, 24-hour times, no Echo panel in t
   assert.match(mock, /"Missed · " \+ \(n \+ 1\) \+ " of " \+ misses\.length \+ \(ended\?\.special \? " · what they test joins your rounds" : " · these come back next round"\)/, "said plainly (UX audit, 6 Dec)");
   assert.match(src("../radio.js"), /String\(d\.getHours\(\)\)\.padStart\(2, "0"\)/);
   assert.match(html, /id="game-set-bedtime-shown" aria-hidden="true">23:30<\/span><input class="qr-timefield" id="game-set-bedtime" type="time"/);
-  assert.match(mock, /skinned = params\.get\("from"\) === "game" \|\| params\.get\("boss"\) === "1";/);
+  assert.match(mock, /skinned = params\.get\("from"\) === "game" \|\| params\.get\("boss"\) === "1" \|\| params\.get\("from"\) === "papers" && /);
   assert.match(html, /role="tab" data-mode="listen" type="button">Listen<\/button>/, "one segment, no glyphs");
 });

@@ -1180,9 +1180,10 @@ export function rememberAnswer(state = {}, {q, outcome, points = 0, fast = false
   if (now_ !== was) { lv[q.id] = now_; if (now_ > was) lvAt[q.id] = now; }
   // A Sprint card's miss waits for the next Sprint (sprintBack), never a round that cannot ask it (audit, 29 Nov:
   // they filled the round's ten comeback places and a recovery round's last two).
-  const sprintCard = LONG_KINDS.has(q.kind) || q.kind === "sprint", asked = !String(q.id).match(/^(sp|rd|hr):/);
+  const sprintCard = LONG_KINDS.has(q.kind) || q.kind === "sprint", asked = !String(q.id).match(/^(sp|rd|hr|mx):/);
   const comeback = (state.comeback || []).filter(id => id !== q.id), sprintBack = (state.sprintBack || []).filter(id => id !== q.id);
-  // A passage of the Sprint or Today's reading is never asked twice, so its miss is not kept.
+  // A passage of the Sprint or Today's reading, and a mini-boss's question, is never asked twice, so its miss is not
+  // kept: it would only push cards that can come back out of the pile.
   if (outcome !== "right" && asked) (sprintCard ? sprintBack : comeback).push(q.id); // missed again: it comes back again
   // A boss's miss is done once its card is answered right (bossCards).
   const miniBack = outcome === "right" && state.miniBack?.includes(q.id) ? state.miniBack.filter(id => id !== q.id) : state.miniBack;
@@ -2119,7 +2120,7 @@ export function applyBoss(state = {}, {key, rank = rankOf(state), total, section
   // The league decides (owner, 6 Dec, n2-league.js): a pass promotes in auto and marks the level passed in focus; a
   // hold pays LP, a fail costs LP and may drop the tier once its protection is used. The rank follows the league.
   if (rank === rankOf(state)) {
-    const before = leagueOf(state, rank), {league, event} = leagueBoss(before, verdict, {open: levels.filter(hasBoss), now});
+    const before = leagueOf(state, rank), {league, event} = leagueBoss(before, verdict, {open: levels.filter(hasBoss), now, spent: (state.runs || []).some(r => r.at === key)});
     next = {...state, league};
     if (leagueLevel(league) !== rank) { next = setRank(next, leagueLevel(league), now); entry.to = leagueLevel(league); if (verdict === "skip" && event === "promoted") next.bossReady = true; }
     else if ((verdict === "up" || verdict === "skip") && before.mode === "auto" && aheadLevel(rank)) entry.waits = aheadLevel(rank);
@@ -2262,8 +2263,8 @@ export function takeBoss(state = {}, {set, attemptId = null, now = Date.now()}) 
 // its run is marked, never judged; the new run has been counting since the boss was taken.
 export function skipBoss(state = {}, {attemptId, now = Date.now()}) {
   const runs = (state.runs || []).map(r => r.attemptId && r.attemptId === attemptId ? {...r, skipped: new Date(now).toISOString()} : r);
-  // A skipped boss leaves the bar where taking it put it (leagueSpend): half of it to climb again.
-  return {...state, runs, runStart: state.runStart || null, bossReady: false, league: leagueSpend(leagueOf(state, rankOf(state)), now)};
+  // Taking the boss spent the bar (leagueSpend); skipping it takes nothing more, so the rounds played since still count.
+  return {...state, runs, runStart: state.runStart || null, bossReady: false};
 }
 // Runs, ranked by the merged score, each keeping its two parts for the
 // in-depth view. examOf(run) gives the finished boss sitting's estimate

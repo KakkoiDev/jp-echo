@@ -102,6 +102,14 @@ export function betterAttempt(a, b) {
 // The pairs of words taken for each other (n2-modes.js): pair by pair, the later change wins; a closed pair stays closed.
 export const mergeMix = (a = {}, b = {}) => { const out = {...a}; for (const [k, v] of Object.entries(b)) if (!out[k] || (v?.t || 0) > (out[k].t || 0)) out[k] = v; return out; };
 const byId = (list, pick) => { const out = new Map(); for (const x of list || []) if (x?.id) out.set(x.id, out.has(x.id) ? pick(out.get(x.id), x) : x); return out; };
+const maxMap = (x = {}, y = {}) => { const out = {...x}; for (const [k, v] of Object.entries(y || {})) if (!(k in out) || v > out[k]) out[k] = v; return out; };
+// The parts of a game that outlive a start-over (FRESH_KEEP, n2-game.js), from both devices. Your words: word by word,
+// the later change wins; a removal is a dated tombstone. Texts read on the Reading page: the later mark wins, text by text.
+function keptParts(a, b) {
+  const flags = maxMap(a.flags, b.flags), study = {...(a.study || {})}, read = mergeRead(a.read, b.read);
+  for (const [k, y] of Object.entries(b.study || {})) { const x = study[k]; if (!x || (y?.t || 0) > (x.t || 0)) study[k] = y; else if ((y?.t || 0) === (x.t || 0)) study[k] = {...x, right: Math.max(x.right || 0, y?.right || 0)}; }
+  return {...(Object.keys(flags).length ? {flags} : {}), ...(Object.keys(study).length ? {study} : {}), ...(Object.keys(read).length ? {read} : {})};
+}
 // Quick round progress from two devices. Rounds and runs are unions (by
 // time); per-question last-seen and wins keep the larger; the best score
 // keeps the larger; day totals keep each field's larger (one device per day
@@ -112,9 +120,9 @@ export function mergeGame(a, b) {
   if (!a || typeof a !== "object") return b && typeof b === "object" ? b : null;
   if (!b || typeof b !== "object") return a;
   // A start-over (freshStart, n2-game.js) wins whole: the save from before it is another game, never merged back.
-  if ((a.freshAt || "") !== (b.freshAt || "")) return (a.freshAt || "") > (b.freshAt || "") ? a : b;
+  // Only what a start-over keeps (your words, texts read, flags) still joins: a word added on the other device is not lost.
+  if ((a.freshAt || "") !== (b.freshAt || "")) { const [game, before] = (a.freshAt || "") > (b.freshAt || "") ? [a, b] : [b, a]; return {...game, ...keptParts(game, before)}; }
   const newer = time(b.updatedAt) > time(a.updatedAt) ? b : a, older = newer === a ? b : a;
-  const maxMap = (x = {}, y = {}) => { const out = {...x}; for (const [k, v] of Object.entries(y || {})) if (!(k in out) || v > out[k]) out[k] = v; return out; };
   const unionBy = (x = [], y = [], key) => [...new Map([...(x || []), ...(y || [])].map(r => [key(r), r])).values()].sort((p, q) => String(key(p)).localeCompare(String(key(q))));
   const days = {...(older.days || {})};
   for (const [day, d] of Object.entries(newer.days || {})) { const o = days[day] || {}; days[day] = Object.fromEntries([...new Set([...Object.keys(o), ...Object.keys(d)])].map(k => [k, Math.max(o[k] || 0, d[k] || 0)])); }
@@ -136,8 +144,9 @@ export function mergeGame(a, b) {
   const legacy = [a, b].find(g => !g.rank && g.answered), old = ranked && !ranked.rankAt ? legacy : null;
   // The league (n2-league.js): the save that moved it last wins, whole (tier, division, LP and mode move together), but
   // only among leagues at the rank set last: a boss beaten on the phone is not undone by a round the laptop played at
-  // the old level before it had synced (audit, 25 Dec).
-  const leagues = [a.league, b.league].filter(l => l?.tier).sort((p, q) => (q.t || 0) - (p.t || 0)), at = l => l.mode === "focus" ? l.focus : l.tier;
+  // the old level before it had synced (audit, 25 Dec). A bar a boss moved last (`bossAt`) wins the same way: its verdict
+  // is logged once, so a bar from before it would open the boss again for nothing (audit, 26 Dec).
+  const leagues = [a.league, b.league].filter(l => l?.tier).sort((p, q) => (q.bossAt || 0) - (p.bossAt || 0) || (q.t || 0) - (p.t || 0)), at = l => l.mode === "focus" ? l.focus : l.tier;
   const league = old ? old.league : ranked?.rankAt && leagues.find(l => at(l) === ranked.rank) || leagues[0];
   // The item record (tries, misses) grows on both; boss verdicts are kept once each.
   const tried = maxMap(a.tried, b.tried), missed = maxMap(a.missed, b.missed), bossLog = [...new Map([...(older.bossLog || []), ...(newer.bossLog || [])].map(r => [r.key, r])).values()].sort((p, q) => String(p.at).localeCompare(String(q.at))).slice(-200);
@@ -154,14 +163,11 @@ export function mergeGame(a, b) {
   };
   const kj = learningRecord(a.kj, b.kj), gb = learningRecord(a.gb, b.gb);
   // The boss's misses already answered right: both devices' while it is the same boss, else the newer boss's.
-  const flags = maxMap(a.flags, b.flags);
-  // Your words (n2-game.js addStudy): word by word, the later change wins; a removal is a dated tombstone.
-  const study = {...(a.study || {})};
-  for (const [k, y] of Object.entries(b.study || {})) { const x = study[k]; if (!x || (y?.t || 0) > (x.t || 0)) study[k] = y; else if ((y?.t || 0) === (x.t || 0)) study[k] = {...x, right: Math.max(x.right || 0, y?.right || 0)}; }
-  // Texts read on the Reading page (reading.js): the later mark wins, text by text.
-  const read = mergeRead(a.read, b.read);
+  const kept = keptParts(a, b);
   const bossDone = a.bossDone?.key && a.bossDone.key === b.bossDone?.key ? {key: a.bossDone.key, ids: {...a.bossDone.ids, ...b.bossDone.ids}} : newer.bossDone || older.bossDone;
-  return {...newer, ...(Object.keys(kj).length ? {kj} : {}), ...(Object.keys(gb).length ? {gb} : {}), ...(Object.keys(tried).length ? {tried, missed} : {}), ...(bossLog.length ? {bossLog} : {}), ...(bossDone ? {bossDone} : {}), ...(newer.miniBack || older.miniBack ? {miniBack: newer.miniBack || []} : {}), ...(Object.keys(flags).length ? {flags} : {}), ...(Object.keys(study).length ? {study} : {}), ...(Object.keys(read).length ? {read} : {}), ...(a.mix || b.mix ? {mix: mergeMix(a.mix, b.mix)} : {}), ...(a.qc || b.qc ? {qc: mergeLater(a.qc, b.qc)} : {}), ...(a.doubt || b.doubt ? {doubt: mergeLater(a.doubt, b.doubt)} : {}), ...(old ? {rank: undefined} : ranked ? {rank: ranked.rank, rankAt: ranked.rankAt} : {}), ...(old || league ? {league} : {}), ...(runStart === undefined ? {} : {runStart}), ...(Object.keys(lv).length ? {lv, lvAt} : {}), ...(Object.keys(step).length ? {step} : {}), seen: maxMap(a.seen, b.seen), wins: maxMap(a.wins, b.wins), days, history,
+  return {...newer, ...(Object.keys(kj).length ? {kj} : {}), ...(Object.keys(gb).length ? {gb} : {}), ...(Object.keys(tried).length ? {tried, missed} : {}), ...(bossLog.length ? {bossLog} : {}), ...(bossDone ? {bossDone} : {}), ...(newer.miniBack || older.miniBack ? {miniBack: newer.miniBack || []} : {}), ...kept, ...(a.mix || b.mix ? {mix: mergeMix(a.mix, b.mix)} : {}), ...(a.qc || b.qc ? {qc: mergeLater(a.qc, b.qc)} : {}), ...(a.doubt || b.doubt ? {doubt: mergeLater(a.doubt, b.doubt)} : {}), ...(old ? {rank: undefined} : ranked ? {rank: ranked.rank, rankAt: ranked.rankAt} : {}), ...(old || league ? {league} : {}), ...(runStart === undefined ? {} : {runStart}), ...(Object.keys(lv).length ? {lv, lvAt} : {}), ...(Object.keys(step).length ? {step} : {}), seen: maxMap(a.seen, b.seen), wins: maxMap(a.wins, b.wins), days, history,
+    // A mini-boss sat or Today's reading done on either device is done.
+    ...(a.miniAt || b.miniAt ? {miniAt: Math.max(a.miniAt || 0, b.miniAt || 0)} : {}), ...(a.readDay || b.readDay ? {readDay: [a.readDay || "", b.readDay || ""].sort()[1]} : {}),
     runs: unionBy(a.runs, b.runs, r => r.at).slice(-200), best: Math.max(a.best || 0, b.best || 0),
     rounds: Math.max(a.rounds || 0, b.rounds || 0, history.length), answered: Math.max(a.answered || 0, b.answered || 0), total: Math.max(a.total || 0, b.total || 0)};
 }

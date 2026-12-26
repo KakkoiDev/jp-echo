@@ -31,7 +31,7 @@ export function leagueOf(state = {}, rank = "N5") {
   if (l && TIERS.includes(l.tier)) {
     const k = l.u === LEAGUE.unit ? 1 : LEAGUE.scale, climb = l.climb && TIERS.includes(l.climb.tier) ? {...l.climb, lp: (Number(l.climb.lp) || 0) * k} : null;
     return {mode: MODES.includes(l.mode) ? l.mode : "auto", focus: TIERS.includes(l.focus) ? l.focus : l.tier, tier: l.tier,
-      div: Math.min(3, Math.max(0, l.div | 0)), lp: Math.min(LEAGUE.lp, Math.max(0, (Number(l.lp) || 0) * k)), shield: l.shield | 0, passed: l.passed || {}, t: l.t || 0, u: LEAGUE.unit,
+      div: Math.min(3, Math.max(0, l.div | 0)), lp: Math.min(LEAGUE.lp, Math.max(0, (Number(l.lp) || 0) * k)), shield: l.shield | 0, passed: l.passed || {}, t: l.t || 0, u: LEAGUE.unit, ...(l.bossAt ? {bossAt: l.bossAt} : {}),
       ...(climb ? {climb} : {})};
   }
   return {mode: "auto", focus: clampTier(rank), tier: clampTier(rank), div: 0, lp: 0, shield: 0, passed: {}, t: 0, u: LEAGUE.unit};
@@ -71,19 +71,25 @@ export function atProgress(l, progress, now = Date.now()) {
 export const bossOpen = l => leagueProgress(l) >= LEAGUE_SPAN;
 // Taking the boss spends the bar at once (to LEAGUE.boss.after.skipped), so it cannot open again before its verdict,
 // and a boss begun then skipped from Home leaves it there; the verdict then promotes, keeps it (hold, passed) or
-// empties it (fail).
-export const leagueSpend = (l, now = Date.now()) => atProgress(l, LEAGUE.boss.after.skipped, now);
+// empties it (fail). `bossAt`: when a boss last moved this bar, so a merge keeps it (mergeGame, sync.js).
+export const leagueSpend = (l, now = Date.now()) => ({...atProgress(l, LEAGUE.boss.after.skipped, now), bossAt: now});
 // A boss verdict (bossVerdict: "up", "skip", "hold", "fail"). In auto a pass promotes to the next tier's Division IV
 // (with LP on a skip); in focus it marks the level passed and pays LP. `open`: the levels whose boss exists on this
-// device, so nobody is promoted onto a level with no paper.
-export function leagueBoss(l, verdict, {open = TIERS, now = Date.now()} = {}) {
+// device, so nobody is promoted onto a level with no paper. `spent`: taking this boss already spent the bar, so a hold
+// or a pass in focus leaves it, with the points of the rounds played since.
+export function leagueBoss(l, verdict, {open = TIERS, now = Date.now(), spent = false} = {}) {
+  const {league, ...rest} = bossMove(l, verdict, open, now, spent);
+  return {league: rest.event ? {...league, bossAt: now} : league, ...rest};
+}
+function bossMove(l, verdict, open, now, spent) {
+  if (verdict === "hold" && spent) return {league: {...l, t: now}, event: verdict, delta: 0};
   if (verdict === "fail" || verdict === "hold") return {league: atProgress(l, LEAGUE.boss.after[verdict], now), event: verdict, delta: 0};
   if (verdict !== "up" && verdict !== "skip") return {league: l, event: "", delta: 0};
   const level = leagueLevel(l), passed = {...l.passed, [level]: new Date(now).toISOString()};
   const next = TIERS[TIERS.indexOf(l.tier) + 1];
   if (l.mode === "auto" && next && open.includes(next))
     return {league: {...l, passed, tier: next, div: 0, lp: verdict === "skip" ? LEAGUE.boss.skip : 0, shield: 0, t: now}, event: "promoted", delta: 0};
-  return {league: atProgress({...l, passed}, LEAGUE.boss.after.passed, now), event: "passed", delta: 0};
+  return {league: spent ? {...l, passed, t: now} : atProgress({...l, passed}, LEAGUE.boss.after.passed, now), event: "passed", delta: 0};
 }
 // Settings: the mode and the focused level. Focus keeps the climb aside (`climb`: tier, division, LP) and plays the
 // chosen level from its own place (its division if the climb stood there, else Division IV); back to auto, the climb

@@ -23,7 +23,7 @@ export const FETCHED_LEVELS = Object.freeze(LEVELS.filter(level => level !== "N2
 export const EXAMPLES_EDITION = "2026-12-r1", EXAMPLE_LEVELS = Object.freeze(["N4", "N3", "N1"]);
 // Two gap sentences for each grammar point of a level, written for Echo (tools/grammar-cards.mjs): {points: {id: [[sentence
 // with （　）, answer, English, [[wrong choice, why], ×3]], …]}} in examples/<edition>/n5.json … An edition never changes.
-export const GRAMMAR_CARDS_EDITION = "2026-12-g1";
+export const GRAMMAR_CARDS_EDITION = "2026-12-g2";
 export const levelFile = level => String(level).toLowerCase() + ".json";
 
 // The build's half: one level's inventory from Echo's own catalogues.

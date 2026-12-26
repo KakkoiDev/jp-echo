@@ -37,9 +37,10 @@ labelled (Echo's: one paper a level).
   the limit. Rewording the wrong choices of 188 questions did not help (170 still
   guessed), so that was dropped. What worked: 72 short texts were *turned*: a random
   other choice made right, and the text written again to prove it (`TURNED` in
-  `n2-forms.js`). The solver guesses 78% now (the real N2 paper: 76%); sets 22,
-  20 and 24 are still at 90%, 86% and 86%. In a turned text the expected answer is wrong, so
-  no paper has more than four of them: more would only teach the opposite guess.
+  `n2-forms.js`). The solver guesses 78% now (the real N2 paper: 76%); sets 20,
+  22 and 24 were still at 86–90%, so five more were turned in v391: 81%, 76% and 81%
+  (a second solver; the last of the five by its own answer). In a turned text the expected answer is wrong, so
+  a paper has about four of them, never most: more would only teach the opposite guess.
 
 ## Size
 
@@ -54,12 +55,12 @@ needs the private transcriptions). Stems for the first three rows, texts after.
 | 文の組み立て | 21 / 19 | 29 / 27 | 34 / 32 | 35 / 34 | 45 / 41 |
 | … a quarter · half · three quarters | 14·14·20 / 14·17·20 | 17·21·25 / 18·21·28 | 23·30·40 / 21·28·39 | 30·37·38 / 27·32·41 | 38·44·58 / 36·45·48 |
 | 文章の文法 | 319 / 267 | 296 / 361 | 447 / 401 | 479 / 453 | 499 / 571 |
-| 内容理解（短文） | 98 / 123 | 105 / 164 | 185 / 157 | 238 / 196 | 260 / 257 |
-| 内容理解（中文） | 293 / 285 | 525 / 408 | 380 / 339 | 697 / 482 | 681 / 607 |
-| 内容理解（長文） |  |  | 655 / 546 |  | 1128 / 1116 |
-| 統合理解 |  |  |  | 577 / 435 | 639 / 659 |
+| 内容理解（短文） | 98 / 123 | 105 / 164 | 185 / 157 | 238 / 233 | 260 / 257 |
+| 内容理解（中文） | 293 / 285 | 525 / 512 | 380 / 366 | 697 / 686 | 681 / 607 |
+| 内容理解（長文） |  |  | 655 / 640 |  | 1128 / 1116 |
+| 統合理解 |  |  |  | 577 / 596 | 639 / 659 |
 | 主張理解（長文） |  |  |  | 774 / 843 | 1259 / 1089 |
-| 情報検索 | 234 / 178 | 408 / 339 | 562 / 375 | 542 / 418 | 630 / 646 |
+| 情報検索 | 234 / 231 | 408 / 405 | 562 / 565 | 542 / 553 | 630 / 646 |
 | kanji in reading texts, % | 21 / 20 | 30 / 28 | 29 / 29 | 26 / 33 | 30 / 31 |
 | … of them on the lists up to the level, % | 97 / 100 | 98 / 99 | 100 / 100 | 99 / 99 | 100 / 99 |
 | right answer is the longest choice, % | 0 / 34 | 40 / 33 | 44 / 9 | 24 / 10 | 8 / 13 |
@@ -69,7 +70,9 @@ needs the private transcriptions). Stems for the first three rows, texts after.
   up. At N5 and N4 the first note here was wrong: it compared means, which a few long
   dialogues pull up. The typical blank there was already the right length; the
   ordering questions and the long dialogues were short.
-- N1's reading is the right size. N2's middle texts (482 for 697) and N3's
-  notices are short.
+- **Reading has the real size since v391:** 250 texts of N2, N3, N4 and N5 written again
+  longer (N2's middle texts were 482 characters for 697), same questions and keys but
+  five. A reader answered all 511 questions from the new texts: 510 agree with the key,
+  the other was the reader's slip. No native reader has read them.
 - Kanji and vocabulary range match the level everywhere except N2, whose texts
   hold more kanji than the real one.

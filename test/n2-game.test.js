@@ -855,7 +855,7 @@ test("the boss moves the rank: up on a pass with margin, down on the second fail
 test("where both levels have a boss the rank moves, and a skip opens the next boss at once", () => {
   // N1 ⇄ N2 would move if N1 had mocks; the rule is checked on the pieces that decide it.
   const src_ = src("../n2-game.js");
-  assert.match(src_, /leagueBoss\(before, verdict, \{open: levels\.filter\(hasBoss\), now\}\)/);
+  assert.match(src_, /leagueBoss\(before, verdict, \{open: levels\.filter\(hasBoss\), now, spent: /);
   assert.match(src_, /if \(verdict === "skip" && event === "promoted"\) next\.bossReady = true;/);
   assert.deepEqual(bossProgress({bossReady: true, answered: 3}), {done: BOSS_AT, of: BOSS_AT, left: 0, open: true});
   const taken = takeBoss({bossReady: true, rank: "N2", answered: 3, total: 10}, {set: "n2-set-6", now: Date.parse("2026-11-27T11:00:00Z")});

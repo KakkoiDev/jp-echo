@@ -540,3 +540,14 @@ export function goalDates(goal = null, now = new Date()) {
   return {exam, firstPass, custom: !!custom, set: !!goal};
 }
 export const formatMinutes = m => { m = Math.max(0, Math.round(m)); const h = Math.floor(m / 60), r = m % 60; return h ? h + " h" + (r ? " " + r + " min" : "") : r + " min"; };
+// The full paper last left half-way (never a boss, which Home resumes on its card, nor a made practice paper), for
+// Home's row: its name and what its clock says. Two weeks on, it is no longer news.
+export function paperLeft(attempts = [], papers = [], now = Date.now()) {
+  const paperOf = x => papers.find(p => p.id === (x.paper || x.book));
+  const a = attempts.filter(x => ["written", "rest", "listening"].includes(x.phase) && !x.boss && !String(x.book || "").startsWith("adaptive-") && now - Date.parse(x.startedAt || 0) < 14 * 864e5 && !paperOf(x)?.drill)
+    .sort((x, y) => String(y.startedAt).localeCompare(String(x.startedAt)))[0];
+  if (!a) return null;
+  const paper = paperOf(a), level = paper?.level || "N2", minutes = Math.ceil((a.deadline - now) / 60000);
+  return {book: a.book, name: paper?.official ? "Resume " + paper.title : "Resume " + level + " paper " + String(a.book).split("-").pop().padStart(2, "0"),
+    line: a.pausedAt ? "paused · your answers are kept" : a.phase === "rest" ? "on its break · listening is next" : minutes > 0 ? "its clock is running · " + minutes + " min left" : "its time is up · open it to go on"};
+}

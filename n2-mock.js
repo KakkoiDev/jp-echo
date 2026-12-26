@@ -2,7 +2,7 @@ import {dateKey, parseGoalDate, firstPassEnd, goalKey, readGoal, writeGoal, shor
 import {bookIds,bookName,EDITION,SETS_EDITION,editionOf, sameQuestions, asSat,form,realisticRows,realisticPaperId,setFile,instructionFor,instructionEn,solutionOf,whyReadings,listeningShape,listeningScript} from "./n2-forms.js";
 import {access,currentAttempts,download,prefix,report,scored,n2Adapter} from "./n2-progress.js";
 import {startAutoSync,markDirty,gistSettings,syncState} from "./sync.js";
-import {LEVEL_EXAM,examOf as examRules,SKILLS,SKILL_JA,SECTIONS,PASS_TOTAL,SECTION_MIN,SECTION_MAX,estimate,sprintCheckpoint,nextExamDate,daysUntil,recallQueue,recallRecord,recallId,dailyGoal,coverage,localDay,todayPlan,measuredPace,capMinutes,DAY_MINUTES,EXAM_CHECKLIST,goalDates,formatMinutes,shortenPlan,maintenancePlan,resultsMonth,doneToday,markDone,scoreSeries,scoreCaption,examHeadLine,nextKicker,checkpointLine,mockTileState,historyKind,answering,resultPractice} from "./n2-study.js";
+import {paperLeft,LEVEL_EXAM,examOf as examRules,SKILLS,SKILL_JA,SECTIONS,PASS_TOTAL,SECTION_MIN,SECTION_MAX,estimate,sprintCheckpoint,nextExamDate,daysUntil,recallQueue,recallRecord,recallId,dailyGoal,coverage,localDay,todayPlan,measuredPace,capMinutes,DAY_MINUTES,EXAM_CHECKLIST,goalDates,formatMinutes,shortenPlan,maintenancePlan,resultsMonth,doneToday,markDone,scoreSeries,scoreCaption,examHeadLine,nextKicker,checkpointLine,mockTileState,historyKind,answering,resultPractice} from "./n2-study.js";
 import {mountTransport,setTransport,collapseRow,collapseChevronSvg,scoreChart,flagSvg,chevronLeftSvg,chevronRightSvg,replaySvg,planSteps,loadMeter,evidenceRow,pauseRing,openReportSheet,mountReportButtons} from "./components.js";
 import {screenSnapshot,REPORT_REASONS,createReport,fileReport,fileOnce,reportSyncLine,reportsAdapter,reportHistory,screenOf,appVersion,servingVersion,deviceInfo} from "./reports.js";
 import {poolKey,readPool,keepPool} from "./pool-cache.js";
@@ -85,6 +85,8 @@ async function reachable() {
 function offlineNotice() {
   clearTimeout(offlineTimer);
   if (navigator.onLine !== false) { offlineDismissed = false; setNotice("offline", null); return; }
+  // Quick round and its papers work without a connection: the panel would only push the round down (audit, 26 Dec).
+  if (params.get("view") === "game" || ["game", "papers"].includes(params.get("from")) || params.get("boss") === "1") return;
   offlineTimer = setTimeout(async () => {
     if (navigator.onLine !== false || offlineDismissed) return;
     // Phones report offline when they are not (report 8907ffd7): ask the
@@ -100,7 +102,7 @@ function offlineNotice() {
 function voiceCheck() {
   if (!window.speechSynthesis) return;
   // In Quick round the game shows its own one-line notice on Home (board 12 · D), never Echo's panel.
-  const draw = () => { const none = !japaneseVoices("ja").length, inGame = params.get("view") === "game", skinned = params.get("from") === "game" || params.get("boss") === "1"; $("game-notice").hidden = !(none && inGame); setNotice("voice", !none || inGame || skinned ? null : el("div", {class: "notice"},
+  const draw = () => { const none = !japaneseVoices("ja").length, inGame = params.get("view") === "game", skinned = params.get("from") === "game" || params.get("boss") === "1" || params.get("from") === "papers" && (!$("exam").hidden || !$("results").hidden); $("game-notice").hidden = !(none && inGame); setNotice("voice", !none || inGame || skinned ? null : el("div", {class: "notice"},
     el("p", {text: "No Japanese voice on this device. Day Radio, listening checks and Echo’s own listening papers need one to speak."}),
     el("p", {class: "hint", text: "Add a Japanese voice in your phone’s settings, or choose another voice in Settings. The official sample papers still play: they are recordings."}),
     el("div", {class: "notice-actions"}, el("a", {class: "button outline", href: "./settings", text: "Open Settings → Voice"})))); };
@@ -127,7 +129,7 @@ mountTransport();
 async function fileDoubt(d, subject) {
   try { await fileOnce(createReport({id: doubtReportId(d), kind: "card", reasons: [d.why === "unread" ? "other" : "answer"], note: doubtNote(d), subject, screen: screenOf(location, "From your results"), version: await appVersion(), device: deviceInfo()})); } catch {}
 }
-function show(id) { for (const s of ["hub", "recall", "check", "game", "day", "intro", "exam", "rest", "results"]) $(s).hidden = s !== id; document.body.dataset.view = id; }
+function show(id) { for (const s of ["hub", "recall", "check", "game", "day", "intro", "exam", "rest", "results"]) $(s).hidden = s !== id; document.body.dataset.view = id; if (params.get("from") === "papers" && (id === "exam" || id === "results")) setNotice("voice", null); }
 // Opened from Quick round, Day Radio and Evening recall wear the game's look
 // (the skin after the Quick round block in styles.css) and its chevron; nothing else changes.
 const FROM_GAME = params.get("from") === "game";
@@ -539,7 +541,8 @@ async function hub() {
     ...attempts.filter(a => a.phase === "results").map(a => {
       const p = papers.get(a.paper || a.book), kind = historyKind(a.book, p), when = dateLabel(a.completedAt || a.startedAt);
       if (!p) return {kind, at: a.completedAt || a.startedAt || "", node: row({glyph: GLYPH[kind], title: knownTitle(a.book) + " · can't be opened", line: when + " · its paper edition is missing on this device", chip: {text: "Can't open", kind: "muted"}, onclick: () => warn("This attempt's paper is missing on this device, so it can't be opened.")})};
-      const e = kind === "exam" ? estimate(p, a) : null;
+      // A paper without its listening has no total and no verdict (a real paper opened from a file).
+      const whole = kind === "exam" ? estimate(p, a) : null, e = whole?.complete ? whole : null;
       const right = p.questions.filter(q => a.answers[q.index] === q.key).length;
       return {kind, at: a.completedAt || "", node: row({glyph: GLYPH[kind], title: kind === "exam" && p.title ? "Mock " + p.title : p.title || knownTitle(a.book), line: when + " · " + (e ? e.total + " of 180 estimated" : right + " of " + p.questions.length),
         href: "?book=" + a.book + "&attempt=" + encodeURIComponent(a.id), chip: e ? (e.pass ? {text: "Over", kind: "over"} : {text: "Below", kind: "below"}) : null})};
@@ -1502,7 +1505,7 @@ async function game() {
     const counts = readingCounts(), total = Object.values(counts).reduce((a, b) => a + b, 0);
     $("game-shelf-open").hidden = false;
     const lv = rankOf(readGame()), have = counts[lv] || 0;
-    $("game-shelf-count").textContent = total ? lv + " · " + have : "Sync needed";
+    $("game-shelf-count").textContent = total ? lv + " · " + have : gistSettings().token ? "Sync needed" : "none yet";
   }
   async function readingPanel(level = readingLevel || rankOf(readGame())) {
     const request = ++readingRequest;
@@ -1522,7 +1525,7 @@ async function game() {
   function paintReading() {
     const st = readGame(), {fresh, read} = readingShelf(readingList, st), shown = readingTab === "new" ? fresh : read;
     $("game-shelf-new-n").textContent = String(fresh.length); $("game-shelf-read-n").textContent = String(read.length);
-    $("game-shelf-lead").textContent = readingLoading ? "Loading " + readingLevel + " texts…" : !readingList.length ? "No " + readingLevel + " texts on this device yet. Open Menu → Settings → Sync now. If progress sync fails, replace the token in Echo Settings → Backup; private texts may still be available."
+    $("game-shelf-lead").textContent = readingLoading ? "Loading " + readingLevel + " texts…" : !readingList.length ? "No " + readingLevel + " texts on this device yet. " + (gistSettings().token ? "Open Menu → Settings → Sync now. If progress sync fails, replace the token in Echo Settings → Backup; private texts may still be available." : "They come with your private backup: connect it in Echo Settings → Backup, then Menu → Settings → Sync now.")
       : readingTab === "new" ? (fresh.length ? readingLevel + " texts you have not read, shortest first. Tap one to read it; tap a word for its ?." : "Every " + readingLevel + " text is read. Read again from Read, or try the next level.")
       : (read.length ? "What you have read, the latest first. ↺ puts a text back in New." : "Nothing read yet at " + readingLevel + ".");
     $("game-shelf-list").replaceChildren(...shown.map(t => {
@@ -1928,6 +1931,9 @@ async function game() {
     const pile = fixPile(st), fromBoss = pile.filter(q => q.from === "boss").length;
     // Home's two rows: what waits to be fixed, and the album. A boss, open or just beaten, stands alone.
     $("game-fix").hidden = !pile.length; $("game-homerows").hidden = open || rest;
+    // A full paper left half-way keeps its clock running, so Home says so and leads back to it (audit, 26 Dec).
+    const sat = paperLeft(data.attempts, data.papers); $("game-paper").hidden = !sat;
+    if (sat) { $("game-paper").href = "?book=" + encodeURIComponent(sat.book) + "&from=papers"; $("game-paper-name").textContent = sat.name; $("game-paper-line").textContent = sat.line; }
     const seenKanji = kanjiCoverage(albumOrder(), st); $("game-album-line").textContent = seenKanji.met.toLocaleString() + " of " + seenKanji.items.toLocaleString() + " kanji met · " + seenKanji.known.toLocaleString() + " known";
     $("game-fix-count").textContent = String(pile.length);
     $("game-fix-line").textContent = pile.every(fixWaits) ? "for your next mini-boss" : pile.length === 1 ? "it comes back in your rounds" : "they come back in your rounds";
@@ -3341,6 +3347,7 @@ async function exam() {
     for (const a of document.querySelectorAll('#rest a.button.quiet')) { a.href = "?view=game"; a.textContent = "Later · back to Quick round"; }
   }
   if (!state.boss && params.get("from") === "papers") {
+    for (const a of document.querySelectorAll("#rest a.button.quiet")) a.textContent = "Later · back to Quick round";
     for (const a of document.querySelectorAll("#intro .tool-head a.icon-button, #exam .n2-exam-head a.icon-button, #results .tool-head a.icon-button")) a.href = "?view=game";
     $("result-next").href = "?view=game"; $("result-next").textContent = "Back to Quick round";
     for (const a of document.querySelectorAll("#rest a.button.quiet")) a.href = "?view=game";
