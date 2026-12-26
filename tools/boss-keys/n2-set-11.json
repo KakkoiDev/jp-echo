@@ -156,7 +156,7 @@
  },
  "74": {
   "lines": [
-   "では、診断の前に、こちらの番号で問診票をインターネットで入力しておいてください。"
+   "では、健診の前に、こちらの番号で問診票をインターネットで入力しておいてください。"
   ],
   "en": "Fill in the medical questionnaire online with this number before the exam.",
   "solved": true

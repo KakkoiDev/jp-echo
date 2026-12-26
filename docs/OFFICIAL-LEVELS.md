@@ -91,11 +91,11 @@ Listening: characters of the talk, turns, characters of a choice.
 
 | | N5 | N4 | N3 | N2 | N1 |
 |---|---|---|---|---|---|
-| 課題理解 | 107 / 126 | 158 / 186 | 232 / 214 | 315 / 279 | 371 / 382 |
-| 課題理解, turns | 4.6 / 5.5 | 5.8 / 6.8 | 7.1 / 7.8 | 9.1 / 8.7 | 10.3 / 10.3 |
+| 課題理解 | 107 / 126 | 158 / 186 | 232 / 214 | 315 / 337 | 371 / 382 |
+| 課題理解, turns | 4.6 / 5.5 | 5.8 / 6.8 | 7.1 / 7.8 | 9.1 / 9.9 | 10.3 / 10.3 |
 | 課題理解, a choice | 5 / 7 | 5 / 9 | 7 / 10 | 11 / 12 | 11 / 14 |
-| ポイント理解 | 115 / 115 | 164 / 163 | 237 / 182 | 295 / 217 | 321 / 373 |
-| ポイント理解, turns | 4.6 / 4.9 | 5.3 / 6.3 | 6.1 / 6.9 | 7.2 / 6.5 | 5.3 / 8.2 |
+| ポイント理解 | 115 / 115 | 164 / 163 | 237 / 230 | 295 / 312 | 321 / 373 |
+| ポイント理解, turns | 4.6 / 4.9 | 5.3 / 6.3 | 6.1 / 7.9 | 7.2 / 8.8 | 5.3 / 8.2 |
 | ポイント理解, a choice | 5 / 6 | 9 / 9 | 12 / 9 | 12 / 16 | 14 / 18 |
 | 概要理解 |  |  | 188 / 200 | 233 / 229 | 254 / 370 |
 | 概要理解, turns |  |  | 3.3 / 4.3 | 3.6 / 3.4 | 1.1 / 1.4 |
@@ -112,7 +112,12 @@ Listening: characters of the talk, turns, characters of a choice.
   same points and keys). Compare quartiles: a few long dialogues pull a mean up.
 - **Reading has the real size since v391** (250 texts of N2–N5 written again longer).
   Still short: 文章の文法 at N3–N1, N3's short texts and N2's notices.
-- **Listening:** N2's 問題1 and 2 and N3's 問題2 were the short ones. The real choices are
-  about a third shorter than Echo's, 発話表現's situations half as long, and N1's 概要理解 shorter.
+- **Listening has the real length since v393:** 247 talks of N2's 問題1 and 2 (they were 279 and
+  217 characters) and N3's 問題2 (182) written again longer, same questions and keys. Readers who
+  had not seen the keys answered all 247 as the key does; they named 32 faults of wording, all
+  dealt with. No native reader has read them.
+  Still different: the real choices are about a third shorter than Echo's, 発話表現's situations
+  half as long, N1's 概要理解 shorter, and in Echo the right answer's words are heard in the talk a
+  little more often than the wrong ones' (in the real exam, less often).
 - Kanji and vocabulary range match the level everywhere except N2, whose texts
   hold more kanji than the real one.

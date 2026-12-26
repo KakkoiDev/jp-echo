@@ -90,7 +90,7 @@ test("the papers' sentences have their English, shown in the review of a paper's
 });
 
 test("a paper revised on its own has its own edition; the others keep theirs and their sittings", () => {
-  assert.equal(editionOf("n2-set-99"), SETS_EDITION); assert.equal(realisticPaperId("n2-set-21"), "n2-set-21@2026.12-r3");
+  assert.equal(editionOf("n2-set-99"), SETS_EDITION); assert.equal(realisticPaperId("n2-set-21"), "n2-set-21@2026.12-r4");
   // Only the choices were reworded on 25 Dec: a sitting on the edition before keeps its lines and its misses.
   assert.ok(sameQuestions("n2-set-11", "n2-set-11@" + SETS_EDITION) && sameQuestions("n2-set-8", "n2-set-8@2026.11-r7") && sameQuestions("n2-set-8", realisticPaperId("n2-set-8")) && !sameQuestions("n2-set-8", "n2-set-8@2026.11-r6"));
   assert.deepEqual(Object.keys(SET_EDITIONS).sort(), [...Array(24).keys()].map(i => "n2-set-" + (i + 2)).sort());
@@ -99,7 +99,7 @@ test("a paper revised on its own has its own edition; the others keep theirs and
   assert.ok(Object.values(TURNED).flat().length > 60 && Object.values(TURNED).flat().every(k => /^n2-set-\d+#(5[2-9]|6\d)$/.test(k)));
   const [turned, at] = TURNED["2026.12-r2"][0].split("#");
   assert.ok(asSat(turned, realisticPaperId(turned), +at) && asSat(turned, turned + "@2026.12-r2", +at) && !asSat(turned, turned + "@2026.12-r1", +at) && asSat(turned, turned + "@2026.12-r1", 0) && !asSat(turned, turned + "@2020", 0));
-  assert.equal(realisticPaperId("n2-set-8"), "n2-set-8@2026.12-r3");
+  assert.equal(realisticPaperId("n2-set-8"), "n2-set-8@2026.12-r4");
   assert.ok(sameQuestions("n2-set-8", "n2-set-8@2026.12-r1"), "v390 lengthened the sentences and kept the points: the sitting before still counts");
   const q = (n, i) => read("../n2-sets/n2-set-" + n + ".json").questions[i];
   // A second natural answer is gone from each of the eight.

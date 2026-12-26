@@ -1366,8 +1366,8 @@ Before considering the change complete:
   the texts solvers get 82% of the real reading questions, without the talks 51% of the real
   listening ones, so a high closed-book rate alone does not make a paper bad. Compare quartiles,
   never means. jlpt.jp serves the PDFs even when its pages say maintenance.
-- **Reading texts at the real length (v391).** 250 texts of N2–N5; N3, N4 and N5 are edition
-  `2026-12-r5`, N2 `2026.12-r3`, N1 stays `2026-12-r4`. `EARLIER` (n2-forms.js) lists the
+- **Reading texts (v391) and talks (v393) at the real length.** 250 texts of N2–N5, and 247 talks of
+  N2's 問題1 and 2 and N3's 問題2. N3 is edition `2026-12-r6`, N4 and N5 `2026-12-r5`, N2 `2026.12-r4`, N1 `2026-12-r4`. `EARLIER` (n2-forms.js) lists the
   editions that asked the same questions: add the old one there with every new edition, or older
   sittings lose their lines and misses.
 - **What a merge may not undo (v391, `test/audit-26-dec.test.js`).** The league bar carries
