@@ -1,19 +1,23 @@
-# What the real exam measures, N5 to N1 (25 Dec 2026)
+# What the real exam measures, N5 to N1 (26 Dec 2026)
 
-Numbers only: no official text is in this repository. Source: the written part
-(vocabulary, grammar, reading; 356 questions) of the second official workbook,
-2018, one paper a level. jlpt.jp was closed for maintenance and the archive's
-copies could not be reached, so the text is a public transcription of those
-PDFs, not the PDFs. Its keys were read again: 352 of 356 agreed, one of the
-other four was the reader's error and three were a lost blank or a misplaced ★
-(four more stems were repaired the same way, by sense, not against the PDF; N1 #42 and N3 #62 have lost a line
-of text). **No listening was measured, and the 2012 papers were not found.**
-Figures printed in tables or pictures may be partly missing, so read 情報検索 as
-a minimum.
+Numbers only: no official text is in this repository. Source: both official
+workbooks, 2012 and 2018, one paper a level each: booklets, listening scripts and
+answer sheets, 1,001 questions. The PDFs are served by jlpt.jp
+(`/samples/sample2018/pdf/N2script.pdf`, `…/sample2012/pdf/…`) even while its pages
+show the maintenance notice; its recordings are not. They were typed by AI readers,
+the keys compared with the answer sheets, and all but the 75 written questions of
+the 2012 N2 paper solved by readers who had not seen the keys: 917 of 926 agree. Of
+the other nine, four were ordering questions whose choices stood in the wrong
+order (fixed against the PDF), four asked about a picture the reader was not
+given, one was the reader's slip. The 2012 N2 written part is kept as pictures of
+its pages, so its text is in no size below.
+
+**Corrected 26 Dec:** the first figures here came from a public copy of the 2018
+papers, which had lost sentences, notes and titles.
 
 ## How much can be guessed without the texts
 
-Two AI solvers, reading questions only, real and Echo's papers mixed and not
+Reading. Two AI solvers, 25 Dec, on that first copy of the 2018 papers, real and Echo's papers mixed and not
 labelled (Echo's: one paper a level).
 
 | | Real 2018 | Echo |
@@ -42,37 +46,73 @@ labelled (Echo's: one paper a level).
   (a second solver; the last of the five by its own answer). In a turned text the expected answer is wrong, so
   a paper has about four of them, never most: more would only teach the opposite guess.
 
+## Listening without the talk
+
+Two AI solvers, 26 Dec, the question and its choices only (問題1 and 2, and 問題3 and
+the last 問題 of N3–N1; picture questions left out), real and Echo's mixed and not labelled.
+
+| | Real, both years | Echo |
+|---|---|---|
+| N5 (13 / 13 questions) | 27% | 23% |
+| N4 (18 / 15) | 33% | 57% |
+| N3 (28 / 15) | 54% | 70% |
+| N2 (40 / 40) | 55% | 71% |
+| N1 (46 / 19) | 60% | 32% |
+| All (145 / 102) | **51%** | 55% |
+
+Small numbers: ±8 points for a total, ±15 to 25 for a level. The difference is in 課題理解 at N3–N1
+(38% / 55%): the real choices are things anyone might do next, and Echo's right one is
+often the sensible one.
+
 ## Size
 
 Characters without spaces, real / Echo's average (`node tools/official-level.mjs`,
-needs the private transcriptions). Stems for the first three rows, texts after.
+needs the private transcriptions). Notes （注） and source lines are not counted.
 
 | | N5 | N4 | N3 | N2 | N1 |
 |---|---|---|---|---|---|
-| 文脈規定 | 20 / 20 | 25 / 24 | 27 / 24 | 28 / 27 | 28 / 25 |
-| 文法形式の判断 | 28 / 28 | 38 / 36 | 48 / 46 | 47 / 48 | 63 / 58 |
-| … a quarter · half · three quarters | 19·22·39 / 18·25·39 | 25·28·58 / 23·27·51 | 35·44·56 / 33·41·57 | 38·44·53 / 37·45·56 | 44·57·75 / 39·52·69 |
-| 文の組み立て | 21 / 19 | 29 / 27 | 34 / 32 | 35 / 34 | 45 / 41 |
-| … a quarter · half · three quarters | 14·14·20 / 14·17·20 | 17·21·25 / 18·21·28 | 23·30·40 / 21·28·39 | 30·37·38 / 27·32·41 | 38·44·58 / 36·45·48 |
-| 文章の文法 | 319 / 267 | 296 / 361 | 447 / 401 | 479 / 453 | 499 / 571 |
-| 内容理解（短文） | 98 / 123 | 105 / 164 | 185 / 157 | 238 / 233 | 260 / 257 |
-| 内容理解（中文） | 293 / 285 | 525 / 512 | 380 / 366 | 697 / 686 | 681 / 607 |
-| 内容理解（長文） |  |  | 655 / 640 |  | 1128 / 1116 |
-| 統合理解 |  |  |  | 577 / 596 | 639 / 659 |
-| 主張理解（長文） |  |  |  | 774 / 843 | 1259 / 1089 |
-| 情報検索 | 234 / 231 | 408 / 405 | 562 / 565 | 542 / 553 | 630 / 646 |
-| kanji in reading texts, % | 21 / 20 | 30 / 28 | 29 / 29 | 26 / 33 | 30 / 31 |
-| … of them on the lists up to the level, % | 97 / 100 | 98 / 99 | 100 / 100 | 99 / 99 | 100 / 99 |
-| right answer is the longest choice, % | 0 / 34 | 40 / 33 | 44 / 9 | 24 / 10 | 8 / 13 |
+| 文脈規定 | 17 / 20 | 22 / 24 | 25 / 24 | 28 / 27 | 26 / 25 |
+| 文法形式の判断 | 31 / 28 | 37 / 36 | 48 / 46 | 47 / 48 | 64 / 58 |
+| … a quarter · half · three quarters | 21·27·40 / 18·25·39 | 23·31·50 / 23·27·51 | 34·49·58 / 33·41·57 | 38·44·53 / 37·45·56 | 44·64·75 / 39·52·69 |
+| 文の組み立て | 31 / 19 | 35 / 27 | 35 / 32 | 35 / 34 | 39 / 41 |
+| … a quarter · half · three quarters | 14·31·43 / 14·17·20 | 17·32·56 / 18·21·28 | 22·30·40 / 21·28·39 | 30·37·38 / 27·32·41 | 37·42·44 / 36·45·48 |
+| 文章の文法 | 330 / 267 | 306 / 361 | 506 / 401 | 641 / 453 | 688 / 571 |
+| 内容理解（短文） | 102 / 123 | 132 / 164 | 234 / 157 | 235 / 233 | 224 / 257 |
+| 内容理解（中文） | 283 / 285 | 479 / 512 | 399 / 366 | 604 / 686 | 610 / 607 |
+| 内容理解（長文） |  |  | 623 / 640 |  | 967 / 1116 |
+| 統合理解 |  |  |  | 577 / 596 | 650 / 659 |
+| 主張理解（長文） |  |  |  | 829 / 843 | 1113 / 1089 |
+| 情報検索 | 183 / 231 | 485 / 405 | 594 / 565 | 685 / 553 | 738 / 646 |
+| kanji in reading texts, % | 19 / 20 | 25 / 28 | 29 / 29 | 26 / 32 | 31 / 31 |
+| … of them on the lists up to the level, % | 98 / 100 | 98 / 99 | 100 / 100 | 99 / 99 | 99 / 99 |
+| right answer is the longest choice, % | 17 / 34 | 20 / 33 | 34 / 9 | 24 / 10 | 8 / 13 |
+
+Listening: characters of the talk, turns, characters of a choice.
+
+| | N5 | N4 | N3 | N2 | N1 |
+|---|---|---|---|---|---|
+| 課題理解 | 107 / 126 | 158 / 186 | 232 / 214 | 315 / 279 | 371 / 382 |
+| 課題理解, turns | 4.6 / 5.5 | 5.8 / 6.8 | 7.1 / 7.8 | 9.1 / 8.7 | 10.3 / 10.3 |
+| 課題理解, a choice | 5 / 7 | 5 / 9 | 7 / 10 | 11 / 12 | 11 / 14 |
+| ポイント理解 | 115 / 115 | 164 / 163 | 237 / 182 | 295 / 217 | 321 / 373 |
+| ポイント理解, turns | 4.6 / 4.9 | 5.3 / 6.3 | 6.1 / 6.9 | 7.2 / 6.5 | 5.3 / 8.2 |
+| ポイント理解, a choice | 5 / 6 | 9 / 9 | 12 / 9 | 12 / 16 | 14 / 18 |
+| 概要理解 |  |  | 188 / 200 | 233 / 229 | 254 / 370 |
+| 概要理解, turns |  |  | 3.3 / 4.3 | 3.6 / 3.4 | 1.1 / 1.4 |
+| 概要理解, a choice |  |  | 12 / 16 | 13 / 19 | 12 / 18 |
+| 統合理解 |  |  |  | 462 / 432 | 584 / 630 |
+| 統合理解, turns |  |  |  | 9.2 / 10.5 | 10.3 / 12 |
+| 統合理解, a choice |  |  |  | 7 / 11 | 7 / 14 |
+| 発話表現 | 16 / 35 | 20 / 39 | 23 / 43 |  |  |
+| 発話表現, a choice | 9 / 12 | 13 / 15 | 13 / 18 |  |  |
+| 即時応答 | 17 / 17 | 21 / 22 | 25 / 27 | 29 / 25 | 29 / 26 |
+| 即時応答, a choice | 8 / 11 | 10 / 15 | 12 / 18 | 13 / 18 | 14 / 18 |
 
 - **Grammar stems have the real length since v390** (717 questions written again,
-  same points and keys). Before, the typical stem was about half the real one from N3
-  up. At N5 and N4 the first note here was wrong: it compared means, which a few long
-  dialogues pull up. The typical blank there was already the right length; the
-  ordering questions and the long dialogues were short.
-- **Reading has the real size since v391:** 250 texts of N2, N3, N4 and N5 written again
-  longer (N2's middle texts were 482 characters for 697), same questions and keys but
-  five. A reader answered all 511 questions from the new texts: 510 agree with the key,
-  the other was the reader's slip. No native reader has read them.
+  same points and keys). Compare quartiles: a few long dialogues pull a mean up.
+- **Reading has the real size since v391** (250 texts of N2–N5 written again longer).
+  Still short: 文章の文法 at N3–N1, N3's short texts and N2's notices.
+- **Listening:** N2's 問題1 and 2 and N3's 問題2 were the short ones. The real choices are
+  about a third shorter than Echo's, 発話表現's situations half as long, and N1's 概要理解 shorter.
 - Kanji and vocabulary range match the level everywhere except N2, whose texts
   hold more kanji than the real one.

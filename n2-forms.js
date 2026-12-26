@@ -65,10 +65,12 @@ export function listeningShape(q, questions = []) {
 export function listeningScript(q, questions = [], {heard = false} = {}) {
   const shape = listeningShape(q, questions), script = heard ? [] : String(q.context || "").split(/\n+/).filter(Boolean), ask = q.prompt ? [q.prompt] : [];
   const choices = (q.choices || []).map((c, i) => (i + 1) + "。" + c);
-  if (q.mondai === 4) return [...script, ...choices];
-  if (shape.before) return [...ask, ...(shape.preview ? [{pause: shape.preview}] : []), ...script, ...ask];
-  if (shape.label) return [...script, shape.label + "。" + ask.join("")];
-  return [...script, ...ask, ...choices];
+  // `scene` (a real paper's): who is talking and where, said once, before anything else.
+  const scene = q.scene && !heard ? [q.scene] : [];
+  if (q.mondai === 4) return [...scene, ...script, ...choices];
+  if (shape.before) return [...scene, ...ask, ...(shape.preview ? [{pause: shape.preview}] : []), ...script, ...ask];
+  if (shape.label) return [...scene, ...script, shape.label + "。" + ask.join("")];
+  return [...scene, ...script, ...ask, ...choices];
 }
 // The Japanese instruction for a question: its own, its 問題's, or — for the
 // November mock, whose rows carry no 問題 number — the 問題 its shape matches

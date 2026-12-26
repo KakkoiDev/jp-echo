@@ -2099,10 +2099,10 @@ async function game() {
   $("game-private-file").onchange = async e => {
     const file = e.target.files?.[0], line = $("game-private-line"); e.target.value = "";
     if (!file) return;
-    if (file.size > 8e6) { line.textContent = "That file is too large to be a papers file."; return; }
+    if (file.size > 4e7) { line.textContent = "That file is too large to be a papers file."; return; }
     line.textContent = "Opening…";
     try { const {added, held} = await importPapers(await file.text());
-      line.textContent = [added.length ? added.length + " paper" + (added.length > 1 ? "s" : "") + " added: see Mock papers" : "", held.length ? held.length + " already here in full" : ""].filter(Boolean).join(" · "); }
+      line.textContent = [added.length ? added.length + " paper" + (added.length > 1 ? "s" : "") + " added" + (added.some(id => officialIndex().local?.[id]?.full) ? ": see Mock papers, and your next boss" : ": see Mock papers") : "", held.length ? held.length + " already here in full" : ""].filter(Boolean).join(" · "); }
     catch (err) { line.textContent = err.message || "The file could not be read."; }
   };
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && root.dataset.mode === "home") checkUpdate(); });
@@ -3500,7 +3500,7 @@ async function exam() {
       const heard = listening && (state.heard || []).includes(talkKey(q));
       $("speak").disabled = listening && heard && (state.played || []).includes(state.index);
       $("plays").textContent = !listening ? "" : $("speak").disabled ? "Played. The real test plays it once."
-        : (shape.before ? "The question first, " + (shape.preview ? "time to read the choices, " : "") + "then the talk and the question again." : shape.label ? (heard ? "The talk is played; tap to hear " + shape.label + "." : "The talk, then " + shape.label + ". Its choices are printed.") : q.mondai === 4 ? "A line, then three replies: nothing is printed." : "The talk, then the question and the choices: nothing is printed.") + " Played once.";
+        : (shape.before ? "The question first, " + (shape.preview ? "time to read the choices, " : "") + "then the talk and the question again." : shape.label ? (heard ? "The talk is played; tap to hear " + shape.label + "." : "The talk, then " + shape.label + ". Its choices are printed.") : q.kind === "発話表現" ? "The situation, then the question and three things to say." : q.choices.length === 3 ? "A line, then three replies: nothing is printed." : "The talk, then the question and the choices: nothing is printed.") + " Played once.";
       // A real paper (official-papers.js): its own recording, one track a 問題 played straight through as on the day,
       // and the booklet's page where a question needs its picture.
       const real = paper.official && listening ? paper.tracks?.[q.track] : "";
@@ -3510,7 +3510,7 @@ async function exam() {
         $("plays").textContent = "The real recording of 問題" + (q.official?.mondai || q.track) + ". It runs straight through, as on the day: answer as it goes.";
       } else if (!$("real-audio").paused) $("real-audio").pause();
       $("figure").hidden = true; $("figure").replaceChildren();
-      if (paper.official && q.page) officialPages(paper.book).then(pages => { const srcs = q.page.split(",").map(ref => pages?.[ref]).filter(Boolean); if (questions[state.index] !== q || !srcs.length) return; $("figure").replaceChildren(...srcs.map(src => el("img", {src, alt: "The booklet's page for this question"}))); $("figure").hidden = false; });
+      if (paper.official && q.page) officialPages(paper.book).then(pages => { const srcs = q.page.split(",").map(ref => pages?.[ref]).filter(Boolean); if (questions[state.index] !== q || !srcs.length) return; $("figure").replaceChildren(...srcs.map(src => el("button", {type: "button", "data-ui": "button", "aria-pressed": "false", "aria-label": "Enlarge the booklet's page", onclick: e => { const b = e.currentTarget; b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true")); }}, el("img", {src, alt: "The booklet's page for this question"})))); $("figure").hidden = false; });
     } else {
       $("booklet").hidden = false; $("passage").hidden = true; $("listen-box").hidden = true;
       $("stem").textContent = "Answer in the booklet's numbering.";

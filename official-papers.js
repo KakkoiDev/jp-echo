@@ -35,16 +35,21 @@ export function officialIndex(store = deviceStore()) {
   try { const i = JSON.parse(store?.getItem(OFFICIAL_KEY) || "{}"); return i && typeof i === "object" && i.papers ? i : {papers: {}}; } catch { return {papers: {}}; }
 }
 // The papers of a level on this device, the older workbook first (both are proposed before any other boss).
-export const officialIds = (level, index = officialIndex()) => Object.keys(index.papers || {}).filter(id => officialLevel(id) === level).sort((a, b) => officialYear(a) - officialYear(b));
+// A paper opened by hand counts when it has its listening (`full`): without it there is no pass to judge.
+const localIds = (index, full) => Object.keys(index.local || {}).filter(id => !index.papers?.[id] && !!index.local[id].full === full);
+const ofLevel = (ids, level) => ids.filter(id => officialLevel(id) === level).sort((a, b) => officialYear(a) - officialYear(b));
+export const officialIds = (level, index = officialIndex()) => ofLevel([...Object.keys(index.papers || {}), ...localIds(index, true)], level);
 
-// ---- A paper file opened by hand (owner, 25 Dec: "add to the app"): the written part of a real paper, from a file the
-// owner keeps. It is private like the gist's papers: on this device only, never in a backup. The gist's copy, which has
-// the listening, always wins; a written-only paper is sat from Mock papers and is never a boss, for it has no pass.
+// ---- A paper file opened by hand (owner, 25 Dec: "add to the app"): real papers from a file the owner keeps, private
+// like the gist's: on this device only, never in a backup. A paper with its listening (the script, said by this device's
+// voices, and the booklet's pictures under `pages`) is a boss like the gist's (v392); one with the written part only has
+// no pass, so it is sat from Mock papers. The gist's copy, which has the real recordings, always wins.
 export const PRIVATE_KIND = "echo-private-papers";
 const SKILL_NAMES = ["Vocabulary", "Grammar", "Reading", "Listening"];
 const soundPaper = p => !!p && OFFICIAL_ID.test(String(p.id || "")) && p.level === officialLevel(p.id) && Array.isArray(p.questions) && p.questions.length > 0 && p.questions.length <= 200
   && p.questions.every(q => q && SKILL_NAMES.includes(q.skill) && Number.isInteger(q.mondai) && typeof q.prompt === "string" && typeof (q.context ?? "") === "string" && Array.isArray(q.choices) && [3, 4].includes(q.choices.length)
-    && q.choices.every(c => typeof c === "string" && c) && Number.isInteger(q.key) && q.key >= 1 && q.key <= q.choices.length);
+    && q.choices.every(c => typeof c === "string" && c) && Number.isInteger(q.key) && q.key >= 1 && q.key <= q.choices.length)
+  && (p.pages === undefined || p.pages && typeof p.pages === "object" && !Array.isArray(p.pages) && Object.entries(p.pages).every(([ref, src]) => /^[VGRL]:\d+$/.test(ref) && /^data:image\/(jpeg|png|webp);base64,[\w+/=]+$/.test(src)));
 export async function importPapers(text, {store = deviceStore(), caches = globalThis.caches} = {}) {
   let doc; try { doc = JSON.parse(text); } catch { throw new Error("This file is not a private papers file."); }
   const papers = doc?.kind === PRIVATE_KIND && Array.isArray(doc.papers) ? doc.papers : [];
@@ -53,13 +58,15 @@ export async function importPapers(text, {store = deviceStore(), caches = global
   const index = officialIndex(store), local = {...(index.local || {})}, added = [], held = [], cache = await caches.open(OFFICIAL_CACHE);
   for (const p of papers) {
     if (index.papers[p.id]) { held.push(p.id); continue; }
-    await cache.put(url(paperFile(p.id)), new Response(JSON.stringify(p), {headers: {"content-type": "application/json"}}));
-    local[p.id] = {level: p.level, year: officialYear(p.id), questions: p.questions.length}; added.push(p.id);
+    const {pages, ...paper} = p, json = {headers: {"content-type": "application/json"}};
+    await cache.put(url(paperFile(p.id)), new Response(JSON.stringify(paper), json));
+    if (pages) await cache.put(url(pagesFile(p.id)), new Response(JSON.stringify(pages), json));
+    local[p.id] = {level: p.level, year: officialYear(p.id), questions: p.questions.length, ...(p.questions.some(q => q.skill === "Listening") ? {full: true} : {})}; added.push(p.id);
   }
   try { store.setItem(OFFICIAL_KEY, JSON.stringify({...index, local})); } catch { throw new Error("This device refused to keep the papers."); }
   return {added, held};
 }
-export const writtenIds = (level, index = officialIndex()) => Object.keys(index.local || {}).filter(id => officialLevel(id) === level && !index.papers?.[id]).sort((a, b) => officialYear(a) - officialYear(b));
+export const writtenIds = (level, index = officialIndex()) => ofLevel(localIds(index, false), level);
 
 const headers = token => ({accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", ...(token ? {authorization: "Bearer " + token} : {})});
 // Finds the owner's private-papers gist and brings its files to this device when they changed. Never throws: no token,

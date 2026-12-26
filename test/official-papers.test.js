@@ -3,7 +3,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync, existsSync} from "node:fs";
-import {importPapers, writtenIds, PRIVATE_KIND, syncOfficial, officialIds, officialPaper, isOfficial, officialLevel, OFFICIAL_GIST, OFFICIAL_KEY, POINTER_FILE, paperFile} from "../official-papers.js";
+import {listeningScript} from "../n2-forms.js";
+import {importPapers, writtenIds, PRIVATE_KIND, syncOfficial, officialIds, officialPaper, officialPages, isOfficial, officialLevel, OFFICIAL_GIST, OFFICIAL_KEY, POINTER_FILE, paperFile} from "../official-papers.js";
 import {setLevel, setForm, levelRows} from "../jlpt-sets.js";
 import {bossSet} from "../n2-game.js";
 import {problems} from "../tools/official-papers.mjs";
@@ -118,4 +119,21 @@ test("a papers file opened by hand adds the written part of a real paper; the gi
     await assert.rejects(importPapers(bad, {store, caches}), /not a private papers file/);
   const js = src("../n2-mock.js"), html = src("../n2-mock.html");
   assert.ok(js.includes("if (paper.practiceOnly || paper.written) state.boss = false;")); assert.ok(html.includes('id="game-private-file"') && html.includes('id="game-set-private"'));
+});
+
+test("a papers file with listening is a boss like the gist's: its script is said, its pictures kept, the scene said once (v392)", async () => {
+  const store = memoryStore(), caches = memoryCaches(), index = () => JSON.parse(store.getItem(OFFICIAL_KEY));
+  const heard = {skill: "Listening", mondai: 1, kind: "課題理解", track: 1, scene: "店で二人が話しています。", context: "男：これをください。\n女：はい。", prompt: "男の人は何をしますか。", choices: ["ア", "イ", "ウ", "エ"], key: 1, page: "L:3"};
+  const full = {id: "n5-official-2018", level: "N5", year: 2018, edition: "f1", questions: [paper.questions[0], heard], pages: {"L:3": "data:image/webp;base64,AAAA"}};
+  const file = p => JSON.stringify({kind: PRIVATE_KIND, papers: [p]});
+  // The written part opened first is replaced by the whole paper.
+  await importPapers(file({...full, questions: [paper.questions[0]], pages: undefined}), {store, caches});
+  assert.deepEqual(officialIds("N5", index()), []);
+  await importPapers(file(full), {store, caches});
+  assert.deepEqual(officialIds("N5", index()), ["n5-official-2018"]); assert.deepEqual(writtenIds("N5", index()), []);
+  assert.equal((await officialPaper(full.id, caches)).pages, undefined, "the pictures are kept apart"); assert.deepEqual(await officialPages(full.id, caches), full.pages);
+  for (const pages of [{"L:3": "https://x/y.png"}, {"L:3": "data:text/html;base64,AAAA"}, {"<b>": "data:image/webp;base64,AAAA"}, []]) await assert.rejects(importPapers(file({...full, pages}), {store, caches}), /not a private papers file/);
+  assert.deepEqual(listeningScript(heard, [heard]), [heard.scene, heard.prompt, "男：これをください。", "女：はい。", heard.prompt]);
+  const talk = {...heard, mondai: 3, choices: ["あ", "い", "う", "え"]};
+  assert.deepEqual(listeningScript(talk, [talk]).slice(0, 3), [heard.scene, "男：これをください。", "女：はい。"]);
 });

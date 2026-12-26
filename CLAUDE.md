@@ -1361,11 +1361,11 @@ Before considering the change complete:
   a text's questions all right in less time than it takes to skim it. It never changes a
   score: a person decides. Real papers are not judged. State keys `qc` and `doubt`, merged
   by `mergeLater`; Menu → Progress says how many.
-- **What a real paper measures (v389, docs/OFFICIAL-LEVELS.md, `tools/official-level.mjs`).**
-  Numbers only, from the written part of the 2018 papers, N5–N1. Solvers without the
-  texts get 82% of the real reading questions, so a high closed-book rate alone does
-  not make a paper bad. Grammar stems were about half the real length from N3 up and match it
-  since v390: compare quartiles, never means. Listening and 2012 are not measured.
+- **What a real paper measures (v389, again v392, docs/OFFICIAL-LEVELS.md, `tools/official-level.mjs`).**
+  Numbers only, from both official workbooks (2012 and 2018, N5–N1), listening included. Without
+  the texts solvers get 82% of the real reading questions, without the talks 51% of the real
+  listening ones, so a high closed-book rate alone does not make a paper bad. Compare quartiles,
+  never means. jlpt.jp serves the PDFs even when its pages say maintenance.
 - **Reading texts at the real length (v391).** 250 texts of N2–N5; N3, N4 and N5 are edition
   `2026-12-r5`, N2 `2026.12-r3`, N1 stays `2026-12-r4`. `EARLIER` (n2-forms.js) lists the
   editions that asked the same questions: add the old one there with every new edition, or older
@@ -1400,8 +1400,10 @@ Before considering the change complete:
 - **A papers file opened by hand (v389, `importPapers`).** Settings → Private papers file
   takes `{kind: "echo-private-papers", papers}` and keeps it in `jp-echo-official`; the
   index lists it under `local`. The gist's copy (with listening) always wins; a
-  written-only paper is sat from Mock papers, is never a boss and claims no pass. Mock
-  papers lists the real papers a device holds first. **Such a file is never committed.**
+  written-only paper is sat from Mock papers, is never a boss and claims no pass. Since v392
+  a paper with Listening in that file is a boss like the gist's (`full`): the device voice says
+  the script, the setting (`q.scene`) first; `pages` holds the booklet's pictures as data URLs,
+  shown by `q.page` and enlarged by a tap. Mock papers lists the real papers a device holds first. **Such a file is never committed.**
 - **Cards after the audit (v386, `test/question-bank.test.js`).** Every N5 word has a
   sentence (`n5-sentences.json`, precached, `gamePool({sentences})`), so N5 words are
   met in one as N2's are; a deck's own sentence still comes first. A reading's wrong

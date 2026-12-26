@@ -2080,6 +2080,9 @@ body.n2-is-paused #exam>:not(.n2-exam-head):not(.n2-paused){display:none}
 .n2-passage{margin:12px 0 0;padding:14px 16px;border-left:2px solid var(--hairline);background:var(--panel);font-family:var(--display);font-size:17px;line-height:2;white-space:pre-wrap}
 /* A real paper's booklet page (official-papers.js): the page as printed, on white paper in both themes. */
 .n2-figure{display:grid;gap:8px;margin:12px 0 0}
+/* A booklet page: a tap makes it larger, and it scrolls sideways in its own frame (v392). */
+.n2-figure button{display:block;width:100%;min-height:0;padding:0;border:0;background:none;box-shadow:none;overflow-x:auto;text-align:left}
+.n2-figure button[aria-pressed=true] img{width:200%;max-width:none}
 .n2-figure img{display:block;width:100%;height:auto;border:1px solid var(--hairline);border-radius:8px;background:#fff}
 .n2-real-audio{display:block;width:100%;margin:0 0 8px}
 .n2-passage.small{font-size:15px;line-height:1.85}
